@@ -392,3 +392,41 @@ html,body,#root {background:var(--canvas);color:var(--text-primary);}
 .sidebar-footer {border-top:1px solid #29445D !important;}
 .sidebar-footer .snav-item {color:#A8BACB !important;}
 .sidebar-footer .snav-item:hover {background:#1B3852 !important;color:#fff !important;}
+
+
+/* MY ELEVEN — official reference palette (provided brand artwork, Jan 2027) */
+:root {
+  --bg:#F1F5F9 !important;
+  --white:#FFFFFF !important;
+  --black:#071B2E !important;
+  --accent:#00A6E2 !important;
+  --accent-dark:#007EAE !important;
+  --line:#DCE7EF !important;
+  --text-1:#10263D !important;
+  --text-2:#536B80 !important;
+  --text-3:#8298AA !important;
+  --midnight:#071F35 !important;
+  --deep-surface:#102A43 !important;
+  --canvas:#F1F5F9 !important;
+  --surface:#FFFFFF !important;
+  --text-primary:#10263D !important;
+  --text-secondary:#536B80 !important;
+  --muted:#8298AA !important;
+  --accent:#00A6E2 !important;
+}
+/* Navy from the logo background, not grey-blue. Cyan from the luminous artwork. */
+html,body,#root,.main-content {background:#F1F5F9 !important;color:#10263D;}
+.sidebar,.sidebar-logo-area {background:#071F35 !important;border-color:#173B56 !important;}
+.sidebar .snav-item {color:#B8CBD9 !important;}
+.sidebar .snav-item:hover {background:#123652 !important;color:#FFFFFF !important;}
+.sidebar .snav-item.active {background:#164461 !important;color:#FFFFFF !important;box-shadow:inset 3px 0 #00A6E2 !important;}
+.sidebar-section-label {color:#7295AD !important;}
+.sidebar-footer {border-color:#173B56 !important;}
+.sidebar-logo-area p {color:#F4FAFD !important;}
+.main-content .tile,.main-content .card,.main-content .panel,.main-content .modal {background:#FFFFFF;}
+.main-content button:focus-visible,.sidebar button:focus-visible {outline-color:rgba(0,166,226,.5) !important;}
+/* Brighter cyan highlights and deeper navy for high-contrast elements. */
+.main-content a,.main-content .link,.main-content .accent {color:#007EAE;}
+.main-content .primary,.main-content button.primary {background:#00A6E2;}
+.main-content .pitch .spot span {background:#102A43 !important;}
+.convocation-upload label {background:#102A43 !important;}
