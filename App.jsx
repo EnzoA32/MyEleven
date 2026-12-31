@@ -487,7 +487,7 @@ function Avatar({player,size=36}){
 }
 
 /* NAV */
-const NAV_COACH=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"roster",label:"Effectif",icon:Users},{id:"attendance",label:"Présences",icon:ClipboardCheck},{id:"vacations",label:"Vacances",icon:Plane},{id:"sessions",label:"Bibliothèque",icon:BookOpen},{id:"challenges",label:"Défis",icon:Flame},{id:"settings",label:"Paramètres",icon:Settings}];
+const NAV_COACH=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"profile",label:"Mon profil",icon:Users},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"roster",label:"Effectif",icon:Users},{id:"attendance",label:"Présences",icon:ClipboardCheck},{id:"vacations",label:"Vacances",icon:Plane},{id:"sessions",label:"Bibliothèque",icon:BookOpen},{id:"challenges",label:"Défis",icon:Flame},{id:"settings",label:"Paramètres",icon:Settings}];
 const NAV_PLAYER=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"vacations",label:"Vacances",icon:Plane},{id:"challenges",label:"Défis",icon:Flame}];
 
 // Logo géré dynamiquement — stocké en localStorage
@@ -504,7 +504,7 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 
 
 const NAV_SECTIONS_COACH=[
-  {section:null, items:["dashboard","matches","calendar","announcements","career","roster","attendance","vacations"]},
+  {section:null, items:["dashboard","profile","matches","calendar","announcements","career","roster","attendance","vacations"]},
   {section:"Contenu", items:["physical","collective","sessions","challenges"]},
   {section:"Admin", items:["settings"]},
 ];
@@ -1288,7 +1288,6 @@ function DashboardPage({role,currentPlayer,state,goTo}){
       <b className="b-title">{news?news.title:"Aucune annonce"}</b>
       <small>{news?day(news.date):""}</small>
     </T>
-    {role==="coach"&&<T to="profile" label="Mon profil"><b className="b-title">Coach</b></T>}
     <T to="career" label="Carrière"><b className="b-title">Mes chronos</b></T>
     <T to="challenges" label="Défis"><b className="b-big">{currentPlayer?`${challengesDone}/${weekChallenges.length}`:weekChallenges.length}</b><small>cette semaine</small></T>
   </div>;
