@@ -1560,7 +1560,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
           <div><b>{players.length-selP.filter(Boolean).length}</b><span>joueurs disponibles</span></div>
           <span className={selP.filter(Boolean).length===11?"lineup-ready":"lineup-incomplete"}>{selP.filter(Boolean).length===11?"Composition complète":"Composition en cours"}</span>
         </div>
-        <Pitch rows={FORMATION_ROWS[selFormation]||[1,4,4,2]} ids={selP} players={players} active={openSlot} onSlot={i=>setOpenSlot(openSlot===i?null:i)}/>
+        <Pitch rows={FORMATION_ROWS[selFormation]||[1,4,4,2]} ids={selP} players={players} active={openSlot} onSlot={i=>setOpenSlot(openSlot===i?null:i)} onDrop={(slot,pid)=>assignPlayer(slot,pid)}/>
         {openSlot!=null&&<div className="lineup-slot-panel">
           <div className="lineup-panel-head"><div><span className="lineup-eyebrow">POSTE SÉLECTIONNÉ</span><strong>Choisir un joueur</strong></div><button type="button" onClick={()=>setOpenSlot(null)} aria-label="Fermer"><X size={16}/></button></div>
           <div className="lineup-player-options">{players.map(p=><button type="button" key={p.id} className={selP[openSlot]===p.id?"is-picked":selP.includes(p.id)?"is-used":""} onClick={()=>assignPlayer(openSlot,p.id)}><Avatar player={p} size={34}/><span><b>{p.firstName} {p.lastName}</b><small>{p.position} · #{p.number}</small></span>{selP[openSlot]===p.id?<Check size={16}/>:selP.includes(p.id)?<span className="lineup-used-label">Ailleurs</span>:<Plus size={16}/>}</button>)}</div>
@@ -1568,7 +1568,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
         </div>}
         <div className="lineup-bench">
           <div className="lineup-panel-head"><div><span className="lineup-eyebrow">GESTION DE L'EFFECTIF</span><strong>Joueurs sélectionnés et remplaçants</strong></div><span>{selP.filter(Boolean).length} titulaires</span></div>
-          <div className="lineup-player-options">{players.map(p=>{const selected=selP.includes(p.id);return <button type="button" key={p.id} className={selected?"is-picked":""} onClick={()=>{if(selected){setSelP(prev=>prev.map(id=>id===p.id?null:id));}else{const empty=selP.findIndex(x=>!x);if(empty>=0)assignPlayer(empty,p.id);else setSelP(prev=>[...prev,p.id]);}}}><Avatar player={p} size={34}/><span><b>{p.firstName} {p.lastName}</b><small>{p.position} · #{p.number}</small></span><i className={selected?"lineup-check checked":"lineup-check"}>{selected&&<Check size={11}/>}</i></button>;})}</div>
+          <div className="lineup-player-options">{players.map(p=>{const selected=selP.includes(p.id);return <button type="button" key={p.id} draggable onDragStart={e=>{e.dataTransfer.setData("text/player-id",p.id);e.dataTransfer.effectAllowed="move";setDragPid(p.id);}} onDragEnd={()=>setDragPid(null)} className={selected?"is-picked":""} onClick={()=>{if(selected){setSelP(prev=>prev.map(id=>id===p.id?null:id));}else{const empty=selP.findIndex(x=>!x);if(empty>=0)assignPlayer(empty,p.id);else setSelP(prev=>[...prev,p.id]);}}}><Avatar player={p} size={34}/><span><b>{p.firstName} {p.lastName}</b><small>{p.position} · #{p.number}</small></span><i className={selected?"lineup-check checked":"lineup-check"}>{selected&&<Check size={11}/>}</i></button>;})}</div>
         </div>
         <div className="lineup-savebar"><span>{selP.filter(Boolean).length} joueur(s) positionné(s)</span><Btn variant="primary" onClick={()=>{onSaveLineup(match.id,selP,selFormation);onClose();}}><Check size={14}/> Enregistrer la composition</Btn></div>
       </>:<div className="lineup-readonly">
@@ -1613,7 +1613,7 @@ function ClubCrest({logo,size=44}){
     : <div style={{width:size,height:size,borderRadius:"50%",background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={size*0.52} color="#c0c0cc" strokeWidth={1.6}/></div>;
 }
 
-function Pitch({rows,ids,players,active,onSlot}){
+function Pitch({rows,ids,players,active,onSlot,onDrop}){
   let n=0;
   return<div className="pitch">
     <svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.2">
@@ -1624,7 +1624,7 @@ function Pitch({rows,ids,players,active,onSlot}){
     {rows.flatMap((count,r)=>Array.from({length:count},(_,k)=>{
       const slot=n++,p=players.find(x=>x.id===ids[slot]);
       return<button key={slot} type="button" disabled={!onSlot} className={`spot ${active===slot?"on":""}`}
-        style={{left:`${(k+0.5)/count*100}%`,top:`${90-r*(80/(rows.length-1))}%`}} onClick={()=>onSlot(slot)}>
+        style={{left:`${(k+0.5)/count*100}%`,top:`${90-r*(80/(rows.length-1))}%`}} onClick={()=>onSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const pid=e.dataTransfer.getData("text/player-id");if(pid)onDrop?.(slot,pid);}}>
         <i>{p?.photo?<img src={p.photo} alt=""/>:p?(p.number||p.firstName[0]):"+"}</i>
         {p&&<span>{p.lastName}</span>}
       </button>;}))}
