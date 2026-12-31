@@ -1536,66 +1536,12 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
           <span style={{fontSize:11,color:"#8e8e99",fontWeight:600}}>Dispositif :</span>
           {FORMATIONS.map(f=><button key={f} onClick={()=>setSelFormation(f)} style={{padding:"4px 10px",borderRadius:6,border:`1.5px solid ${selFormation===f?"#4062E4":"#ebebed"}`,background:selFormation===f?"#0D0D0D":"transparent",color:selFormation===f?"#4062E4":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{f}</button>)}
         </div>
-        {/* Terrain horizontal — GK à gauche, ATK à droite */}
-        <div style={{maxWidth:420,marginInline:"auto",background:"#1C22A8",borderRadius:22,padding:"10px 6px",marginBottom:12,position:"relative",overflow:"visible"}}
-          onDragOver={e=>e.preventDefault()}
-        >
-          {/* Lignes terrain */}
-          <div style={{position:"absolute",inset:0,border:"2px solid rgba(255,255,255,0.12)",margin:"6px",borderRadius:4,pointerEvents:"none"}}/>
-          <div style={{position:"absolute",left:6,right:6,top:"50%",height:1,background:"rgba(255,255,255,0.25)",pointerEvents:"none"}}/>
-          {/* Colonnes (gauche=GK, droite=ATK) */}
-          <div style={{display:"flex",flexDirection:"column-reverse",height:500,gap:0}}>
-            {(()=>{
-              const rows=FORMATION_ROWS[selFormation]||[1,4,4,2];
-              let slotIdx=0;
-              return rows.map((rowCount,colIdx)=>{
-                const colSlots=[];for(let i=0;i<rowCount;i++){colSlots.push(slotIdx);slotIdx++;}
-                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"space-evenly",padding:"2px 4px",position:"relative",zIndex:2}}>
-                  {colSlots.map((slot,si)=>{
-                    const pid=selP[slot];
-                    const pl=pid?players.find(p=>p.id===pid):null;
-                    const isOpen=openSlot===slot;
-                    return<div key={si} style={{position:"relative",display:"flex",flexDirection:"column",alignItems:"center",gap:2}}
-                      onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect="move";}}
-                      onDrop={e=>{e.preventDefault();const pid=e.dataTransfer.getData("playerId");if(pid)assignPlayer(slot,pid);}}
-                    >
-                      {/* Spot */}
-                      <div onClick={()=>setOpenSlot(isOpen?null:slot)} style={{width:32,height:32,borderRadius:"50%",background:pl?"#4062E4":"rgba(255,255,255,0.15)",border:`2px solid ${pl?"#4062E4":"rgba(255,255,255,0.3)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,color:pl?"#0D0D0D":"rgba(255,255,255,0.5)",cursor:"pointer",flexShrink:0,userSelect:"none",transition:"all 0.12s"}}>
-                        {pl?`${pl.firstName[0]}${pl.lastName[0]}`:"＋"}
-                      </div>
-                      {pl&&<span style={{fontSize:8.5,color:"#fff",fontWeight:700,textAlign:"center",maxWidth:40,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",textShadow:"0 1px 3px rgba(0,0,0,0.9)"}}>{pl.lastName}</span>}
-                      {/* Dropdown */}
-                      {isOpen&&<div style={{position:"absolute",...(colIdx===0?{bottom:"100%"}:{top:"100%"}),left:"50%",transform:"translateX(-50%)",zIndex:100,background:"#fff",borderRadius:10,boxShadow:"0 8px 32px rgba(0,0,0,0.18)",border:"1px solid #ebebed",minWidth:140,maxHeight:160,overflowY:"auto",marginTop:4}}>
-                        {pl&&<button onClick={(e)=>{e.stopPropagation();removeSlot(slot);setOpenSlot(null);}} style={{display:"flex",alignItems:"center",gap:7,width:"100%",padding:"7px 11px",background:"none",border:"none",borderBottom:"1px solid #f3f3f5",cursor:"pointer",fontSize:12,color:"#dc2626",fontFamily:"inherit",fontWeight:600}}>
-                          <X size={11}/> Retirer
-                        </button>}
-                        {players.map(p=><button key={p.id} onClick={(e)=>{e.stopPropagation();assignPlayer(slot,p.id);}} style={{display:"flex",alignItems:"center",gap:7,width:"100%",padding:"7px 11px",background:selP.includes(p.id)&&p.id!==pid?"#f7f7f9":"none",border:"none",cursor:"pointer",fontSize:12,color:selP.includes(p.id)&&p.id!==pid?"#a0a0ab":"#111113",fontFamily:"inherit",fontWeight:600,textAlign:"left"}}>
-                          <Avatar player={p} size={18}/>
-                          {p.firstName} {p.lastName}
-                          {p.id===pid&&<Check size={10} color="#4062E4" style={{marginLeft:"auto"}}/>}
-                        </button>)}
-                      </div>}
-                    </div>;
-                  })}
-                </div>;
-              });
-            })()}
-          </div>
-        </div>
-        {/* Drag & drop depuis la liste */}
-        <p style={{fontSize:11,color:"#8e8e99",margin:"0 0 7px",display:"flex",alignItems:"center",gap:5}}>
-          <span>Glisse un joueur sur un poste, ou clique sur ＋ pour choisir :</span>
-        </p>
-        <div style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:12,background:"#f7f7f9",padding:"10px",borderRadius:9}}>
-          {players.map(p=>{
-            const inField=selP.includes(p.id);
-            return<div key={p.id} draggable onDragStart={e=>{e.dataTransfer.setData("playerId",p.id);setDragPid(p.id);}} onDragEnd={()=>setDragPid(null)} style={{display:"flex",alignItems:"center",gap:5,padding:"4px 9px",borderRadius:6,background:inField?"rgba(64,98,228,0.12)":"#fff",border:`1.5px solid ${inField?"#4062E4":"#e0e0e5"}`,cursor:"grab",userSelect:"none",opacity:dragPid===p.id?0.5:1}}>
-              <Avatar player={p} size={18}/>
-              <span style={{fontSize:11.5,fontWeight:600,color:inField?"#1C22A8":"#3c3c43"}}>{p.firstName} {p.lastName[0]}.</span>
-            </div>;
-          })}
-        </div>
-
+        <Pitch rows={FORMATION_ROWS[selFormation]||[1,4,4,2]} ids={selP} players={players} active={openSlot} onSlot={i=>setOpenSlot(openSlot===i?null:i)}/>
+        {openSlot!=null?<div className="chooser">
+          <b>Qui joue à ce poste ?</b>
+          <div>{players.map(p=><button key={p.id} className={selP.includes(p.id)?"used":""} onClick={()=>{assignPlayer(openSlot,p.id);setOpenSlot(null);}}><Avatar player={p} size={24}/>{p.firstName} {p.lastName}</button>)}</div>
+          {selP[openSlot]&&<Btn size="sm" variant="danger" onClick={()=>{removeSlot(openSlot);setOpenSlot(null);}}>Libérer ce poste</Btn>}
+        </div>:<p style={{textAlign:"center",fontSize:12,color:"#55555f"}}>Touche un poste pour choisir un joueur.</p>}
         <p style={{fontSize:11,color:"#8e8e99",margin:"0 0 9px"}}>Ou coche les joueurs qui ont participé :</p>
         <div style={{display:"flex",flexDirection:"column",gap:4,marginBottom:12,maxHeight:200,overflowY:"auto"}}>
           {players.map(p=>{const sel=selP.includes(p.id);return<button key={p.id} onClick={()=>setSelP(prev=>{const arr=[...prev];const i=arr.indexOf(p.id);if(i>=0)arr[i]=null;else arr.push(p.id);return arr;})} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:9,border:`1.5px solid ${sel?"#4062E4":"#ebebed"}`,background:sel?"rgba(64,98,228,0.06)":"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
@@ -1609,30 +1555,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
         <div style={{textAlign:"center",marginBottom:12}}>
           <span style={{background:"#0D0D0D",color:"#4062E4",fontWeight:800,fontSize:14,padding:"5px 14px",borderRadius:7}}>{formation}</span>
         </div>
-        {/* Terrain lecture seule — horizontal */}
-        <div style={{maxWidth:420,marginInline:"auto",background:"#1C22A8",borderRadius:22,padding:"10px 6px",marginBottom:10,position:"relative",overflow:"hidden",minHeight:160}}>
-          <div style={{position:"absolute",inset:0,border:"2px solid rgba(255,255,255,0.12)",margin:"6px",borderRadius:4,pointerEvents:"none"}}/>
-          <div style={{position:"absolute",left:6,right:6,top:"50%",height:1,background:"rgba(255,255,255,0.25)",pointerEvents:"none"}}/>
-          <div style={{display:"flex",flexDirection:"column-reverse",height:500,gap:0}}>
-            {(()=>{
-              const rows=FORMATION_ROWS[formation]||[1,4,4,2];
-              let slotIdx=0;
-              return rows.map((rowCount,colIdx)=>{
-                const colSlots=[];for(let i=0;i<rowCount;i++){colSlots.push(slotIdx);slotIdx++;}
-                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"space-evenly",padding:"2px 4px"}}>
-                  {colSlots.map((slot,si)=>{const pid=lineup[slot];const pl=pid?players.find(p=>p.id===pid):null;
-                    return<div key={si} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
-                      <div style={{width:30,height:30,borderRadius:"50%",background:pl?"#4062E4":"rgba(255,255,255,0.1)",border:`2px solid ${pl?"#4062E4":"rgba(255,255,255,0.2)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9.5,fontWeight:800,color:pl?"#0D0D0D":"rgba(255,255,255,0.3)"}}>
-                        {pl?`${pl.firstName[0]}${pl.lastName[0]}`:"?"}
-                      </div>
-                      {pl&&<span style={{fontSize:8,color:"#fff",fontWeight:700,textAlign:"center",maxWidth:36,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",textShadow:"0 1px 2px rgba(0,0,0,0.9)"}}>{pl.lastName}</span>}
-                    </div>;
-                  })}
-                </div>;
-              });
-            })()}
-          </div>
-        </div>
+        <Pitch rows={FORMATION_ROWS[formation]||[1,4,4,2]} ids={lineup} players={players}/>
 
         {lineup.length===0&&<p style={{textAlign:"center",color:"#a0a0ab",fontSize:12.5,padding:"8px 0"}}>Composition non encodée</p>}
       </div>}
@@ -1673,6 +1596,24 @@ function ClubCrest({logo,size=44}){
     : <div style={{width:size,height:size,borderRadius:"50%",background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={size*0.52} color="#c0c0cc" strokeWidth={1.6}/></div>;
 }
 
+function Pitch({rows,ids,players,active,onSlot}){
+  let n=0;
+  return<div className="pitch">
+    <svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.2">
+      <rect x="8" y="8" width="184" height="284"/><path d="M8 150H192"/><circle cx="100" cy="150" r="30"/>
+      <rect x="48" y="8" width="104" height="44"/><rect x="48" y="248" width="104" height="44"/>
+      <rect x="76" y="8" width="48" height="16"/><rect x="76" y="276" width="48" height="16"/>
+    </svg>
+    {rows.flatMap((count,r)=>Array.from({length:count},(_,k)=>{
+      const slot=n++,p=players.find(x=>x.id===ids[slot]);
+      return<button key={slot} type="button" disabled={!onSlot} className={`spot ${active===slot?"on":""}`}
+        style={{left:`${(k+0.5)/count*100}%`,top:`${90-r*(80/(rows.length-1))}%`}} onClick={()=>onSlot(slot)}>
+        <i>{p?.photo?<img src={p.photo} alt=""/>:p?(p.number||p.firstName[0]):"+"}</i>
+        {p&&<span>{p.lastName}</span>}
+      </button>;}))}
+  </div>;
+}
+
 function MatchCard({match,players,matchEvents,lineups,onOpen,clubLogo,teamName}){
   const played=match.scoreUs!=null&&match.scoreThem!=null&&match.date<=isoToday();
   const won=played&&match.scoreUs>match.scoreThem;
@@ -1689,14 +1630,17 @@ function MatchCard({match,players,matchEvents,lineups,onOpen,clubLogo,teamName})
   const home={name:isHome?teamName:match.opponent,logo:isHome?clubLogo:match.opponentLogo};
   const away={name:isHome?match.opponent:teamName,logo:isHome?match.opponentLogo:clubLogo};
   const team=t=><span className="mt"><i><ClubCrest logo={t.logo} size={40}/></i>{t.name}</span>;
-  return<button className={`tile match ${played?"":"next"}`} onClick={onOpen}>
-    <div className="match-head"><span>{isChamp?"Championnat":isCup?"Coupe":"Amical"}</span><span>{isHome?"Domicile":"Extérieur"}</span></div>
+  return<button className="tile match" onClick={onOpen}>
     <div className="match-body">
       {team(home)}
-      <span className="match-mid"><b>{played?(isHome?`${match.scoreUs} - ${match.scoreThem}`:`${match.scoreThem} - ${match.scoreUs}`):match.time||"vs"}</b><small>{d.toLocaleDateString("fr-BE",{weekday:"short",day:"numeric",month:"short"})}</small></span>
+      <span className="match-mid"><b>{isChamp?"Championnat":isCup?"Coupe":"Amical"}</b><small>{d.toLocaleDateString("fr-BE",{day:"numeric",month:"short",year:"numeric"})}</small><small>{match.time}</small></span>
       {team(away)}
     </div>
-    <div className={`match-foot ${played?(won?"w":draw?"n":"l"):""}`}>{played?(won?"Victoire":draw?"Match nul":"Défaite"):"Voir la préparation"}</div>
+    <div className="match-foot">
+      <b>{played?(isHome?match.scoreUs:match.scoreThem):"–"}</b>
+      <span className={played?(won?"w":draw?"n":"l"):""}>{played?(won?"Victoire":draw?"Nul":"Défaite"):"Préparer"}</span>
+      <b>{played?(isHome?match.scoreThem:match.scoreUs):"–"}</b>
+    </div>
   </button>;
 }
 
@@ -1797,7 +1741,7 @@ function MatchesPage({state,actions,role,teamId,clubLogo,teamName,seasonLabel}){
         <TypeBtn id="all" l="Tous"/><TypeBtn id="championship" l="Championnat"/><TypeBtn id="cup" l="Coupe"/><TypeBtn id="friendly" l="Amicaux"/>
       </div>
       {filtered.length===0?<EmptyState icon={Swords} title="Aucun match" body={role==="coach"?"Ajoute le premier match.":"Aucun match enregistré."}/>:
-        <div style={{display:"flex",flexDirection:"column",gap:8}}>
+        <div className="match-grid">
           {filtered.map(m=><MatchCard key={m.id} match={m} players={state.players} matchEvents={state.matchEvents} lineups={lineups} onOpen={()=>setViewing(m)} clubLogo={clubLogo} teamName={teamName}/>)}
         </div>
       }
@@ -3478,16 +3422,30 @@ const GlobalStyles=()=>(
     .main-content div:has(>div>h2){background:#1C22A8;border-radius:22px;padding:20px;align-items:center!important}
     .main-content div:has(>div>h2) h2,.main-content div:has(>div>h2) p{color:#fff!important}
     .main-content div:has(>div>h2) button{background:#fff!important;color:#1C22A8!important}
-    .match{width:100%;cursor:pointer;margin-bottom:12px;display:block}
-    .match-head,.match-foot{display:flex;justify-content:space-between;background:#0D0D0D;color:#fff;padding:9px 16px;font-size:12px;font-weight:700}
-    .match-body{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:18px 10px;background:#4062E4;color:#fff}
-    .match.next .match-body{background:#1C22A8}
-    .mt{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:800;text-align:center}
-    .mt i{width:60px;height:60px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
-    .match-mid{background:#fff;color:#0D0D0D;border-radius:16px;padding:10px 14px;text-align:center}
-    .match-mid b{display:block;font-size:26px;white-space:nowrap}.match-mid small{font-size:11px}
-    .match-foot{justify-content:center;background:#fff;color:#1C22A8}
-    .match-foot.w{background:#1C22A8;color:#fff}.match-foot.l{background:#0D0D0D;color:#fff}.match-foot.n{background:#b9c4f5;color:#0D0D0D}
+    .match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+    @media(max-width:700px){.match-grid{grid-template-columns:1fr}}
+    .match{width:100%;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:14px}
+    .match-body{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:start}
+    .mt{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#55555f;text-align:center}
+    .mt i{width:58px;height:58px;border-radius:50%;background:#fff;box-shadow:0 3px 12px rgba(28,34,168,.14);display:flex;align-items:center;justify-content:center}
+    .match-mid{text-align:center;padding-top:6px}.match-mid b,.match-mid small{display:block;font-size:12px}.match-mid b{font-size:14px;margin-bottom:6px}
+    .match-foot{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:6px;text-align:center}
+    .match-foot>*{border-radius:12px;padding:11px 0;font-weight:800;font-size:14px}
+    .match-foot b{background:#4062E4;color:#fff;font-size:18px}
+    .match-foot span{background:#E8EAF4;color:#1C22A8}
+    .match-foot .w{background:#1C22A8;color:#fff}.match-foot .l{background:#0D0D0D;color:#fff}
+    .pitch{position:relative;width:100%;max-width:400px;aspect-ratio:2/3;margin:0 auto 14px;background:repeating-linear-gradient(#1C22A8 0 10%,#232ab8 10% 20%);border-radius:22px;overflow:hidden}
+    .pitch svg{position:absolute;inset:0;width:100%;height:100%}
+    .spot{position:absolute;transform:translate(-50%,-50%);width:19%;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit}
+    .spot:disabled{cursor:default}
+    .spot i{width:42px;height:42px;border-radius:50%;background:#fff;color:#1C22A8;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;overflow:hidden}
+    .spot img{width:100%;height:100%;object-fit:cover}
+    .spot.on i{outline:3px solid #fff;background:#0D0D0D;color:#fff}
+    .spot span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0D0D0D;color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:2px 7px}
+    .chooser{background:#fff;border-radius:18px;padding:14px;margin-bottom:14px}
+    .chooser>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:10px 0;max-height:220px;overflow-y:auto}
+    .chooser>div button{display:flex;align-items:center;gap:7px;border:0;background:#E8EAF4;border-radius:12px;padding:7px;font:600 12px inherit;cursor:pointer;text-align:left}
+    .chooser>div .used{opacity:.45}
     .month{background:#0D0D0D;color:#fff;border-radius:22px;padding:16px;margin-bottom:14px}
     .month-head{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize;margin-bottom:12px}
     .month-head button{background:#222;color:#fff;border:0;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer}
