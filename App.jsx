@@ -493,7 +493,7 @@ const NAV_COACH=[
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"roster",label:"Effectif",icon:Users},
  {id:"attendance",label:"Présences",icon:ClipboardCheck},
- {id:"profile",label:"Mon profil",icon:UserCircle},
+ {id:"profile",label:"Mon profil",icon:Users},
  {id:"career",label:"Statistiques",icon:Trophy},
  {id:"sessions",label:"Séances",icon:BookOpen},
  {id:"physical",label:"Préparation physique",icon:Activity},
@@ -575,7 +575,7 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
             if(!navItems.length)return null;
             const open=expanded===group.id;
             const active=group.items.includes(page);
-            const GroupIcon=({home:Home,matchday:CalendarDays,squad:Users,performance:ChartNoAxesCombined,club:MessagesSquare,admin:Settings})[group.id]||Layers;
+            const GroupIcon=({home:Home,matchday:CalendarDays,squad:Users,performance:TrendingUp,club:Megaphone,admin:Settings})[group.id]||Package;
             if(group.id==="home"){
               const item=navItems[0],Icon=item.icon;
               return <button key={group.id} onClick={()=>setPage(item.id)} className={`snav-item nav-home${page===item.id?" active":""}`}><Icon size={17}/><span>{item.label}</span></button>;
