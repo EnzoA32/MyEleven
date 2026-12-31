@@ -2371,6 +2371,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
         </div>
       </div>
 
+      {role==="player"&&<PhotoPicker value={player.photo} onChange={v=>actions.updatePlayer({...player,photo:v})}/>}
       <RunSummary trials={stats.trials}/>
 
       <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
@@ -2835,6 +2836,7 @@ function PlayerForm({initial,onSave,onCancel}){
   const[f,setF]=useState(initial||{firstName:"",lastName:"",number:"",position:POSITIONS[0],birthYear:2012,foot:"Droit",parentPhone:"",email:"",photo:"",pin:""});
   const s=(k,v)=>setF(p=>({...p,[k]:v}));
   return<div>
+    <PhotoPicker value={f.photo} onChange={v=>s("photo",v)}/>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:11}}>
       <Field label="Prénom"><Input value={f.firstName} onChange={e=>s("firstName",e.target.value)}/></Field>
       <Field label="Nom"><Input value={f.lastName} onChange={e=>s("lastName",e.target.value)}/></Field>
@@ -2889,6 +2891,32 @@ function StaffModal({teamId,isOwner,authUser,onClose}){
   </Modal>;
 }
 
+function playerStats(p,state){
+  const played=state.matches.filter(m=>m.scoreUs!=null&&m.date<=isoToday());
+  const ids=new Set(played.map(m=>m.id));
+  const ev=state.matchEvents.filter(e=>ids.has(e.matchId));
+  const own=ev.filter(e=>e.playerId===p.id);
+  const goal=e=>e.type==="goal"||e.type==="penalty";
+  const past=state.trainings.filter(t=>t.date<=isoToday()).map(t=>state.attendanceConfirm[`${t.id}_${p.id}`]).filter(Boolean);
+  return{matches:played.filter(m=>(state.lineups[m.id]||[]).includes(p.id)).length,
+    goals:own.filter(goal).length,
+    assists:own.filter(e=>e.type==="assist").length+ev.filter(e=>goal(e)&&e.assistPlayerId===p.id).length,
+    yellows:own.filter(e=>e.type==="yellow").length,reds:own.filter(e=>e.type==="red").length,
+    rate:past.length?Math.round(past.filter(v=>v==="present").length/past.length*100):null};
+}
+function PhotoPicker({value,onChange}){
+  function pick(e){
+    const file=e.target.files[0];if(!file)return;
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{const c=document.createElement("canvas"),side=Math.min(img.width,img.height);c.width=c.height=400;
+      c.getContext("2d").drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,400,400);
+      onChange(c.toDataURL("image/jpeg",0.8));URL.revokeObjectURL(url);};
+    img.onerror=()=>alert("Image illisible, essaie un JPG ou un PNG.");
+    img.src=url;
+  }
+  return<label className="photo-pick">{value&&<img src={value} alt=""/>}<span>{value?"Changer la photo":"Ajouter une photo"}</span><input type="file" accept="image/*" onChange={pick} hidden/></label>;
+}
+
 function RosterPage({state,actions,teamId,isOwner,authUser}){
   const[q,setQ]=useState("");const[posFilter,setPosFilter]=useState("");const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);const[viewing,setViewing]=useState(null);const[showStaff,setShowStaff]=useState(false);
   const filtered=useMemo(()=>state.players.filter(p=>(!posFilter||p.position===posFilter)&&`${p.firstName} ${p.lastName} ${p.number} ${p.position}`.toLowerCase().includes(q.toLowerCase())),[state.players,q,posFilter]);
@@ -2914,7 +2942,8 @@ function RosterPage({state,actions,teamId,isOwner,authUser}){
           <div style={{padding:"12px 14px"}}>
             <p style={{margin:0,fontSize:12,color:"#6b6b7a"}}>{p.firstName}</p>
             <p style={{margin:"0 0 8px",fontSize:17,fontWeight:800}}>{p.lastName}</p>
-            <div className="player-stats"><span><b>{p.position||"—"}</b>Poste</span><span><b>{p.foot||"—"}</b>Pied</span><span><b>{p.birthYear||"—"}</b>Année</span></div>
+            <p style={{margin:"0 0 10px",fontSize:11,color:"#6b6b7a"}}>{[p.position,p.foot,p.birthYear].filter(Boolean).join(", ")}</p>
+            {(()=>{const x=playerStats(p,state);return<div className="player-stats"><span><b>{x.matches}</b>Matchs</span><span><b>{x.goals}</b>Buts</span><span><b>{x.assists}</b>Passes D.</span><span><b>{x.rate==null?"—":x.rate+"%"}</b>Présence</span></div>;})()}
           </div>
         </button>)}
       </div>
@@ -2926,6 +2955,7 @@ function RosterPage({state,actions,teamId,isOwner,authUser}){
           <div style={{display:"flex",gap:4,flexWrap:"wrap"}}><Badge tone="accent">#{viewing.number}</Badge><span style={{display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:700,color:positionColor(viewing.position).text,background:positionColor(viewing.position).bg,padding:"3px 8px",borderRadius:6}}>{viewing.position}</span><Badge>Né {viewing.birthYear}</Badge></div>
         </div>
       </div>
+      {(()=>{const x=playerStats(viewing,state);return<div className="stat-grid">{[["Matchs",x.matches],["Buts",x.goals],["Passes D.",x.assists],["Présence",x.rate==null?"—":x.rate+"%"],["Jaunes",x.yellows],["Rouges",x.reds]].map(([l,v])=><span key={l}><b>{v}</b>{l}</span>)}</div>;})()}
       {[[Phone,viewing.parentPhone],[Mail,viewing.email]].map(([Icon,val],i)=>val&&<div key={i} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 0",borderTop:"1px solid #f3f3f5"}}><Icon size={13} color="#a0a0ab"/><span style={{fontSize:13,color:"#3c3c43"}}>{val}</span></div>)}
       <div style={{display:"flex",gap:7,marginTop:15}}>
         <Btn variant="ghost" style={{flex:1}} onClick={()=>{setViewing(null);setEditing(viewing);setShowForm(true);}}><Pencil size={12}/> Modifier</Btn>
@@ -2985,35 +3015,26 @@ function AttendancePage({role,currentPlayer,state,actions}){
   return<div>
     <SectionTitle title="Présences" subtitle="Historique des entraînements"/>
     {role==="coach"&&<div style={{marginBottom:13,maxWidth:280}}><Field label="Joueur"><Select value={selPid} onChange={e=>setSelPid(e.target.value)}><option value="">Tous (vue tableau)</option>{state.players.map(p=><option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}</Select></Field></div>}
-    {target&&stats&&<div className="grid-3" style={{marginBottom:14}}>
-      {[{v:`${stats.rate}%`,l:"Taux de présence",c:"#e02020"},{v:stats.p,l:"Présences"},{v:stats.a+stats.e,l:"Absences / excusés"}].map((s,i)=><Card key={i} style={{textAlign:"center"}}>
-        <p style={{fontSize:25,fontWeight:900,margin:"0 0 2px",color:s.c||"#111113"}}>{s.v}</p>
-        <p style={{fontSize:10.5,color:"#a0a0ab",margin:0,fontWeight:600}}>{s.l}</p>
-      </Card>)}
+    {sorted.length===0?<EmptyState icon={ClipboardCheck} title="Aucun entraînement passé" body="L'historique apparaîtra ici."/>:
+    <div className={target?"":"att-grid"}>
+      {(target?[target]:state.players).map(p=>{
+        const vals=sorted.map(t=>state.attendanceConfirm[`${t.id}_${p.id}`]);
+        const n=vals.filter(Boolean).length,pr=vals.filter(v=>v==="present").length,rate=n?Math.round(pr/n*100):0;
+        return<div key={p.id} className="tile att">
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <Avatar player={p} size={44}/>
+            <div style={{flex:1}}><b>{p.firstName} {p.lastName}</b><small>{pr} présences sur {n}</small></div>
+            <CircleGauge pct={rate} size={58} stroke={6} color="#4062E4"><b style={{fontSize:12}}>{n?rate+"%":"—"}</b></CircleGauge>
+          </div>
+          <div className="dots">{sorted.slice(0,target?40:8).reverse().map(t=>{
+            const v=state.attendanceConfirm[`${t.id}_${p.id}`];
+            const label={present:"Présent",absent:"Absent",excused:"Excusé"}[v]||"Non renseigné";
+            return<button key={t.id} disabled={role!=="coach"} className={v||""} aria-label={`${fmtDateShort(t.date)} : ${label}`} title={label}
+              onClick={()=>{const o=[undefined,"present","absent","excused"];actions.setAttendanceStatus(t.id,p.id,o[(o.indexOf(v)+1)%o.length]);}}>
+              <i>{v==="present"?"✓":v==="absent"?"✕":v==="excused"?"E":""}</i>{fmtDateShort(t.date)}</button>;})}
+          </div>
+        </div>;})}
     </div>}
-    {target?(sorted.length===0?<EmptyState icon={ClipboardCheck} title="Aucun entraînement passé" body="L'historique apparaîtra ici."/>:
-      <div style={{display:"flex",flexDirection:"column",gap:5}}>
-        {sorted.map(t=>{const v=state.attendanceConfirm[`${t.id}_${target.id}`];const c=SC[v];return<Card key={t.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"11px 15px"}} onClick={role==="coach"?()=>{const order=[undefined,"present","absent","excused"];const i=order.indexOf(v);actions.setAttendanceStatus(t.id,target.id,order[(i+1)%order.length]);}:undefined}>
-          <div><p style={{margin:0,fontSize:13,fontWeight:700,textTransform:"capitalize"}}>{fmtDateLong(t.date)}</p><p style={{margin:"1px 0 0",fontSize:11,color:"#a0a0ab"}}>{t.time}{t.field&&` · ${t.field}`}</p></div>
-          {c?<Badge tone={c.tone}><c.icon size={10}/> {c.label}</Badge>:<Badge tone="waiting"><MinusCircle size={10}/> —</Badge>}
-        </Card>;})}
-      </div>
-    ):(
-      <div style={{overflowX:"auto"}}>
-        <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
-          <thead><tr>
-            <th style={{textAlign:"left",padding:"7px 9px",color:"#a0a0ab",fontWeight:700,fontSize:10,textTransform:"uppercase",letterSpacing:0.4}}>Joueur</th>
-            {sorted.slice(0,8).map(t=><th key={t.id} style={{textAlign:"center",padding:"7px 5px",color:"#a0a0ab",fontWeight:700,fontSize:10,whiteSpace:"nowrap"}}>{fmtDateShort(t.date)}</th>)}
-          </tr></thead>
-          <tbody>{state.players.map(p=><tr key={p.id} style={{borderTop:"1px solid #f3f3f5"}}>
-            <td style={{padding:"7px 9px",fontWeight:600,whiteSpace:"nowrap"}}>{p.firstName} {p.lastName[0]}.</td>
-            {sorted.slice(0,8).map(t=>{const v=state.attendanceConfirm[`${t.id}_${p.id}`];const c=SC[v];return<td key={t.id} style={{textAlign:"center",padding:"7px 5px",cursor:"pointer"}} onClick={()=>{const order=[undefined,"present","absent","excused"];const i=order.indexOf(v);actions.setAttendanceStatus(t.id,p.id,order[(i+1)%order.length]);}}>
-              {c?<c.icon size={13} color={c.tone==="present"?"#16a34a":c.tone==="absent"?"#dc2626":"#ca8a04"}/>:<MinusCircle size={13} color="#e0e0e5"/>}
-            </td>;})}
-          </tr>)}</tbody>
-        </table>
-      </div>
-    )}
   </div>;
 }
 
@@ -3427,6 +3448,18 @@ const GlobalStyles=()=>(
     .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;justify-items:center}
     .cal i{font-style:normal;font-size:11px;width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center}
     @media(max-width:800px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+    .att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+    .att{padding:16px}.att small{display:block;font-size:11px;color:#6b6b7a}
+    .dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+    .dots button{background:none;border:0;padding:0;width:40px;font:600 9px inherit;color:#6b6b7a;cursor:pointer}
+    .dots button:disabled{cursor:default}
+    .dots i{display:flex;width:32px;height:32px;margin:0 auto 3px;border-radius:50%;background:#eee;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800}
+    .dots .present i{background:#4062E4;color:#fff}.dots .absent i{background:#0D0D0D;color:#fff}.dots .excused i{background:#b9c4f5}
+    .photo-pick{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px;font-size:13px;font-weight:700;color:#1C22A8;cursor:pointer}
+    .photo-pick img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+    .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+    .stat-grid span{background:#f4f4f6;border-radius:14px;padding:10px;font-size:11px}.stat-grid b{display:block;font-size:22px}
 
     /* ── MODAL ── en-tête collant + défilement interne fiable sur mobile */
     .modal-panel{max-height:min(88vh,88dvh);}
