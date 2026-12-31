@@ -1,0 +1,4061 @@
+import React,{useState,useEffect,useMemo}from"react";
+import{createClient}from"@supabase/supabase-js";
+import{Home,CalendarDays,Users,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw}from"lucide-react";
+
+/* SUPABASE */
+// "Rester connecté" : la session est écrite dans localStorage (persiste
+// après fermeture du navigateur) si activé, sinon dans sessionStorage
+// (effacée à la fermeture de l'onglet). La préférence elle-même est un
+// simple indicateur, toujours en localStorage.
+const REMEMBER_KEY="u14_remember_me";
+function getRememberPref(){try{return localStorage.getItem(REMEMBER_KEY)!=="0";}catch{return true;}}
+function setRememberPref(v){try{localStorage.setItem(REMEMBER_KEY,v?"1":"0");}catch{}}
+const authStorage={
+  getItem:(key)=>{try{return getRememberPref()?localStorage.getItem(key):sessionStorage.getItem(key);}catch{return null;}},
+  setItem:(key,value)=>{try{if(getRememberPref()){localStorage.setItem(key,value);sessionStorage.removeItem(key);}else{sessionStorage.setItem(key,value);localStorage.removeItem(key);}}catch{}},
+  removeItem:(key)=>{try{localStorage.removeItem(key);sessionStorage.removeItem(key);}catch{}},
+};
+const supabase=createClient("https://ofuaupksihcaalnlbavx.supabase.co","sb_publishable_JIxnUDcSKzXF8j1ZEeUjzA_4rI1IyFD",{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true}});
+function uid(p="id"){return`${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`;}
+
+/* Supabase plafonne chaque requête à 1000 lignes : on pagine pour tout récupérer */
+async function fetchAllRows(build){
+  const size=1000;let all=[];
+  for(let from=0;;from+=size){
+    const{data,error}=await build().range(from,from+size-1);
+    if(error)return{data:null,error};
+    all=all.concat(data||[]);
+    if(!data||data.length<size)break;
+  }
+  return{data:all,error:null};
+}
+
+/* DB LAYER */
+const db={
+  async getPlayers(teamId="default"){const{data,error}=await supabase.from("players").select("*").eq("team_id",teamId);if(error){console.error("getPlayers:",error);return[];}return data.map(p=>({id:p.id,firstName:p.first_name,lastName:p.last_name,number:p.number,position:p.position,birthYear:p.birth_year,foot:p.foot,parentPhone:p.parent_phone,email:p.email,photo:p.photo||"",pin:p.pin||"",aiMessage:p.ai_message||"",aiMessageDate:p.ai_message_date||""}));},
+  async addPlayer(d,teamId="default"){const r=await supabase.from("players").insert({id:d.id||uid("p"),team_id:teamId,first_name:d.firstName,last_name:d.lastName,number:d.number!==null&&d.number!==""?parseInt(d.number,10):0,position:d.position,birth_year:d.birthYear?parseInt(d.birthYear,10):2012,foot:d.foot,parent_phone:d.parentPhone,email:d.email,photo:d.photo||"",pin:d.pin||""});if(r.error)console.error("addPlayer error:",r.error);return r;},
+  async updatePlayer(p){const r=await supabase.from("players").update({first_name:p.firstName,last_name:p.lastName,number:p.number!==null&&p.number!==""?parseInt(p.number,10):0,position:p.position,birth_year:p.birthYear?parseInt(p.birthYear,10):2012,foot:p.foot,parent_phone:p.parentPhone,email:p.email,photo:p.photo||"",pin:p.pin||""}).eq("id",p.id);if(r.error)console.error("updatePlayer error:",r.error);return r;},
+  async deletePlayer(id){await supabase.from("players").delete().eq("id",id);},
+  async getTrainings(teamId="default"){const{data,error}=await supabase.from("trainings").select("*").eq("team_id",teamId);if(error)return[];return data.map(t=>({id:t.id,date:t.date,time:t.time,field:t.field,address:t.address,info:t.info,gear:t.gear,recurringId:t.recurring_id||null}));},
+  async addTraining(d,teamId="default"){const r=await supabase.from("trainings").insert({id:d.id||uid("tr"),team_id:teamId,date:d.date,time:d.time,field:d.field,address:d.address,info:d.info,gear:d.gear,recurring_id:d.recurringId||null});if(r.error)console.error("addTraining error:",r.error);return r;},
+  async addTrainingsBulk(list,teamId="default"){const rows=list.map(d=>({id:d.id||uid("tr"),team_id:teamId,date:d.date,time:d.time,field:d.field,address:d.address,info:d.info,gear:d.gear,recurring_id:d.recurringId||null}));const r=await supabase.from("trainings").insert(rows);if(r.error)console.error("addTrainingsBulk error:",r.error);return r;},
+  async updateTraining(t){await supabase.from("trainings").update({date:t.date,time:t.time,field:t.field,address:t.address,info:t.info,gear:t.gear}).eq("id",t.id);},
+  async deleteTraining(id){await supabase.from("trainings").delete().eq("id",id);await supabase.from("attendance").delete().eq("training_id",id);},
+  async deleteRecurringSeries(recurringId,fromDate){const{data}=await supabase.from("trainings").select("id").eq("recurring_id",recurringId).gte("date",fromDate);const ids=(data||[]).map(r=>r.id);if(ids.length){await supabase.from("attendance").delete().in("training_id",ids);await supabase.from("trainings").delete().in("id",ids);}return ids;},
+  async getAnnouncements(teamId="default"){const{data,error}=await supabase.from("announcements").select("*").eq("team_id",teamId);if(error)return[];return data.map(a=>({id:a.id,title:a.title,description:a.description,location:a.location,date:a.date,endDate:a.end_date,time:a.time,image:a.image||"",createdAt:a.created_at}));},
+  async addAnnouncement(d,teamId="default"){const r=await supabase.from("announcements").insert({id:d.id||uid("an"),team_id:teamId,title:d.title,description:d.description||"",location:d.location||"",date:d.date,end_date:d.endDate||null,time:d.time||"",image:d.image||null});if(r.error)console.error("addAnnouncement error:",r.error);return r;},
+  async updateAnnouncement(a){const r=await supabase.from("announcements").update({title:a.title,description:a.description||"",location:a.location||"",date:a.date,end_date:a.endDate||null,time:a.time||"",image:a.image||null}).eq("id",a.id);if(r.error)console.error("updateAnnouncement error:",r.error);return r;},
+  async deleteAnnouncement(id){await supabase.from("announcements").delete().eq("id",id);},
+  async getTimeTrials(teamId="default"){const{data,error}=await supabase.from("time_trials").select("*").eq("team_id",teamId).order("date",{ascending:true});if(error)return[];return data.map(t=>({id:t.id,playerId:t.player_id,date:t.date,timeSeconds:t.time_seconds,note:t.note||"",status:t.status||"approved",submittedBy:t.submitted_by||"coach"}));},
+  async addTimeTrial(d,teamId="default"){const r=await supabase.from("time_trials").insert({id:d.id||uid("tt"),team_id:teamId,player_id:d.playerId,date:d.date,time_seconds:d.timeSeconds,note:d.note||"",status:d.status||"approved",submitted_by:d.submittedBy||"coach"});if(r.error)console.error("addTimeTrial error:",r.error);return r;},
+  async approveTimeTrial(id){const r=await supabase.from("time_trials").update({status:"approved"}).eq("id",id);if(r.error)console.error("approveTimeTrial error:",r.error);return r;},
+  async getManualBadges(teamId="default"){const{data,error}=await supabase.from("manual_badges").select("*").eq("team_id",teamId);if(error)return[];return data.map(m=>({playerId:m.player_id,badgeKey:m.badge_key}));},
+  async addManualBadge(playerId,badgeKey,teamId="default"){const r=await supabase.from("manual_badges").insert({id:uid("mb"),team_id:teamId,player_id:playerId,badge_key:badgeKey});if(r.error)console.error("addManualBadge error:",r.error);return r;},
+  async removeManualBadge(playerId,badgeKey){const r=await supabase.from("manual_badges").delete().eq("player_id",playerId).eq("badge_key",badgeKey);if(r.error)console.error("removeManualBadge error:",r.error);return r;},
+  async deleteTimeTrial(id){await supabase.from("time_trials").delete().eq("id",id);},
+  async getObjectiveHistory(teamId="default"){const{data,error}=await supabase.from("objective_history").select("*").eq("team_id",teamId).order("set_at",{ascending:true});if(error)return[];return data.map(o=>({id:o.id,playerId:o.player_id,targetSeconds:o.target_seconds,setAt:o.set_at,achievedAt:o.achieved_at,achievedTimeSeconds:o.achieved_time_seconds}));},
+  async addObjective(d,teamId="default"){const r=await supabase.from("objective_history").insert({id:d.id||uid("obj"),team_id:teamId,player_id:d.playerId,target_seconds:d.targetSeconds});if(r.error)console.error("addObjective error:",r.error);return r;},
+  async markObjectiveAchieved(id,achievedTimeSeconds){await supabase.from("objective_history").update({achieved_at:new Date().toISOString(),achieved_time_seconds:achievedTimeSeconds}).eq("id",id);},
+  async setAiMessage(playerId,message,dateStr){await supabase.from("players").update({ai_message:message,ai_message_date:dateStr}).eq("id",playerId);},
+  async getAttendance(){const{data,error}=await fetchAllRows(()=>supabase.from("attendance").select("*").order("training_id").order("player_id"));if(error)return{confirm:{},reasons:{}};const confirm={},reasons={};data.forEach(a=>{const k=`${a.training_id}_${a.player_id}`;confirm[k]=a.status;if(a.reason)reasons[k]=a.reason;});return{confirm,reasons};},
+  async setAttendanceStatus(tid,pid,status,reason){
+    if(status===undefined){return await supabase.from("attendance").delete().eq("training_id",tid).eq("player_id",pid);}
+    const payload={training_id:tid,player_id:pid,status,reason:status==="absent"?(reason||null):null};
+    return await supabase.from("attendance").upsert(payload,{onConflict:"training_id,player_id"});
+  },
+  async getWeeklyGoals(teamId="default"){const{data,error}=await supabase.from("weekly_goals").select("*").eq("team_id",teamId);if(error)return[];return data.map(g=>({week:g.week,targetKm:Number(g.target_km)}));},
+  async setWeeklyGoal(week,targetKm,teamId="default"){return await supabase.from("weekly_goals").upsert({week,target_km:targetKm,team_id:teamId},{onConflict:"team_id,week"});},
+  async getKmLogs(teamId="default"){const{data,error}=await supabase.from("km_logs").select("*").eq("team_id",teamId);if(error)return{logs:{},proofs:{}};const logs={},proofs={};data.forEach(l=>{const k=`${l.week}_${l.player_id}`;logs[k]=Number(l.km);if(l.proof)proofs[k]=l.proof;});return{logs,proofs};},
+  async addKm(week,pid,km,proof,teamId="default"){return await supabase.from("km_logs").upsert({week,player_id:pid,km,proof:proof||null,team_id:teamId},{onConflict:"week,player_id"});},
+  async getCollectiveGoal(teamId="default"){const{data,error}=await supabase.from("collective_goal").select("*").eq("team_id",teamId).maybeSingle();if(error||!data)return{targetKm:250};return{targetKm:Number(data.target_km)};},
+  async setCollectiveTarget(t,teamId="default"){await supabase.from("collective_goal").upsert({team_id:teamId,target_km:t},{onConflict:"team_id"});},
+  async getVacations(){const{data,error}=await fetchAllRows(()=>supabase.from("vacations").select("*").order("id"));if(error)return[];return data.map(v=>({id:v.id,playerId:v.player_id,startDate:v.start_date,endDate:v.end_date}));},
+  async addVacation(d){return await supabase.from("vacations").insert({id:d.id||uid("v"),player_id:d.playerId,start_date:d.startDate,end_date:d.endDate});},
+  async deleteVacation(id){return await supabase.from("vacations").delete().eq("id",id);},
+  async getSessions(teamId="default"){const{data,error}=await supabase.from("sessions").select("*").eq("team_id",teamId);if(error)return[];return data.map(s=>({id:s.id,title:s.title,theme:s.theme,duration:s.duration,nbPlayers:s.nb_players,field:s.field,material:s.material,description:s.description,notes:s.notes}));},
+  async addSession(d,teamId="default"){return await supabase.from("sessions").insert({id:d.id||uid("s"),team_id:teamId,title:d.title,theme:d.theme,duration:d.duration,nb_players:d.nbPlayers,field:d.field,material:d.material,description:d.description,notes:d.notes});},
+  async updateSession(s){return await supabase.from("sessions").update({title:s.title,theme:s.theme,duration:s.duration,nb_players:s.nbPlayers,field:s.field,material:s.material,description:s.description,notes:s.notes}).eq("id",s.id);},
+  async deleteSession(id){return await supabase.from("sessions").delete().eq("id",id);},
+  async getChallenges(teamId="default"){const{data,error}=await supabase.from("challenges").select("*").eq("team_id",teamId);if(error)return[];return data.map(c=>({id:c.id,week:c.week,title:c.title,description:c.description}));},
+  async addChallenge(d,teamId="default"){return await supabase.from("challenges").insert({id:d.id||uid("c"),team_id:teamId,week:d.week,title:d.title,description:d.description});},
+  async deleteChallenge(id){const r=await supabase.from("challenges").delete().eq("id",id);await supabase.from("challenge_completions").delete().eq("challenge_id",id);return r;},
+  async getChallengeCompletions(){const{data,error}=await fetchAllRows(()=>supabase.from("challenge_completions").select("*").order("challenge_id").order("player_id"));if(error)return[];return data.map(c=>({challengeId:c.challenge_id,playerId:c.player_id}));},
+  async toggleChallengeCompletion(cid,pid){const{data}=await supabase.from("challenge_completions").select("*").eq("challenge_id",cid).eq("player_id",pid).maybeSingle();if(data){return await supabase.from("challenge_completions").delete().eq("challenge_id",cid).eq("player_id",pid);}return await supabase.from("challenge_completions").insert({challenge_id:cid,player_id:pid});},
+  async getMatches(teamId="default"){const{data,error}=await supabase.from("matches").select("*").eq("team_id",teamId);if(error)return[];return data.map(m=>({id:m.id,date:m.date,time:m.time||"",opponent:m.opponent,type:m.type,venue:m.venue,address:m.address||"",scoreUs:m.score_us,scoreThem:m.score_them,opponentLogo:m.opponent_logo||""}));},
+  async addMatch(d,teamId="default"){const r=await supabase.from("matches").insert({id:d.id||uid("m"),team_id:teamId,date:d.date,time:d.time||null,opponent:d.opponent,type:d.type,venue:d.venue,address:d.address||null,score_us:d.scoreUs??null,score_them:d.scoreThem??null,opponent_logo:d.opponentLogo||null});if(r.error)console.error("addMatch error:",r.error);return r;},
+  async updateMatch(m){await supabase.from("matches").update({date:m.date,time:m.time||null,opponent:m.opponent,type:m.type,venue:m.venue,address:m.address||null,score_us:m.scoreUs??null,score_them:m.scoreThem??null,opponent_logo:m.opponentLogo||null}).eq("id",m.id);},
+  async deleteMatch(id){await supabase.from("matches").delete().eq("id",id);await supabase.from("match_events").delete().eq("match_id",id);},
+  async getMatchEvents(){const{data,error}=await fetchAllRows(()=>supabase.from("match_events").select("*").order("id"));if(error)return[];return data.map(e=>({id:e.id,matchId:e.match_id,playerId:e.player_id,type:e.type,minute:e.minute,assistPlayerId:e.assist_player_id||null}));},
+  async addMatchEvent(d){await supabase.from("match_events").insert({id:d.id||uid("ev"),match_id:d.matchId,player_id:d.playerId,type:d.type,minute:d.minute??null,assist_player_id:d.assistPlayerId||null});},
+  async deleteMatchEvent(id){await supabase.from("match_events").delete().eq("id",id);},
+  async getLineups(teamId="default"){const{data,error}=await supabase.from("lineups").select("*").eq("team_id",teamId);if(error)return{};const map={};data.forEach(l=>{map[l.match_id]=l.player_ids||[];map[l.match_id+"_formation"]=l.formation||"4-4-2";});return map;},
+  async saveLineup(matchId,playerIds,formation,teamId="default"){return await supabase.from("lineups").upsert({match_id:matchId,team_id:teamId,player_ids:playerIds,formation:formation||"4-4-2"},{onConflict:"match_id"});},
+  async getConvocations(teamId="default"){const{data,error}=await supabase.from("convocations").select("*").eq("team_id",teamId);if(error)return{};const map={};data.forEach(c=>{map[c.match_id]={image:c.image||null,playerIds:c.player_ids||[]};});return map;},
+  async saveConvocation(matchId,d,teamId="default"){return await supabase.from("convocations").upsert({match_id:matchId,team_id:teamId,image:d.image||null,player_ids:d.playerIds||[]},{onConflict:"match_id"});},
+};
+
+function loadSession(teamId){try{const r=localStorage.getItem(`u14_sess_${teamId}`);return r?JSON.parse(r):null;}catch{return null;}}
+function saveSession(teamId,p){try{p?localStorage.setItem(`u14_sess_${teamId}`,JSON.stringify(p)):localStorage.removeItem(`u14_sess_${teamId}`);}catch{}}
+function getCoachPin(){try{return localStorage.getItem("u14_coach_pin")||"1234";}catch{return"1234";}}
+function setCoachPin(pin){try{localStorage.setItem("u14_coach_pin",pin);}catch{}}
+function loadSelectedTeamId(userId){try{return localStorage.getItem(`u14_team_${userId}`);}catch{return null;}}
+function saveSelectedTeamId(userId,teamId){try{teamId?localStorage.setItem(`u14_team_${userId}`,teamId):localStorage.removeItem(`u14_team_${userId}`);}catch{}}
+function loadGuestSession(){try{const r=localStorage.getItem("u14_guest");return r?JSON.parse(r):null;}catch{return null;}}
+function saveGuestSession(v){try{v?localStorage.setItem("u14_guest",JSON.stringify(v)):localStorage.removeItem("u14_guest");}catch{}}
+
+// ── Supabase teams helpers (un compte peut coacher plusieurs équipes) ──
+function defaultSeasonLabel(){
+  const d=new Date();const y=d.getFullYear();
+  // saison européenne type août→mai : avant juillet on est encore dans la saison qui a commencé l'an dernier
+  return d.getMonth()>=6?`${y}-${y+1}`:`${y-1}-${y}`;
+}
+function mapTeamRow(t,role,label,name){
+  return{
+    id:t.id,name:t.name,category:t.category,coachPin:t.coach_pin||"1234",logoUrl:t.logo_url||"",
+    seasonLabel:t.season_label||defaultSeasonLabel(),
+    role:role||"owner",
+    label:label||(role==="owner"?"Entraîneur principal (T1)":"Entraîneur adjoint (T2)"),
+    memberName:name||"",
+    playerAccessCode:t.player_access_code||"",
+    stripeCustomerId:t.stripe_customer_id||null,
+    stripeSubscriptionId:t.stripe_subscription_id||null,
+    subscriptionStatus:t.subscription_status||"trialing",
+    trialEndsAt:t.trial_ends_at||null,
+    currentPeriodEnd:t.current_period_end||null,
+  };
+}
+async function fetchMyTeams(userId){
+  const{data,error}=await supabase.from("team_members").select("role,label,name,teams(*)").eq("user_id",userId);
+  if(error||!data)return[];
+  return data.filter(r=>r.teams).map(r=>mapTeamRow(r.teams,r.role,r.label,r.name));
+}
+async function createTeam(userId,email,personName,{name,category}){
+  const id=uid("team");
+  const playerCode=genInviteCode();
+  const{error}=await supabase.from("teams").insert({id,name:name||"Mon équipe",category:category||"U14",owner_id:userId,player_access_code:playerCode});
+  if(error)return{error:"Impossible de créer l'équipe."};
+  const{error:memErr}=await supabase.from("team_members").insert({team_id:id,user_id:userId,role:"owner",label:"Entraîneur principal (T1)",email:email||null,name:personName||null});
+  if(memErr)return{error:"Impossible de créer l'équipe."};
+  return{id};
+}
+// Recherche publique d'un code (avant toute connexion Supabase) : nom/logo
+// de l'équipe pour affichage, sans exposer de données sensibles.
+async function lookupInvite(rawCode){
+  const code=(rawCode||"").trim().toUpperCase();
+  if(!code)return{error:"Entre un code d'invitation."};
+  const{data,error}=await supabase.from("team_invites").select("*,teams(*)").eq("code",code).maybeSingle();
+  if(error||!data)return{error:"Code invalide."};
+  if(data.expires_at&&new Date(data.expires_at)<new Date())return{error:"Ce code a expiré."};
+  if(data.max_uses!=null&&data.use_count>=data.max_uses)return{error:"Ce code a atteint sa limite d'utilisation."};
+  if(!data.teams)return{error:"Cette équipe n'existe plus."};
+  return{code,team:mapTeamRow(data.teams,"guest")};
+}
+// Code permanent (non expirant) : accès direct "Se connecter en tant
+// que joueur/joueuse", ré-utilisable indéfiniment tant qu'il n'est pas
+// régénéré par le coach.
+async function lookupPlayerAccessCode(rawCode){
+  const code=(rawCode||"").trim().toUpperCase();
+  if(!code)return{error:"Entre le code de ton équipe."};
+  const{data,error}=await supabase.from("teams").select("*").eq("player_access_code",code).maybeSingle();
+  if(error||!data)return{error:"Code invalide."};
+  return{team:mapTeamRow(data,"guest")};
+}
+async function regeneratePlayerAccessCode(teamId){
+  const code=genInviteCode();
+  const{error}=await supabase.from("teams").update({player_access_code:code}).eq("id",teamId);
+  if(error)return{error:"Impossible de régénérer le code."};
+  return{code};
+}
+async function redeemInviteCode(userId,email,personName,rawCode,label){
+  const code=(rawCode||"").trim().toUpperCase();
+  if(!code)return{error:"Entre un code d'invitation."};
+  const{data:invite,error}=await supabase.from("team_invites").select("*").eq("code",code).maybeSingle();
+  if(error||!invite)return{error:"Code invalide."};
+  if(invite.expires_at&&new Date(invite.expires_at)<new Date())return{error:"Ce code a expiré."};
+  if(invite.max_uses!=null&&invite.use_count>=invite.max_uses)return{error:"Ce code a atteint sa limite d'utilisation."};
+  const{error:memErr}=await supabase.from("team_members").upsert({team_id:invite.team_id,user_id:userId,role:"coach",label:label||"Entraîneur adjoint (T2)",email:email||null,name:personName||null});
+  if(memErr)return{error:"Impossible de rejoindre cette équipe."};
+  await supabase.from("team_invites").update({use_count:(invite.use_count||0)+1}).eq("code",invite.code);
+  return{teamId:invite.team_id};
+}
+async function updateTeamProfile(teamId,profile){
+  return supabase.from("teams").update({
+    name:profile.name||"Mon équipe",
+    category:profile.category||"U14",
+    coach_pin:profile.coachPin||"1234",
+    logo_url:profile.logoUrl||null,
+    season_label:profile.seasonLabel||null
+  }).eq("id",teamId);
+}
+// Traduit les erreurs Supabase Auth en messages compréhensibles, sans
+// jamais masquer la vraie cause (ex: email non confirmé) derrière un
+// message générique trompeur.
+function authErrorMessage(err){
+  const msg=(err?.message||"").toLowerCase();
+  if(msg.includes("email not confirmed"))
+    return"Ce compte doit d'abord être confirmé par email. Si la confirmation par email n'est pas censée être utilisée dans cette application, demande à l'administrateur de la désactiver dans les réglages Supabase (Authentication > Providers > Email > \"Confirm email\").";
+  if(msg.includes("already registered")||msg.includes("already exists")||msg.includes("user already"))
+    return"Un compte existe déjà avec cet email — connecte-toi plutôt avec ce compte et son mot de passe.";
+  if(msg.includes("invalid login credentials"))
+    return"Email ou mot de passe incorrect.";
+  if(msg.includes("rate limit"))
+    return"Trop de tentatives, réessaie dans quelques instants.";
+  return err?.message||"Une erreur est survenue.";
+}
+function genInviteCode(){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sans caractères ambigus (0/O, 1/I)
+  return Array.from({length:7},()=>chars[Math.floor(Math.random()*chars.length)]).join("");
+}
+async function createInviteCode(teamId){
+  const code=genInviteCode();
+  const expires_at=new Date(Date.now()+30*86400000).toISOString();
+  const{error}=await supabase.from("team_invites").insert({code,team_id:teamId,expires_at});
+  if(error)return{error:"Impossible de générer un code."};
+  return{code,expiresAt:expires_at};
+}
+async function getActiveInviteCode(teamId){
+  const{data}=await supabase.from("team_invites").select("*").eq("team_id",teamId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(!data)return null;
+  if(data.expires_at&&new Date(data.expires_at)<new Date())return null;
+  if(data.max_uses!=null&&data.use_count>=data.max_uses)return null;
+  return{code:data.code,expiresAt:data.expires_at};
+}
+async function fetchTeamCoaches(teamId){
+  const{data,error}=await supabase.from("team_members").select("*").eq("team_id",teamId).order("joined_at",{ascending:true});
+  if(error||!data)return[];
+  return data.map(m=>({userId:m.user_id,role:m.role,label:m.label||(m.role==="owner"?"Entraîneur principal (T1)":"Entraîneur adjoint (T2)"),email:m.email||"",name:m.name||"",joinedAt:m.joined_at}));
+}
+async function removeCoach(teamId,userId){
+  return supabase.from("team_members").delete().eq("team_id",teamId).eq("user_id",userId);
+}
+async function updateMemberName(teamId,userId,name){
+  return supabase.from("team_members").update({name:name||null}).eq("team_id",teamId).eq("user_id",userId);
+}
+// Supprime une équipe et TOUTES ses données liées (joueurs, matchs,
+// entraînements, stats, annonces, staff...) via une fonction Postgres qui
+// fait tout en une seule transaction côté serveur — plus sûr et plus
+// simple que d'enchaîner des dizaines de .delete() côté client.
+async function deleteTeamCascade(teamId){
+  const{error}=await supabase.rpc("delete_team_cascade",{p_team_id:teamId});
+  if(error)return{error:"Impossible de supprimer l'équipe : "+(error.message||"erreur inconnue")};
+  return{};
+}
+// ── Stripe subscription status ──
+function isSubscriptionActive(team){
+  if(!team)return false;
+  if(team.subscriptionStatus==="active"||team.subscriptionStatus==="trialing"&&!team.trialEndsAt)return true;
+  if(team.subscriptionStatus==="trialing")return new Date(team.trialEndsAt)>new Date();
+  return false;
+}
+function trialDaysLeft(team){
+  if(!team?.trialEndsAt)return null;
+  const ms=new Date(team.trialEndsAt)-new Date();
+  return Math.max(0,Math.ceil(ms/86400000));
+}
+
+
+/* CONSTANTS */
+const POSITIONS=["Gardien","Défenseur","Milieu","Attaquant"];
+const POSITION_COLORS={
+  "Gardien":{bg:"#fff1e0",text:"#c2650a",ring:"#f59e0b"},
+  "Défenseur":{bg:"#e3f0ff",text:"#1d5fd6",ring:"#3b82f6"},
+  "Milieu":{bg:"#e6faec",text:"#16803c",ring:"#22c55e"},
+  "Attaquant":{bg:"#ffe7e7",text:"#c0281f",ring:"#ef4444"},
+};
+function positionColor(pos){return POSITION_COLORS[pos]||{bg:"#f3f3f5",text:"#6b6b7a",ring:"#a0a0ab"};}
+const THEMES_SEANCE=["Conservation","Pressing","Finition","Transitions","Jeu de tête","Physique"];
+const EVENT_TYPES=[{id:"goal",label:"But",color:"#16a34a"},{id:"penalty",label:"But (pen.)",color:"#16a34a"},{id:"assist",label:"Passe déc.",color:"#2563eb"},{id:"yellow",label:"Carton jaune",color:"#ca8a04"},{id:"red",label:"Carton rouge",color:"#dc2626"}];
+
+function toLocalISODate(d){const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,"0");const day=String(d.getDate()).padStart(2,"0");return`${y}-${m}-${day}`;}
+function isoToday(){return toLocalISODate(new Date());}
+const MATCH_TYPES={championship:{label:"Championnat"},cup:{label:"Coupe"},friendly:{label:"Amical"}};
+function matchTypeLabel(type){return MATCH_TYPES[type]?.label||"Amical";}
+function addDays(iso,n){const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+n);return toLocalISODate(d);}
+function fmtDateLong(iso){return new Date(iso+"T00:00:00").toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});}
+function fmtDateShort(iso){return new Date(iso+"T00:00:00").toLocaleDateString("fr-BE",{day:"2-digit",month:"short"});}
+function weekKey(offset=0){const d=new Date();d.setDate(d.getDate()+offset*7);const j=new Date(d.getFullYear(),0,1);return`${d.getFullYear()}-W${Math.ceil((((d-j)/86400000)+j.getDay()+1)/7)}`;}
+function weekKeyOf(iso){const d=new Date(iso+"T00:00:00");const j=new Date(d.getFullYear(),0,1);return`${d.getFullYear()}-W${Math.ceil((((d-j)/86400000)+j.getDay()+1)/7)}`;}
+
+/* ── MA CARRIÈRE : moteur de gamification ── */
+function fmtMinSec(totalSeconds){
+  if(totalSeconds==null||isNaN(totalSeconds))return"--:--";
+  const m=Math.floor(totalSeconds/60);const s=Math.round(totalSeconds%60);
+  return`${m}:${String(s).padStart(2,"0")}`;
+}
+function parseMinSec(str){
+  const m=String(str||"").trim().match(/^(\d{1,3})[:.\s](\d{1,2})$/);
+  if(!m)return null;
+  const min=parseInt(m[1],10),sec=parseInt(m[2],10);
+  if(sec>59||min<0)return null;
+  return min*60+sec;
+}
+const RANKS=[
+  {key:"bronze",label:"Bronze",icon:Medal,min:0,color:"#b08d57"},
+  {key:"argent",label:"Argent",icon:Medal,min:2,color:"#9ca3af"},
+  {key:"or",label:"Or",icon:Award,min:5,color:"#eab308"},
+  {key:"platine",label:"Platine",icon:Gem,min:8,color:"#38bdf8"},
+  {key:"diamant",label:"Diamant",icon:Crown,min:12,color:"#a855f7"},
+];
+function rankFromProgress(pct){let r=RANKS[0];for(const rk of RANKS){if(pct>=rk.min)r=rk;}return r;}
+function nextRank(rankKey){const i=RANKS.findIndex(r=>r.key===rankKey);return i>=0&&i<RANKS.length-1?RANKS[i+1]:null;}
+
+function levelFromXp(xp){
+  let level=1,threshold=0,step=150;
+  while(xp>=threshold+step&&level<200){threshold+=step;level++;step+=60;}
+  return{level,xpIntoLevel:xp-threshold,xpForNext:step,progressPct:Math.max(0,Math.min(100,Math.round(((xp-threshold)/step)*100)))};
+}
+
+const BADGE_DEFS=[
+  {key:"first5k",icon:Footprints,label:"Premier 5 km",check:s=>s.trialsCount>=1},
+  {key:"firstPb",icon:Rocket,label:"Premier record personnel",check:s=>s.pbCount>=1},
+  {key:"streak4",icon:Flame,label:"4 semaines consécutives",check:s=>s.streakLongest>=4},
+  {key:"streak12",icon:Flame,label:"12 semaines consécutives",check:s=>s.streakLongest>=12},
+  {key:"phys10",icon:Dumbbell,label:"10 km cumulés",check:s=>s.totalKm>=10},
+  {key:"phys50",icon:Dumbbell,label:"50 km cumulés",check:s=>s.totalKm>=50},
+  {key:"gain1min",icon:Zap,label:"Gain d'1 minute",check:s=>s.gainSeconds>=60},
+  {key:"gain3min",icon:Award,label:"Gain de 3 minutes",check:s=>s.gainSeconds>=180},
+  {key:"obj1",icon:Target,label:"Premier objectif atteint",check:s=>s.objectivesReached>=1},
+  {key:"obj5",icon:Star,label:"5 objectifs atteints",check:s=>s.objectivesReached>=5},
+  {key:"trials5",icon:TrendingUp,label:"5 tests chronométrés",check:s=>s.trialsCount>=5},
+  {key:"present10",icon:CheckCircle2,label:"10 entraînements suivis",check:s=>s.presentCount>=10},
+  {key:"present25",icon:Trophy,label:"25 entraînements suivis",check:s=>s.presentCount>=25},
+];
+
+function computeStreak(trainings,attendanceConfirm,playerId){
+  const weeksMap=new Map();
+  trainings.filter(t=>t.date<=isoToday()).forEach(t=>{
+    const wk=weekKeyOf(t.date);
+    if(!weeksMap.has(wk))weeksMap.set(wk,[]);
+    weeksMap.get(wk).push(t);
+  });
+  const weeks=[...weeksMap.keys()].sort();
+  let longest=0,run=0;
+  for(const wk of weeks){
+    const present=weeksMap.get(wk).some(t=>attendanceConfirm[`${t.id}_${playerId}`]==="present");
+    if(present){run++;longest=Math.max(longest,run);}else{run=0;}
+  }
+  return{current:run,longest};
+}
+
+function computeXp({presentCount,totalKm,trialsCount,pbCount,objectivesReached,badgesCount,streakLongest}){
+  return presentCount*50
+    +Math.round(totalKm)*10
+    +trialsCount*100
+    +pbCount*250
+    +objectivesReached*300
+    +badgesCount*100
+    +Math.floor(streakLongest/4)*150;
+}
+
+function computeCareerStats(player,{trainings,attendanceConfirm,kmLogs,timeTrials,objectiveHistory,manualBadges}){
+  const pid=player.id;
+  const myTrials=timeTrials.filter(t=>t.playerId===pid&&t.status!=="rejected"&&t.status!=="pending").sort((a,b)=>a.date.localeCompare(b.date));
+  const myPendingTrials=timeTrials.filter(t=>t.playerId===pid&&t.status==="pending").sort((a,b)=>a.date.localeCompare(b.date));
+  const myObjectives=objectiveHistory.filter(o=>o.playerId===pid).sort((a,b)=>new Date(a.setAt)-new Date(b.setAt));
+  const presentCount=trainings.filter(t=>attendanceConfirm[`${t.id}_${pid}`]==="present").length;
+  const totalKm=Object.entries(kmLogs).filter(([k])=>k.endsWith(`_${pid}`)).reduce((s,[,v])=>s+v,0);
+
+  let bestSoFar=Infinity,pbCount=0;
+  const trialsWithPb=myTrials.map((t,i)=>{
+    const isPb=t.timeSeconds<bestSoFar;
+    if(isPb)bestSoFar=t.timeSeconds;
+    const counted=isPb&&i>0; // le tout premier test n'est pas un "record battu"
+    return{...t,isPb:counted};
+  });
+  pbCount=trialsWithPb.filter(t=>t.isPb).length;
+
+  const firstTime=myTrials.length?myTrials[0].timeSeconds:null;
+  const bestTime=myTrials.length?Math.min(...myTrials.map(t=>t.timeSeconds)):null;
+  const currentTime=myTrials.length?myTrials[myTrials.length-1].timeSeconds:null;
+  const objectivesReached=myObjectives.filter(o=>o.achievedAt).length;
+  const currentObjective=myObjectives.find(o=>!o.achievedAt)||null;
+  const streak=computeStreak(trainings,attendanceConfirm,pid);
+  const gainSeconds=firstTime!=null&&bestTime!=null?Math.max(0,firstTime-bestTime):0;
+  const progressPct=firstTime?Math.round((gainSeconds/firstTime)*1000)/10:0;
+
+  const monthStart=isoToday().slice(0,7)+"-01";
+  const beforeMonth=myTrials.filter(t=>t.date<monthStart);
+  const bestBeforeMonth=beforeMonth.length?Math.min(...beforeMonth.map(t=>t.timeSeconds)):firstTime;
+  const monthGain=bestBeforeMonth!=null&&bestTime!=null?Math.max(0,bestBeforeMonth-bestTime):0;
+
+  const myManualKeys=new Set((manualBadges||[]).filter(m=>m.playerId===pid).map(m=>m.badgeKey));
+  const statsForBadges={trialsCount:myTrials.length,pbCount,streakLongest:streak.longest,totalKm,gainSeconds,objectivesReached,presentCount};
+  const badges=BADGE_DEFS.filter(b=>b.check(statsForBadges)||myManualKeys.has(b.key)).map(b=>({...b,manual:!b.check(statsForBadges)&&myManualKeys.has(b.key)}));
+  const xp=computeXp({presentCount,totalKm,trialsCount:myTrials.length,pbCount,objectivesReached,badgesCount:badges.length,streakLongest:streak.longest});
+  const levelInfo=levelFromXp(xp);
+  const rank=rankFromProgress(progressPct);
+
+  return{
+    xp,level:levelInfo.level,levelProgressPct:levelInfo.progressPct,xpIntoLevel:levelInfo.xpIntoLevel,xpForNext:levelInfo.xpForNext,
+    rank,progressPct,streak,
+    firstTime,bestTime,currentTime,gainSeconds,monthGain,
+    trials:trialsWithPb,objectives:myObjectives,currentObjective,objectivesReached,
+    badges,totalKm,presentCount,pendingTrials:myPendingTrials,
+  };
+}
+
+/* UI PRIMITIVES */
+const YC=()=><span style={{display:"inline-block",width:10,height:14,background:"#f59e0b",borderRadius:2,flexShrink:0}}/>;
+const RC=()=><span style={{display:"inline-block",width:10,height:14,background:"#ef4444",borderRadius:2,flexShrink:0}}/>;
+function EventIcon({type}){if(type==="goal")return<CircleDot size={13} color="#111113"/>;if(type==="penalty")return<CircleDot size={13} color="#111113"/>;if(type==="assist")return<Target size={12} color="#2563eb"/>;if(type==="yellow")return<YC/>;if(type==="red")return<RC/>;return null;}
+function ProgressBar({value,max,height=5,color="#e02020"}){const pct=max>0?Math.min(100,Math.round((value/max)*100)):0;return<div style={{width:"100%",background:"#f0f0f2",borderRadius:999,height,overflow:"hidden"}}><div style={{width:`${pct}%`,height:"100%",background:color,borderRadius:999,transition:"width 0.5s ease"}}/></div>;}
+function SectionTitle({title,subtitle,action}){
+  return(
+    <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",marginBottom:18,flexWrap:"wrap",gap:10}}>
+      <div>
+        <h2 style={{fontSize:17,fontWeight:800,margin:0,color:"#0D0D0D",letterSpacing:-0.3}}>{title}</h2>
+        {subtitle&&<p style={{margin:"3px 0 0",color:"#8e8e99",fontSize:12.5,fontWeight:500}}>{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function Badge({children,tone="default"}){const S={default:{bg:"#f3f3f5",color:"#6b6b7a"},present:{bg:"#dcfce7",color:"#16a34a"},absent:{bg:"#fee2e2",color:"#dc2626"},waiting:{bg:"#fef9c3",color:"#92400e"},excused:{bg:"#fef9c3",color:"#92400e"},accent:{bg:"rgba(64,98,228,0.12)",color:"#1C22A8"},blue:{bg:"#dbeafe",color:"#1d4ed8"},dark:{bg:"#0D0D0D",color:"#4062E4"}};const s=S[tone]||S.default;return<span style={{background:s.bg,color:s.color,fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:6,display:"inline-flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>{children}</span>;}
+function Card({children,style,onClick,dark=false,accent=false}){
+  const base={borderRadius:16,padding:"18px 20px",cursor:onClick?"pointer":"default",transition:"all 0.15s",position:"relative",overflow:"hidden"};
+  const theme=dark
+    ?{background:"#0D0D0D",color:"#fff",boxShadow:"0 4px 20px rgba(0,0,0,0.15)"}
+    :accent
+    ?{background:"#4062E4",color:"#0D0D0D",boxShadow:"0 4px 16px rgba(64,98,228,0.3)"}
+    :{background:"#fff",border:"1px solid #ececef",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"};
+  return<div onClick={onClick} style={{...base,...theme,...style}}>{children}</div>;
+}
+
+
+function Btn({children,onClick,variant="primary",size="md",style,type="button",disabled}){
+  const base={fontFamily:"inherit",fontWeight:700,border:"none",cursor:disabled?"not-allowed":"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:6,transition:"all 0.12s",opacity:disabled?0.4:1,whiteSpace:"nowrap"};
+  const sizes={sm:{padding:"7px 15px",fontSize:12.5,borderRadius:999},md:{padding:"10px 20px",fontSize:14,borderRadius:999},lg:{padding:"13px 26px",fontSize:15,borderRadius:999}};
+  const variants={
+    primary:{background:"#0D0D0D",color:"#fff"},
+    accent:{background:"#4062E4",color:"#fff"},
+    ghost:{background:"transparent",color:"#0D0D0D",border:"1.5px solid #e0e0e5"},
+    danger:{background:"#fff0f0",color:"#dc2626",border:"1.5px solid #fecaca"},
+    subtle:{background:"#f4f4f6",color:"#3c3c43"},
+    green:{background:"rgba(64,98,228,0.1)",color:"#1C22A8",border:"1.5px solid rgba(64,98,228,0.25)"},
+  };
+  return<button type={type} disabled={disabled} onClick={onClick} style={{...base,...sizes[size],...(variants[variant]||variants.primary),...style}}>{children}</button>;
+}
+function Modal({title,onClose,children,width=480}){
+  return<div className="modal-overlay" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.2)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20,backdropFilter:"blur(8px)"}}>
+    <div onClick={e=>e.stopPropagation()} className="modal-panel" style={{background:"#fff",borderRadius:18,width:"100%",maxWidth:width,boxShadow:"0 24px 64px rgba(0,0,0,0.12)",display:"flex",flexDirection:"column"}}>
+      <div className="modal-panel-head" style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"22px 26px 14px",flexShrink:0}}>
+        <h2 style={{fontSize:16,margin:0,fontWeight:700,color:"#111113"}}>{title||""}</h2>
+        <button onClick={onClose} style={{background:"#f3f3f5",border:"none",borderRadius:8,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#8e8e99",flexShrink:0}}><X size={14}/></button>
+      </div>
+      <div className="modal-panel-body" style={{padding:"0 26px 26px",overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",touchAction:"pan-y"}}>
+        {children}
+      </div>
+    </div>
+  </div>;
+}
+
+function ImageLightbox({src,alt,fileName,onClose}){
+  useEffect(()=>{
+    const onKey=e=>{if(e.key==="Escape")onClose();};
+    window.addEventListener("keydown",onKey);
+    return()=>window.removeEventListener("keydown",onKey);
+  },[]);
+  return<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(10,10,11,0.94)",zIndex:400,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+    <button onClick={onClose} style={{position:"absolute",top:20,right:20,background:"rgba(255,255,255,0.1)",border:"none",borderRadius:10,width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#fff"}}><X size={18}/></button>
+    {fileName&&<a href={src} download={fileName} onClick={e=>e.stopPropagation()} style={{position:"absolute",top:20,left:20,background:"rgba(255,255,255,0.1)",border:"none",borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:7,cursor:"pointer",color:"#fff",fontSize:12.5,fontWeight:700,textDecoration:"none",fontFamily:"inherit"}}><Download size={15}/> Télécharger</a>}
+    <img src={src} alt={alt||""} onClick={e=>e.stopPropagation()} style={{maxWidth:"92vw",maxHeight:"88vh",objectFit:"contain",borderRadius:10,boxShadow:"0 24px 80px rgba(0,0,0,0.5)"}}/>
+  </div>;
+}
+function Field({label,children}){return<div style={{marginBottom:13}}><label style={{display:"block",fontSize:11,color:"#8e8e99",marginBottom:5,fontWeight:700,textTransform:"uppercase",letterSpacing:0.6}}>{label}</label>{children}</div>;}
+const iS={width:"100%",background:"#f7f7f9",border:"1px solid #e8e8ec",borderRadius:9,padding:"9px 12px",color:"#111113",fontSize:13.5,fontFamily:"inherit",outline:"none",boxSizing:"border-box"};
+function Input(props){return<input {...props} style={{...iS,...(props.style||{})}}/>;}
+function PasswordInput({style,...props}){
+  const[show,setShow]=useState(false);
+  return<div style={{position:"relative"}}>
+    <input {...props} type={show?"text":"password"} style={{...iS,paddingRight:38,...style}}/>
+    <button type="button" onClick={()=>setShow(s=>!s)} tabIndex={-1} style={{position:"absolute",right:9,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"#a0a0ab",padding:4,display:"flex",alignItems:"center"}}>
+      {show?<EyeOff size={15}/>:<Eye size={15}/>}
+    </button>
+  </div>;
+}
+function Select(props){return<select {...props} style={{...iS,...(props.style||{})}}/>;}
+function TextArea(props){return<textarea {...props} style={{...iS,resize:"vertical",minHeight:72,...(props.style||{})}}/>;}
+function EmptyState({icon:Icon,title,body}){return<div style={{textAlign:"center",padding:"48px 20px"}}><div style={{width:52,height:52,borderRadius:13,background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px"}}><Icon size={22} color="#c0c0cc"/></div><p style={{fontWeight:700,color:"#111113",margin:"0 0 4px",fontSize:15}}>{title}</p><p style={{fontSize:13,margin:0,color:"#8e8e99"}}>{body}</p></div>;}
+function Avatar({player,size=36}){
+  const i=`${player.firstName?.[0]||""}${player.lastName?.[0]||""}`.toUpperCase();
+  if(player.photo)return<img src={player.photo} alt="" style={{width:size,height:size,borderRadius:"50%",objectFit:"cover",flexShrink:0}}/>;
+  const pc=player.position?positionColor(player.position):null;
+  const bg=pc?pc.bg:`hsl(${(player.firstName?.charCodeAt(0)||65)*5%360},55%,90%)`;
+  const color=pc?pc.text:`hsl(${(player.firstName?.charCodeAt(0)||65)*5%360},45%,38%)`;
+  return<div style={{width:size,height:size,borderRadius:"50%",background:bg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*0.36,fontWeight:700,color,flexShrink:0}}>{i}</div>;
+}
+
+/* NAV */
+const NAV_COACH=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"roster",label:"Effectif",icon:Users},{id:"attendance",label:"Présences",icon:ClipboardCheck},{id:"vacations",label:"Vacances",icon:Plane},{id:"sessions",label:"Bibliothèque",icon:BookOpen},{id:"challenges",label:"Défis",icon:Flame},{id:"settings",label:"Paramètres",icon:Settings}];
+const NAV_PLAYER=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"vacations",label:"Vacances",icon:Plane},{id:"challenges",label:"Défis",icon:Flame}];
+
+// Logo géré dynamiquement — stocké en localStorage
+function useClubLogo(teamProfile, teamId, onProfileUpdate){
+  const logo = teamProfile?.logoUrl || "";
+  async function setLogo(dataUrl){
+    if(!teamId) return;
+    const updated = {...(teamProfile||{}), logoUrl: dataUrl};
+    if(onProfileUpdate) onProfileUpdate(updated);
+    await supabase.from("teams").update({logo_url: dataUrl||null}).eq("id", teamId);
+  }
+  return {logo, setLogo};
+}
+
+
+const NAV_SECTIONS_COACH=[
+  {section:null, items:["dashboard","matches","calendar","announcements","career","roster","attendance","vacations"]},
+  {section:"Contenu", items:["physical","collective","sessions","challenges"]},
+  {section:"Admin", items:["settings"]},
+];
+const NAV_SECTIONS_PLAYER=[
+  {section:null, items:["dashboard","matches","calendar","announcements","career","physical"]},
+  {section:"Équipe", items:["collective","vacations","challenges"]},
+];
+
+function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel}){
+  const allNav=role==="coach"?NAV_COACH:NAV_PLAYER;
+  const sections=role==="coach"?NAV_SECTIONS_COACH:NAV_SECTIONS_PLAYER;
+  return(
+    <>
+      {mobileOpen&&<div className="mobile-overlay" onClick={()=>setMobileOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.4)",zIndex:199,backdropFilter:"blur(4px)"}}/>}
+      <aside className={`sidebar${mobileOpen?" sidebar-open":""}`}>
+        {/* Logo area */}
+        <div className="sidebar-logo-area">
+          <div style={{position:"relative",flexShrink:0}}>
+            {clubLogo
+              ? <img src={clubLogo} alt="Logo" style={{width:40,height:40,borderRadius:11,objectFit:"cover"}}/>
+              : <div style={{width:40,height:40,borderRadius:11,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={19} color="#4062E4" strokeWidth={2}/></div>
+            }
+            {role==="coach"&&<input type="file" accept="image/*" title="Changer le logo" onChange={e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>onLogoChange(ev.target.result);r.readAsDataURL(f);}} style={{position:"absolute",inset:0,opacity:0,cursor:"pointer",width:"100%",height:"100%"}}/>}
+          </div>
+          <div>
+            <p style={{fontWeight:800,fontSize:14,color:"#0D0D0D",letterSpacing:-0.3,lineHeight:1.2}}>{currentTeam?.name||"Mon équipe"}</p>
+            <p style={{fontSize:11,color:"#8e8e99",fontWeight:500,marginTop:1}}>{currentTeam?.category||"U14"}</p>
+          </div>
+        </div>
+
+        {/* Nav */}
+        <nav className="sidebar-nav">
+          {sections.map(({section,items},si)=>{
+            const navItems=allNav.filter(n=>items.includes(n.id));
+            if(!navItems.length) return null;
+            return(
+              <div key={si}>
+                {section&&<div className="sidebar-section-label">{section}</div>}
+                {navItems.map(it=>{
+                  const Icon=it.icon;const active=page===it.id;
+                  return(
+                    <button key={it.id} onClick={()=>setPage(it.id)} className={`snav-item${active?" active":""}`}>
+                      <Icon size={17} strokeWidth={active?2.2:1.8} style={{flexShrink:0}}/>
+                      <span>{it.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Footer */}
+        <div className="sidebar-footer">
+          {role==="coach"&&memberName&&<div style={{padding:"6px 10px 10px"}}>
+            <p style={{margin:0,fontSize:12.5,fontWeight:800,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{memberName}</p>
+            <p style={{margin:0,fontSize:10.5,color:"#4062E4",fontWeight:700}}>{memberLabel}</p>
+          </div>}
+          {role==="coach"&&<button onClick={onSwitchTeam} className="snav-item" style={{color:"#8e8e99"}}>
+            <Repeat size={17} style={{flexShrink:0}}/>
+            <span>{teamsCount>1?"Changer d'équipe":"Ajouter une équipe"}</span>
+          </button>}
+          <button onClick={onSignOut} className="snav-item" style={{color:"#8e8e99"}}>
+            <LogOut size={17} style={{flexShrink:0}}/>
+            <span>{role==="coach"?"Se déconnecter":"Quitter"}</span>
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+
+function MobileTopbar({title,onMenuClick}){
+  return<div className="mobile-topbar">
+    <button onClick={onMenuClick} style={{background:"rgba(64,98,228,0.1)",border:"none",borderRadius:9,width:35,height:35,display:"flex",alignItems:"center",justifyContent:"center",color:"#1C22A8",cursor:"pointer"}}><Menu size={16}/></button>
+    <p style={{color:"#111113",fontWeight:800,fontSize:15,margin:0,flex:1,textAlign:"center",letterSpacing:-0.3}}>{title}</p>
+    <div style={{width:35}}/>
+  </div>;
+}
+
+// ── Main Header (MyOnze-style top bar inside white panel) ──
+function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSettings,onSignOut,memberFirstName}){
+  const label=allNav.find(i=>i.id===page)?.label||"";
+  const today=new Date().toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
+  const todayCap=today.charAt(0).toUpperCase()+today.slice(1);
+  const[showMenu,setShowMenu]=useState(false);
+  return(
+    <div className="main-header">
+      <div>
+        <p style={{fontSize:13,color:"#4062E4",fontWeight:700,margin:"0 0 3px",letterSpacing:0.2}}>{todayCap}</p>
+        <h1 style={{fontSize:28,fontWeight:900,color:"#0D0D0D",letterSpacing:-0.6,lineHeight:1}}>{label}</h1>
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:9}}>
+        {/* Team chip → settings */}
+        <button onClick={onGoSettings} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
+          <span style={{width:20,height:20,borderRadius:6,overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+            {clubLogo
+              ? <img src={clubLogo} alt="" style={{width:20,height:20,objectFit:"cover"}}/>
+              : <Shield size={14} color="#4062E4"/>
+            }
+          </span>
+          <span style={{fontSize:14,fontWeight:700,color:"#fff",lineHeight:1,whiteSpace:"nowrap"}}>{currentTeam?.name||"Mon équipe"}</span>
+        </button>
+        {/* Profile chip → dropdown */}
+        <div style={{position:"relative"}}>
+          <button onClick={()=>setShowMenu(m=>!m)} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#4062E4",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
+            <span style={{width:20,height:20,borderRadius:role==="coach"?6:"50%",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+              {role==="coach"
+                ? <Shield size={14} color="#0D0D0D"/>
+                : currentPlayer?<Avatar player={currentPlayer} size={20}/>:null
+              }
+            </span>
+            {role==="coach"
+              ? <span style={{fontSize:14,fontWeight:700,color:"#0D0D0D",lineHeight:1,whiteSpace:"nowrap"}}>{memberFirstName||"Coach"}</span>
+              : currentPlayer?<span style={{fontSize:14,fontWeight:700,color:"#0D0D0D",lineHeight:1,whiteSpace:"nowrap"}}>{currentPlayer.firstName} {currentPlayer.lastName[0]}.</span>:null
+            }
+          </button>
+          {showMenu&&<>
+            <div onClick={()=>setShowMenu(false)} style={{position:"fixed",inset:0,zIndex:49}}/>
+            <div style={{position:"absolute",right:0,top:"calc(100% + 8px)",background:"#fff",borderRadius:16,boxShadow:"0 8px 40px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.05)",padding:"6px",minWidth:210,zIndex:50}}>
+              {role==="coach"&&<button onClick={()=>{setShowMenu(false);onGoSettings();}} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"10px 12px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:600,color:"#111",textAlign:"left"}}>
+                <Settings size={15} color="#8e8e99"/>Paramètres équipe
+              </button>}
+              <div style={{height:1,background:"#f0f0f2",margin:"4px 0"}}/>
+              <button onClick={async()=>{setShowMenu(false);if(onSignOut)onSignOut();}} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"10px 12px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:600,color:"#dc2626",textAlign:"left"}}>
+                <LogOut size={15}/>{role==="coach"?"Déconnexion complète":"Quitter"}
+              </button>
+            </div>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+function ResetPasswordScreen({onDone}){
+  const[password,setPassword]=useState("");
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+  async function submit(){
+    if(password.length<6){setError("Minimum 6 caractères.");return;}
+    setLoading(true);setError("");
+    const{error:e}=await supabase.auth.updateUser({password});
+    setLoading(false);
+    if(e){setError(e.message);return;}
+    await supabase.auth.signOut();
+    onDone();
+  }
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
+        <div style={{textAlign:"center",marginBottom:24}}>
+          <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><Key size={22} color="#4062E4"/></div>
+          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113"}}>Nouveau mot de passe</h1>
+          <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Choisis un nouveau mot de passe pour ton compte</p>
+        </div>
+        <Field label="Nouveau mot de passe"><PasswordInput value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimum 6 caractères"/></Field>
+        {error&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{error}</p>}
+        <Btn variant="primary" style={{width:"100%",marginTop:6}} disabled={loading} onClick={submit}>{loading?"...":"Enregistrer et me connecter"}</Btn>
+      </div>
+    </div>
+  );
+}
+
+function AuthScreen({onAuth,onWantInvite,onWantPlayerLogin}){
+  const[screen,setScreen]=useState("select"); // select | auth
+  const[mode,setMode]=useState("login"); // login | register | forgot
+  const[email,setEmail]=useState("");
+  const[password,setPassword]=useState("");
+  const[remember,setRemember]=useState(getRememberPref());
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+  const[success,setSuccess]=useState("");
+
+  async function handleLogin(){
+    if(!email||!password){setError("Remplis tous les champs.");return;}
+    setLoading(true);setError("");
+    setRememberPref(remember);
+    const{data,error:e}=await supabase.auth.signInWithPassword({email,password});
+    setLoading(false);
+    if(e){setError(authErrorMessage(e));return;}
+    onAuth(data.user);
+  }
+
+  async function handleRegister(){
+    if(!email||!password){setError("Remplis tous les champs.");return;}
+    if(password.length<6){setError("Mot de passe minimum 6 caractères.");return;}
+    setLoading(true);setError("");
+    setRememberPref(remember);
+    const{data,error:e}=await supabase.auth.signUp({email,password});
+    setLoading(false);
+    if(e){
+      setError(authErrorMessage(e));
+      if((e.message||"").toLowerCase().includes("already"))setMode("login");
+      return;
+    }
+    if(data.session){
+      // Confirmation email désactivée : session déjà active, direction création d'équipe
+      onAuth(data.user);
+    }else{
+      setSuccess("Compte créé ! Tu peux maintenant te connecter.");
+      setMode("login");
+    }
+  }
+
+  async function handleForgot(){
+    if(!email){setError("Entre ton email.");return;}
+    setLoading(true);setError("");
+    const{error:e}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+    setLoading(false);
+    if(e){setError(authErrorMessage(e));return;}
+    setSuccess("Si un compte existe avec cet email, un lien de réinitialisation vient d'être envoyé. Vérifie aussi tes spams.");
+  }
+
+  // ── Étape 1 : à quel titre viens-tu ? (obligatoire, évite les comptes créés par erreur) ──
+  if(screen==="select")return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
+        <div style={{textAlign:"center",marginBottom:26}}>
+          <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}><Shield size={24} color="#4062E4"/></div>
+          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#111113",letterSpacing:-0.4}}>Portail équipes</h1>
+          <p style={{color:"#8e8e99",fontSize:12.5,margin:0}}>Tu es ici en tant que...</p>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}>
+          <button onClick={()=>setScreen("auth")} style={{display:"flex",alignItems:"center",gap:13,padding:"15px 16px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+            <div style={{width:38,height:38,borderRadius:10,background:"#eefaf1",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={17} color="#1C22A8"/></div>
+            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>Coach principal (T1)</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>Je gère le club — compte email requis</p></div>
+          </button>
+          <button onClick={onWantInvite} style={{display:"flex",alignItems:"center",gap:13,padding:"15px 16px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+            <div style={{width:38,height:38,borderRadius:10,background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Ticket size={17} color="#6b6b7a"/></div>
+            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>Staff (coach adjoint, délégué·e)</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>J'ai un code du club</p></div>
+          </button>
+          <button onClick={onWantPlayerLogin} style={{display:"flex",alignItems:"center",gap:13,padding:"15px 16px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+            <div style={{width:38,height:38,borderRadius:10,background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><CircleDot size={17} color="#6b6b7a"/></div>
+            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>Joueur / joueuse</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>J'ai un code du club — pas d'email</p></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if(mode==="forgot")return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
+        <button onClick={()=>{setMode("login");setError("");setSuccess("");}} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
+        <div style={{textAlign:"center",marginBottom:24}}>
+          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113"}}>Mot de passe oublié</h1>
+          <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>On t'envoie un lien de réinitialisation par email</p>
+        </div>
+        {error&&<div style={{background:"#fff0f0",border:"1px solid #fecaca",borderRadius:9,padding:"10px 14px",marginBottom:14,fontSize:12.5,color:"#dc2626",fontWeight:600}}>{error}</div>}
+        {success&&<div style={{background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:9,padding:"10px 14px",marginBottom:14,fontSize:12.5,color:"#16a34a",fontWeight:600,lineHeight:1.5}}>{success}</div>}
+        <Field label="Email"><Input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="coach@example.com"/></Field>
+        <Btn variant="primary" style={{width:"100%",marginTop:6}} disabled={loading} onClick={handleForgot}>{loading?"...":"Envoyer le lien"}</Btn>
+      </div>
+    </div>
+  );
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
+        <button onClick={()=>{setScreen("select");setError("");setSuccess("");}} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
+        <div style={{textAlign:"center",marginBottom:26}}>
+          <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}><Shield size={24} color="#4062E4"/></div>
+          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#111113",letterSpacing:-0.4}}>Espace coach principal</h1>
+          <p style={{color:"#8e8e99",fontSize:12.5,margin:0}}>{mode==="login"?"Connexion à ton espace":"Créer ton compte gérant"}</p>
+        </div>
+
+        {error&&<div style={{background:"#fff0f0",border:"1px solid #fecaca",borderRadius:9,padding:"10px 14px",marginBottom:14,fontSize:12.5,color:"#dc2626",fontWeight:600}}>{error}</div>}
+        {success&&<div style={{background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:9,padding:"10px 14px",marginBottom:14,fontSize:12.5,color:"#16a34a",fontWeight:600}}>{success}</div>}
+
+        <Field label="Email"><Input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="coach@example.com"/></Field>
+        <Field label="Mot de passe"><PasswordInput value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==="register"?"Minimum 6 caractères":"••••••••"}/></Field>
+
+        <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",margin:"2px 0 4px"}}>
+          <input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} style={{width:15,height:15,accentColor:"#4062E4",cursor:"pointer"}}/>
+          <span style={{fontSize:12.5,color:"#6b6b7a",fontWeight:500}}>Rester connecté sur cet appareil</span>
+        </label>
+        {mode==="login"&&<button onClick={()=>{setMode("forgot");setError("");setSuccess("");}} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12,cursor:"pointer",fontFamily:"inherit",padding:0,margin:"0 0 4px"}}>Mot de passe oublié ?</button>}
+
+        <Btn variant="primary" style={{width:"100%",marginTop:8,padding:"12px"}} disabled={loading} onClick={mode==="login"?handleLogin:handleRegister}>
+          {loading?"Chargement...":mode==="login"?"Se connecter":"Créer mon compte"}
+        </Btn>
+        {mode==="register"&&<p style={{fontSize:11.5,color:"#a0a0ab",margin:"10px 0 0",textAlign:"center",lineHeight:1.5}}>Tu pourras ensuite créer ton profil et ta première équipe.</p>}
+
+        <div style={{textAlign:"center",marginTop:16}}>
+          {mode==="login"
+            ? <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Pas encore de compte ? <button onClick={()=>{setMode("register");setError("");}} style={{background:"none",border:"none",color:"#4062E4",fontWeight:700,cursor:"pointer",fontFamily:"inherit",fontSize:12.5}}>Créer un compte</button></p>
+            : <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Déjà un compte ? <button onClick={()=>{setMode("login");setError("");}} style={{background:"none",border:"none",color:"#4062E4",fontWeight:700,cursor:"pointer",fontFamily:"inherit",fontSize:12.5}}>Se connecter</button></p>
+          }
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
+  const[mode,setMode]=useState(teams.length?"list":"create"); // list | create | join
+  const[personName,setPersonName]=useState("");
+  const[name,setName]=useState("");
+  const[category,setCategory]=useState("U14");
+  const[code,setCode]=useState("");
+  const[joinFn,setJoinFn]=useState("coach"); // coach | delegue
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+
+  async function handleCreate(){
+    if(!personName.trim()){setError("Indique ton prénom et ton nom.");return;}
+    if(!name.trim()){setError("Donne un nom à ton équipe.");return;}
+    setLoading(true);setError("");
+    const res=await createTeam(authUser.id,authUser.email,personName.trim(),{name:name.trim(),category:category.trim()||"U14"});
+    setLoading(false);
+    if(res.error){setError(res.error);return;}
+    await onChanged(res.id);
+  }
+  async function handleJoin(){
+    if(!personName.trim()){setError("Indique ton prénom et ton nom.");return;}
+    setLoading(true);setError("");
+    const label=joinFn==="delegue"?"Délégué(e)":"Entraîneur adjoint (T2)";
+    const res=await redeemInviteCode(authUser.id,authUser.email,personName.trim(),code,label);
+    setLoading(false);
+    if(res.error){setError(res.error);return;}
+    await onChanged(res.teamId);
+  }
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#E4E5E7",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,maxWidth:420,width:"100%",boxShadow:"0 8px 32px rgba(0,0,0,0.10)"}}>
+        {mode==="list"&&<>
+          <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 4px",color:"#0D0D0D",textAlign:"center"}}>Choisis ton équipe</h2>
+          <p style={{fontSize:12.5,color:"#8e8e99",margin:"0 0 20px",textAlign:"center"}}>{authUser.email}</p>
+          <div style={{display:"flex",flexDirection:"column",gap:9,marginBottom:16}}>
+            {teams.map(t=>(
+              <button key={t.id} onClick={()=>onSelect(t.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+                {t.logoUrl
+                  ? <img src={t.logoUrl} alt="" style={{width:38,height:38,borderRadius:10,objectFit:"cover",flexShrink:0}}/>
+                  : <div style={{width:38,height:38,borderRadius:10,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={17} color="#4062E4"/></div>
+                }
+                <div style={{flex:1,minWidth:0}}>
+                  <p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>{t.name}</p>
+                  <p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>{t.category} · {t.label||"Entraîneur adjoint (T2)"}</p>
+                </div>
+                <ChevronRight size={16} color="#c0c0cc"/>
+              </button>
+            ))}
+          </div>
+          <Btn variant="ghost" style={{width:"100%"}} onClick={()=>{setMode("create");setError("");}}><Plus size={14}/> Ajouter une équipe</Btn>
+        </>}
+        {mode!=="list"&&<>
+          <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 18px",color:"#0D0D0D",textAlign:"center"}}>{mode==="create"?"Nouvelle équipe":"Rejoindre une équipe"}</h2>
+          <div style={{display:"flex",gap:3,background:"#f3f3f5",padding:3,borderRadius:21,marginBottom:18}}>
+            <button onClick={()=>{setMode("create");setError("");}} style={{flex:1,padding:"8px",borderRadius:18,border:"none",fontSize:12.5,fontWeight:700,cursor:"pointer",background:mode==="create"?"#0D0D0D":"transparent",color:mode==="create"?"#4062E4":"#8e8e99",fontFamily:"inherit"}}>Créer</button>
+            <button onClick={()=>{setMode("join");setError("");}} style={{flex:1,padding:"8px",borderRadius:18,border:"none",fontSize:12.5,fontWeight:700,cursor:"pointer",background:mode==="join"?"#0D0D0D":"transparent",color:mode==="join"?"#4062E4":"#8e8e99",fontFamily:"inherit"}}>J'ai un code</button>
+          </div>
+          <Field label="Ton prénom et nom"><Input value={personName} onChange={e=>setPersonName(e.target.value)} placeholder="Ex: Enzo Martin"/></Field>
+          {mode==="create"?<>
+            <Field label="Nom de l'équipe"><Input value={name} onChange={e=>setName(e.target.value)} placeholder="FC Hensies"/></Field>
+            <Field label="Catégorie"><Input value={category} onChange={e=>setCategory(e.target.value)} placeholder="U14, U16, U18..."/></Field>
+            <p style={{fontSize:11.5,color:"#a0a0ab",margin:"-6px 0 12px",lineHeight:1.5}}>Une nouvelle équipe démarre son propre essai gratuit de 30 jours, avec son propre abonnement ensuite.</p>
+          </>:<>
+            <Field label="Code d'invitation"><Input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Ex: A3F9K2Q" style={{textAlign:"center",letterSpacing:3,fontWeight:700}}/></Field>
+            <Field label="Ta fonction">
+              <div style={{display:"flex",gap:8}}>
+                {[{id:"coach",l:"Coach adjoint (T2)"},{id:"delegue",l:"Délégué(e)"}].map(o=>(
+                  <button key={o.id} onClick={()=>setJoinFn(o.id)} style={{flex:1,padding:"9px 10px",borderRadius:10,border:`1.5px solid ${joinFn===o.id?"#4062E4":"#ebebed"}`,background:joinFn===o.id?"#f0fdf4":"#fff",color:"#111113",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{o.l}</button>
+                ))}
+              </div>
+            </Field>
+            <p style={{fontSize:11.5,color:"#a0a0ab",margin:"-2px 0 12px",lineHeight:1.5}}>Tu rejoindras cette équipe déjà payée, sans nouvel abonnement. Demande ce code à l'entraîneur principal, dans ses Paramètres.</p>
+          </>}
+          {error&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{error}</p>}
+          <div style={{display:"flex",gap:10,marginTop:6}}>
+            {teams.length>0&&<Btn variant="ghost" style={{flex:1}} onClick={()=>{setMode("list");setError("");}}>Annuler</Btn>}
+            <Btn variant="primary" style={{flex:1}} disabled={loading} onClick={mode==="create"?handleCreate:handleJoin}>{loading?"...":mode==="create"?"Créer":"Rejoindre"}</Btn>
+          </div>
+        </>}
+        <button onClick={onSignOut} style={{marginTop:18,background:"none",border:"none",color:"#a0a0ab",fontSize:12,cursor:"pointer",fontFamily:"inherit",width:"100%",textAlign:"center"}}>Se déconnecter</button>
+      </div>
+    </div>
+  );
+}
+
+
+function PlayerJoinFlow({team,onBack,onJoined}){
+  const[players,setPlayers]=useState(null); // null = chargement
+  const[step,setStep]=useState("select"); // select | pin | create
+  const[pid,setPid]=useState("");
+  const[pinError,setPinError]=useState("");
+  const[form,setForm]=useState({firstName:"",lastName:"",position:"",number:"",pin:""});
+  const[creating,setCreating]=useState(false);
+  const[createError,setCreateError]=useState("");
+
+  useEffect(()=>{db.getPlayers(team.id).then(setPlayers);},[team.id]);
+
+  const list=players||[];
+  const selectedPlayer=list.find(p=>p.id===pid);
+
+  function checkPin(entered){
+    const player=list.find(p=>p.id===pid);
+    if(!player)return;
+    const expected=player.pin||"0000";
+    if(entered===expected){onJoined(pid);}
+    else{setPinError("PIN incorrect, réessaie.");setTimeout(()=>setPinError(""),1800);}
+  }
+  async function createProfile(){
+    if(!form.firstName.trim()||!form.lastName.trim()){setCreateError("Prénom et nom requis.");return;}
+    if(form.pin.length!==4){setCreateError("Choisis un code à 4 chiffres.");return;}
+    setCreating(true);setCreateError("");
+    const id=uid("p");
+    const r=await db.addPlayer({id,firstName:form.firstName.trim(),lastName:form.lastName.trim(),position:form.position,number:form.number,pin:form.pin},team.id);
+    setCreating(false);
+    if(r&&r.error){setCreateError(r.error.message||"Une erreur est survenue.");return;}
+    onJoined(id);
+  }
+
+  return(
+    <div>
+      <button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 14px",fontFamily:"inherit"}}>← Retour</button>
+      {players===null?<p style={{fontSize:12.5,color:"#a0a0ab",textAlign:"center",padding:"20px 0"}}>Chargement...</p>:<>
+        {step==="select"&&<>
+          <Field label="Sélectionne ton profil dans l'effectif">
+            <Select value={pid} onChange={e=>{setPid(e.target.value);setPinError("");}}>
+              <option value="">Choisir...</option>
+              {list.map(p=><option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}
+            </Select>
+          </Field>
+          <Btn variant="primary" style={{width:"100%",marginTop:4}} disabled={!pid} onClick={()=>setStep("pin")}>Continuer</Btn>
+          <div style={{textAlign:"center",margin:"16px 0 4px"}}><span style={{fontSize:11.5,color:"#c0c0cc"}}>ou</span></div>
+          <Btn variant="ghost" style={{width:"100%"}} onClick={()=>setStep("create")}>Je ne suis pas encore dans la liste</Btn>
+        </>}
+        {step==="pin"&&<PinPad name={selectedPlayer?`${selectedPlayer.firstName} ${selectedPlayer.lastName}`:"Joueur"} onBack={()=>setStep("select")} error={pinError} onConfirm={checkPin}/>}
+        {step==="create"&&<>
+          <div className="grid-2">
+            <Field label="Prénom"><Input value={form.firstName} onChange={e=>setForm({...form,firstName:e.target.value})}/></Field>
+            <Field label="Nom"><Input value={form.lastName} onChange={e=>setForm({...form,lastName:e.target.value})}/></Field>
+            <Field label="Poste"><Input value={form.position} onChange={e=>setForm({...form,position:e.target.value})} placeholder="Attaquant..."/></Field>
+            <Field label="Numéro"><Input value={form.number} onChange={e=>setForm({...form,number:e.target.value})}/></Field>
+          </div>
+          <Field label="Choisis un code à 4 chiffres">
+            <Input type="password" inputMode="numeric" maxLength={4} value={form.pin} onChange={e=>setForm({...form,pin:e.target.value.replace(/[^0-9]/g,"").slice(0,4)})} style={{textAlign:"center",letterSpacing:8,fontSize:20,maxWidth:140}}/>
+            <p style={{fontSize:11,color:"#a0a0ab",margin:"5px 0 0"}}>Il te sera redemandé à chaque connexion</p>
+          </Field>
+          {createError&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{createError}</p>}
+          <div style={{display:"flex",gap:10,marginTop:6}}>
+            <Btn variant="ghost" style={{flex:1}} onClick={()=>setStep("select")}>Retour</Btn>
+            <Btn variant="primary" style={{flex:1}} disabled={creating} onClick={createProfile}>{creating?"...":"Créer mon profil"}</Btn>
+          </div>
+        </>}
+      </>}
+    </div>
+  );
+}
+
+function PlayerLoginEntry({onBack,onGuestJoin}){
+  const[code,setCode]=useState("");
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+  const[team,setTeam]=useState(null);
+
+  async function lookup(){
+    setLoading(true);setError("");
+    const res=await lookupPlayerAccessCode(code);
+    setLoading(false);
+    if(res.error){setError(res.error);return;}
+    setTeam(res.team);
+  }
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
+        {!team?<>
+          <button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
+          <div style={{textAlign:"center",marginBottom:22}}>
+            <div style={{width:52,height:52,borderRadius:13,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><CircleDot size={22} color="#4062E4"/></div>
+            <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113"}}>Espace joueur / joueuse</h1>
+            <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Entre le code de ton équipe (donné par ton coach)</p>
+          </div>
+          <Field label="Code de l'équipe"><Input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Ex: A3F9K2Q" style={{textAlign:"center",letterSpacing:3,fontWeight:700}}/></Field>
+          {error&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{error}</p>}
+          <Btn variant="primary" style={{width:"100%"}} disabled={loading} onClick={lookup}>{loading?"...":"Continuer"}</Btn>
+        </>:<>
+          <button onClick={()=>setTeam(null)} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
+          <div style={{textAlign:"center",marginBottom:22}}>
+            {team.logoUrl
+              ? <img src={team.logoUrl} alt="" style={{width:52,height:52,borderRadius:13,objectFit:"cover",margin:"0 auto 10px"}}/>
+              : <div style={{width:52,height:52,borderRadius:13,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px"}}><Shield size={22} color="#4062E4"/></div>
+            }
+            <p style={{fontSize:16,fontWeight:800,margin:"0 0 2px",color:"#111113"}}>{team.name}</p>
+            <p style={{fontSize:12,color:"#8e8e99",margin:0}}>{team.category}</p>
+          </div>
+          <PlayerJoinFlow team={team} onBack={()=>setTeam(null)} onJoined={pid=>onGuestJoin(team.id,{role:"player",playerId:pid})}/>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+function InviteEntryScreen({onBack,onStaffAuth,onGuestJoin}){
+  const[code,setCode]=useState("");
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+  const[invite,setInvite]=useState(null); // {code,team}
+  const[fn,setFn]=useState(null); // coach | delegue | player
+  const[authMode,setAuthMode]=useState("login");
+  const[name,setName]=useState("");
+  const[email,setEmail]=useState("");
+  const[password,setPassword]=useState("");
+  const[remember,setRemember]=useState(getRememberPref());
+  const[authLoading,setAuthLoading]=useState(false);
+  const[authError,setAuthError]=useState("");
+  const[forgotMode,setForgotMode]=useState(false);
+  const[forgotSent,setForgotSent]=useState(false);
+
+  async function lookup(){
+    setLoading(true);setError("");
+    const res=await lookupInvite(code);
+    setLoading(false);
+    if(res.error){setError(res.error);return;}
+    setInvite(res);
+  }
+
+  async function handleForgot(){
+    if(!email){setAuthError("Entre ton email d'abord.");return;}
+    setAuthLoading(true);setAuthError("");
+    const{error:e}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+    setAuthLoading(false);
+    if(e){setAuthError(authErrorMessage(e));return;}
+    setForgotSent(true);
+  }
+
+  async function handleStaffSubmit(){
+    if(!name.trim()){setAuthError("Indique ton prénom et ton nom.");return;}
+    if(!email||!password){setAuthError("Remplis tous les champs.");return;}
+    setAuthLoading(true);setAuthError("");
+    setRememberPref(remember);
+    let user;
+    if(authMode==="login"){
+      const{data,error:e}=await supabase.auth.signInWithPassword({email,password});
+      if(e){setAuthLoading(false);setAuthError(authErrorMessage(e));return;}
+      user=data.user;
+    }else{
+      if(password.length<6){setAuthLoading(false);setAuthError("Mot de passe minimum 6 caractères.");return;}
+      const{data,error:e}=await supabase.auth.signUp({email,password});
+      if(e){
+        setAuthLoading(false);
+        setAuthError(authErrorMessage(e));
+        if((e.message||"").toLowerCase().includes("already"))setAuthMode("login");
+        return;
+      }
+      if(!data.session){setAuthLoading(false);setAuthError("Compte créé ! Reviens sur cet écran te connecter avec ce même code pour rejoindre l'équipe.");setAuthMode("login");return;}
+      user=data.user;
+    }
+    setAuthLoading(true);
+    const res=await onStaffAuth(user,{code:invite.code,label:fn==="delegue"?"Délégué(e)":"Entraîneur adjoint (T2)",name:name.trim()});
+    setAuthLoading(false);
+    if(res&&res.error)setAuthError(res.error);
+  }
+
+  const fnLabel={coach:"Entraîneur adjoint (T2)",delegue:"Délégué(e)",player:"Joueur / joueuse"};
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
+        {!invite?<>
+          <button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
+          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113",textAlign:"center"}}>Code d'invitation</h1>
+          <p style={{fontSize:12.5,color:"#8e8e99",margin:"0 0 20px",textAlign:"center"}}>Entre le code donné par ton club</p>
+          <Field label="Code"><Input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Ex: A3F9K2Q" style={{textAlign:"center",letterSpacing:3,fontWeight:700}}/></Field>
+          {error&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{error}</p>}
+          <Btn variant="primary" style={{width:"100%"}} disabled={loading} onClick={lookup}>{loading?"...":"Continuer"}</Btn>
+        </>:!fn?<>
+          <button onClick={()=>setInvite(null)} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
+          <div style={{textAlign:"center",marginBottom:22}}>
+            {invite.team.logoUrl
+              ? <img src={invite.team.logoUrl} alt="" style={{width:52,height:52,borderRadius:13,objectFit:"cover",margin:"0 auto 10px"}}/>
+              : <div style={{width:52,height:52,borderRadius:13,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px"}}><Shield size={22} color="#4062E4"/></div>
+            }
+            <p style={{fontSize:16,fontWeight:800,margin:"0 0 2px",color:"#111113"}}>{invite.team.name}</p>
+            <p style={{fontSize:12,color:"#8e8e99",margin:0}}>{invite.team.category}</p>
+          </div>
+          <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 12px",fontWeight:700,textAlign:"center"}}>Quelle est ta fonction ?</p>
+          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            <button onClick={()=>setFn("player")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#111113",display:"flex",alignItems:"center",gap:9}}><CircleDot size={15} color="#8e8e99"/> Joueur / joueuse</button>
+            <button onClick={()=>setFn("delegue")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#111113",display:"flex",alignItems:"center",gap:9}}><Clipboard size={15} color="#8e8e99"/> Délégué(e)</button>
+            <button onClick={()=>setFn("coach")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#111113",display:"flex",alignItems:"center",gap:9}}><Shield size={15} color="#8e8e99"/> Entraîneur adjoint (T2)</button>
+          </div>
+        </>:fn==="player"?
+          <PlayerJoinFlow team={invite.team} onBack={()=>setFn(null)} onJoined={pid=>onGuestJoin(invite.team.id,{role:"player",playerId:pid})}/>
+        :<>
+          <button onClick={()=>setFn(null)} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
+          <h1 style={{fontSize:18,fontWeight:800,margin:"0 0 4px",color:"#111113",textAlign:"center"}}>{fnLabel[fn]}</h1>
+          <p style={{fontSize:12,color:"#8e8e99",margin:"0 0 20px",textAlign:"center"}}>{invite.team.name}</p>
+          <Field label="Prénom et nom"><Input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex: Julie Dupont"/></Field>
+          <Field label="Email"><Input type="email" value={email} onChange={e=>setEmail(e.target.value)}/></Field>
+          <Field label="Mot de passe"><PasswordInput value={password} onChange={e=>setPassword(e.target.value)} placeholder={authMode==="register"?"Minimum 6 caractères":"••••••••"}/></Field>
+          <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",margin:"2px 0 4px"}}>
+            <input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} style={{width:15,height:15,accentColor:"#4062E4",cursor:"pointer"}}/>
+            <span style={{fontSize:12.5,color:"#6b6b7a",fontWeight:500}}>Rester connecté sur cet appareil</span>
+          </label>
+          {authMode==="login"&&<button onClick={handleForgot} disabled={authLoading} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12,cursor:"pointer",fontFamily:"inherit",padding:0,margin:"0 0 12px"}}>Mot de passe oublié ?</button>}
+          {forgotSent&&<p style={{fontSize:12,color:"#16a34a",fontWeight:600,margin:"0 0 10px",lineHeight:1.5}}>Si un compte existe avec cet email, un lien de réinitialisation vient d'être envoyé.</p>}
+          {authError&&<p style={{fontSize:12,color:authError.includes("créé")?"#16a34a":"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{authError}</p>}
+          <Btn variant="primary" style={{width:"100%"}} disabled={authLoading} onClick={handleStaffSubmit}>{authLoading?"...":authMode==="login"?"Se connecter et rejoindre":"Créer mon compte et rejoindre"}</Btn>
+          <div style={{textAlign:"center",marginTop:14}}>
+            {authMode==="login"
+              ? <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Pas encore de compte ? <button onClick={()=>{setAuthMode("register");setAuthError("");}} style={{background:"none",border:"none",color:"#4062E4",fontWeight:700,cursor:"pointer",fontFamily:"inherit",fontSize:12.5}}>En créer un</button></p>
+              : <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Déjà un compte ? <button onClick={()=>{setAuthMode("login");setAuthError("");}} style={{background:"none",border:"none",color:"#4062E4",fontWeight:700,cursor:"pointer",fontFamily:"inherit",fontSize:12.5}}>Se connecter</button></p>
+            }
+          </div>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+function PinPad({onConfirm,onBack,error,name}){
+  const[pin,setPin]=useState("");
+  function press(v){if(pin.length<4)setPin(p=>p+v);}
+  function del(){setPin(p=>p.slice(0,-1));}
+  React.useEffect(()=>{if(pin.length===4)onConfirm(pin);},[pin]);
+  return(
+    <div>
+      <button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit",display:"flex",alignItems:"center",gap:4}}>← Retour</button>
+      <p style={{textAlign:"center",fontWeight:700,fontSize:15,color:"#111113",margin:"0 0 6px"}}>{name}</p>
+      <p style={{textAlign:"center",fontSize:12,color:"#8e8e99",margin:"0 0 20px"}}>Entre ton code PIN</p>
+      {/* PIN dots */}
+      <div style={{display:"flex",justifyContent:"center",gap:14,marginBottom:8}}>
+        {[0,1,2,3].map(i=><div key={i} style={{width:14,height:14,borderRadius:"50%",background:i<pin.length?"#0D0D0D":"#e0e0e5",transition:"background 0.12s"}}/>)}
+      </div>
+      {error&&<p style={{textAlign:"center",fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 12px"}}>{error}</p>}
+      {/* Numpad */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginTop:16}}>
+        {[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map((v,i)=>(
+          <button key={i} onClick={()=>v==="⌫"?del():v!==""?press(String(v)):null}
+            style={{height:52,borderRadius:11,border:"1px solid #e8e8ec",background:v===""?"transparent":"#fff",fontSize:v==="⌫"?18:20,fontWeight:700,color:"#111113",cursor:v===""?"default":"pointer",fontFamily:"inherit",transition:"background 0.08s",opacity:v===""?0:1}}>
+            {v}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LoginScreen({players,onLogin,clubLogo,team}){
+  const[step,setStep]=useState("choose"); // choose | coach-pin | player-select | player-pin
+  const[pid,setPid]=useState("");
+  const[pinError,setPinError]=useState("");
+
+  const selectedPlayer=players.find(p=>p.id===pid);
+
+  function checkCoachPin(entered){
+    const expected=team?.coachPin||getCoachPin();
+    if(entered===expected){onLogin({role:"coach"});}
+    else{setPinError("PIN incorrect, réessaie.");setTimeout(()=>setPinError(""),1800);}
+  }
+  function checkPlayerPin(entered){
+    const player=players.find(p=>p.id===pid);
+    if(!player)return;
+    const expected=player.pin||"0000";
+    if(entered===expected){onLogin({role:"player",playerId:pid});}
+    else{setPinError("PIN incorrect, réessaie.");setTimeout(()=>setPinError(""),1800);}
+  }
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
+      <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:360,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
+        <div style={{textAlign:"center",marginBottom:26}}>
+          {clubLogo
+            ? <img src={clubLogo} alt="Logo" style={{width:60,height:60,borderRadius:14,objectFit:"cover",margin:"0 auto 12px",display:"block",boxShadow:"0 8px 24px rgba(0,0,0,0.12)"}}/>
+            : <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)"}}><Shield size={24} color="#4062E4"/></div>
+          }
+          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#111113",letterSpacing:-0.4}}>{team?.name||"FC Jeunesse"}</h1>
+          <p style={{color:"#8e8e99",fontSize:12.5,margin:0}}>{team?.category||"U14"} · Saison {team?.seasonLabel||defaultSeasonLabel()}</p>
+        </div>
+
+        {step==="choose"&&<div style={{display:"flex",flexDirection:"column",gap:9}}>
+          {[{id:"coach",label:"Espace coach",sub:"Gestion complète",icon:Shield,c:"#4062E4",bg:"#0D0D0D"},{id:"player",label:"Espace joueur",sub:"Mon profil et suivi",icon:Footprints,c:"#2563eb",bg:"#eff6ff"}].map(it=>(
+            <button key={it.id} onClick={()=>setStep(it.id==="coach"?"coach-pin":"player-select")} style={{display:"flex",alignItems:"center",gap:13,padding:"13px 15px",borderRadius:12,border:"1px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+              <div style={{width:36,height:36,borderRadius:9,background:it.bg,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><it.icon size={17} color={it.c}/></div>
+              <div style={{flex:1}}><p style={{margin:0,fontWeight:700,fontSize:13.5,color:"#111113"}}>{it.label}</p><p style={{margin:0,fontSize:11.5,color:"#8e8e99"}}>{it.sub}</p></div>
+              <ChevronRight size={15} color="#c0c0cc"/>
+            </button>
+          ))}
+        </div>}
+
+        {step==="coach-pin"&&<PinPad name="Coach" onBack={()=>setStep("choose")} error={pinError} onConfirm={checkCoachPin}/>}
+
+        {step==="player-select"&&<div>
+          <button onClick={()=>setStep("choose")} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 12px",fontFamily:"inherit"}}>← Retour</button>
+          <Field label="Sélectionne ton profil">
+            <Select value={pid} onChange={e=>{setPid(e.target.value);setPinError("");}}>
+              <option value="">Choisir...</option>
+              {players.map(p=><option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}
+            </Select>
+          </Field>
+          <Btn variant="primary" style={{width:"100%",marginTop:8}} disabled={!pid} onClick={()=>setStep("player-pin")}>Continuer</Btn>
+        </div>}
+
+        {step==="player-pin"&&<PinPad name={selectedPlayer?`${selectedPlayer.firstName} ${selectedPlayer.lastName}`:"Joueur"} onBack={()=>setStep("player-select")} error={pinError} onConfirm={checkPlayerPin}/>}
+      </div>
+    </div>
+  );
+}
+
+/* DASHBOARD */
+function CircleGauge({pct,size=60,stroke=5,color="#4062E4",bg="#f0f0f2",children}){
+  const r=(size-stroke)/2;const c=2*Math.PI*r;const dash=pct/100*c;
+  return(
+    <div style={{position:"relative",width:size,height:size,flexShrink:0}}>
+      <svg width={size} height={size} style={{transform:"rotate(-90deg)"}}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={bg} strokeWidth={stroke}/>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke}
+          strokeDasharray={`${dash} ${c}`} strokeLinecap="round"
+          style={{transition:"stroke-dasharray 0.6s ease"}}/>
+      </svg>
+      <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}}>{children}</div>
+    </div>
+  );
+}
+
+function DashboardPage({role,currentPlayer,state,goTo}){
+  const{trainings,players,weeklyGoals,kmLogs,collectiveGoal,attendanceConfirm,challenges,challengeCompletions,matches,matchEvents,announcements}=state;
+  const upcoming=useMemo(()=>[...trainings].filter(t=>t.date>=isoToday()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0],[trainings]);
+  const wk=weekKey(0);
+  const goal=weeklyGoals.find(g=>g.week===wk);
+  const myKm=currentPlayer&&goal?(kmLogs[`${wk}_${currentPlayer.id}`]||0):0;
+  const collectiveTotal=useMemo(()=>Object.entries(kmLogs).filter(([k])=>k.startsWith(wk+"_")).reduce((s,[,v])=>s+v,0),[kmLogs,wk]);
+  const confirmCounts=useMemo(()=>{if(!upcoming)return{p:0,a:0,w:0};let p=0,a=0,w=0;players.forEach(pl=>{const v=attendanceConfirm[`${upcoming.id}_${pl.id}`];if(v==="present")p++;else if(v==="absent")a++;else w++;});return{p,a,w};},[upcoming,players,attendanceConfirm]);
+  const myStatus=currentPlayer&&upcoming?attendanceConfirm[`${upcoming.id}_${currentPlayer.id}`]:null;
+  const weekChallenges=challenges.filter(c=>c.week===wk);
+  const played=matches.filter(m=>m.scoreUs!=null&&m.scoreThem!=null&&m.date<=isoToday());
+  const wins=played.filter(m=>m.scoreUs>m.scoreThem).length;
+  const draws=played.filter(m=>m.scoreUs===m.scoreThem).length;
+  const losses=played.filter(m=>m.scoreUs<m.scoreThem).length;
+  const gf=played.reduce((s,m)=>s+(m.scoreUs||0),0);
+  const ga=played.reduce((s,m)=>s+(m.scoreThem||0),0);
+  const nextMatch=useMemo(()=>[...matches].filter(m=>m.date>=isoToday()&&m.scoreUs==null).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")))[0],[matches]);
+  const collPct=collectiveGoal.targetKm>0?Math.min(100,Math.round(collectiveTotal/collectiveGoal.targetKm*100)):0;
+  const challengesDone=currentPlayer?weekChallenges.filter(c=>challengeCompletions.some(cc=>cc.challengeId===c.id&&cc.playerId===currentPlayer.id)).length:0;
+  const upcomingAnnouncements=useMemo(()=>[...announcements].filter(a=>(a.endDate||a.date)>=isoToday()).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).slice(0,3),[announcements]);
+
+  return(
+    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+
+      <div className="cards">
+        {(role==="coach"?NAV_COACH:NAV_PLAYER).filter(n=>n.id!=="dashboard").map(({id,label,icon:Icon})=>{
+          const info={matches:`${wins} V, ${draws} N, ${losses} D`,announcements:`${upcomingAnnouncements.length} à venir`,calendar:upcoming?`${confirmCounts.p} présences`:"Rien de prévu",roster:`${players.length} joueurs`}[id];
+          return<button key={id} className="tile menu" onClick={()=>goTo(id)}><Icon size={22}/><b>{label}</b><small>{info||"Ouvrir"}</small></button>;
+        })}
+      </div>
+
+      {/* ── BILAN SAISON — tuile noire large (maquette) ── */}
+      <div onClick={()=>goTo("matches")} style={{background:"#0D0D0D",borderRadius:18,padding:"26px 28px",cursor:"pointer",position:"relative",overflow:"hidden"}}>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1px 1fr 1px 1fr",gap:0,marginBottom:16}}>
+          {[{v:wins,l:"VICTOIRE",c:"#4062E4"},{v:draws,l:"NUL",c:"#fbbf24"},{v:losses,l:"DÉFAITE",c:"#f87171"}].map((s,i)=>(
+            <React.Fragment key={i}>
+              <div style={{textAlign:"center",padding:"4px 0"}}>
+                <p style={{fontSize:56,fontWeight:900,margin:"0 0 6px",color:s.c,lineHeight:1,fontVariantNumeric:"tabular-nums"}}>{s.v}</p>
+                <p style={{fontSize:10.5,color:"rgba(255,255,255,0.3)",margin:0,fontWeight:800,letterSpacing:1.2}}>{s.l}</p>
+              </div>
+              {i<2&&<div style={{background:"rgba(255,255,255,0.08)",margin:"0 16px"}}/>}
+            </React.Fragment>
+          ))}
+        </div>
+        <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:14,display:"flex",gap:20}}>
+          <span style={{fontSize:13,color:"rgba(255,255,255,0.4)",fontWeight:600}}><span style={{color:"#4062E4",fontWeight:800}}>{gf}</span> buts marqués</span>
+          <span style={{fontSize:13,color:"rgba(255,255,255,0.4)",fontWeight:600}}><span style={{color:"#f87171",fontWeight:800}}>{ga}</span> buts encaissés</span>
+        </div>
+      </div>
+
+      {/* ── ROW 2: Entraînement (blanc) + Match (vert vif) — maquette ── */}
+      <div className="grid-2">
+        {/* Entraînement — blanc */}
+        <div onClick={()=>goTo("calendar")} style={{background:"#fff",borderRadius:16,padding:"18px 20px",cursor:"pointer",border:"1px solid #ececef",boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
+          <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:10}}>
+            <div style={{width:30,height:30,borderRadius:9,background:"#f0f0f2",display:"flex",alignItems:"center",justifyContent:"center"}}><CalendarDays size={15} color="#8e8e99"/></div>
+            <span style={{fontSize:10,fontWeight:800,color:"#8e8e99",textTransform:"uppercase",letterSpacing:0.9}}>Prochain entraînement</span>
+          </div>
+          {upcoming?(
+            <>
+              <p style={{fontSize:14.5,fontWeight:800,margin:"0 0 3px",color:"#0D0D0D",letterSpacing:-0.2,textTransform:"capitalize"}}>{fmtDateLong(upcoming.date)}</p>
+              <p style={{color:"#8e8e99",fontSize:12,margin:"0 0 10px",display:"flex",alignItems:"center",gap:4}}><Clock size={10}/>{upcoming.time}{upcoming.field&&` · ${upcoming.field}`}</p>
+              {role==="coach"&&<div style={{display:"flex",gap:5}}>
+                {[{bg:"#dcfce7",c:"#16a34a",I:CheckCircle2,v:confirmCounts.p},{bg:"#fee2e2",c:"#dc2626",I:XCircle,v:confirmCounts.a},{bg:"#f3f3f5",c:"#6b6b7a",I:MinusCircle,v:confirmCounts.w}].map(({bg,c,I,v},i)=>(
+                  <span key={i} style={{background:bg,color:c,fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:999,display:"inline-flex",alignItems:"center",gap:3}}><I size={9}/> {v}</span>
+                ))}
+              </div>}
+              {role==="player"&&myStatus&&<span style={{background:myStatus==="present"?"#dcfce7":"#fee2e2",color:myStatus==="present"?"#16a34a":"#dc2626",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:999}}>{myStatus==="present"?"Confirmé":"Absent"}</span>}
+            </>
+          ):<p style={{color:"#b0b0bc",fontSize:13,margin:0}}>Aucun planifié</p>}
+        </div>
+
+        {/* Prochain match — vert vif (maquette) */}
+        <div onClick={()=>goTo("matches")} style={{background:"#4062E4",borderRadius:16,padding:"18px 20px",cursor:"pointer"}}>
+          <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:10}}>
+            <div style={{width:30,height:30,borderRadius:9,background:"rgba(0,0,0,0.1)",display:"flex",alignItems:"center",justifyContent:"center"}}><Swords size={15} color="#0D0D0D"/></div>
+            <span style={{fontSize:10,fontWeight:800,color:"rgba(0,0,0,0.5)",textTransform:"uppercase",letterSpacing:0.9}}>Prochain match</span>
+          </div>
+          {nextMatch?(
+            <>
+              <p style={{fontSize:14.5,fontWeight:800,margin:"0 0 3px",color:"#0D0D0D",letterSpacing:-0.2}}>vs {nextMatch.opponent}</p>
+              <p style={{color:"rgba(0,0,0,0.5)",fontSize:12,margin:"0 0 9px"}}>{fmtDateShort(nextMatch.date)}{nextMatch.time?` · ${nextMatch.time}`:""} · {nextMatch.venue}</p>
+              <span style={{background:"rgba(0,0,0,0.12)",color:"#0D0D0D",fontSize:10.5,fontWeight:700,padding:"3px 9px",borderRadius:999}}>{matchTypeLabel(nextMatch.type)}</span>
+            </>
+          ):<p style={{color:"rgba(0,0,0,0.45)",fontSize:13,margin:0}}>Aucun planifié</p>}
+        </div>
+      </div>
+
+      {/* ── OBJECTIF COLLECTIF — blanc avec barre verte (maquette) ── */}
+      <div onClick={()=>goTo("collective")} style={{background:"#fff",borderRadius:16,padding:"18px 20px",cursor:"pointer",border:"1px solid #ececef",boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+          <div style={{width:30,height:30,borderRadius:9,background:"rgba(64,98,228,0.12)",display:"flex",alignItems:"center",justifyContent:"center"}}><Target size={15} color="#1C22A8"/></div>
+          <span style={{fontSize:10,fontWeight:800,color:"#8e8e99",textTransform:"uppercase",letterSpacing:0.9}}>Objectif collectif</span>
+        </div>
+        <p style={{fontSize:32,fontWeight:900,margin:"0 0 10px",color:"#0D0D0D",letterSpacing:-1,lineHeight:1}}>
+          {Math.round(collectiveTotal)}<span style={{fontSize:16,fontWeight:600,color:"#8e8e99"}}> / {collectiveGoal.targetKm} km</span>
+        </p>
+        <div style={{background:"#f0f0f2",borderRadius:999,height:5,overflow:"hidden"}}>
+          <div style={{width:`${collPct}%`,height:"100%",background:"#4062E4",borderRadius:999,transition:"width 0.6s ease"}}/>
+        </div>
+        {role==="player"&&goal&&<p style={{fontSize:11.5,color:"#8e8e99",margin:"8px 0 0"}}>Ma contribution : <span style={{color:"#1C22A8",fontWeight:700}}>{myKm} km</span></p>}
+      </div>
+
+      {/* ── ANNONCES — reprend le style de la page Annonces ── */}
+      {upcomingAnnouncements.length>0&&<div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:9}}>
+          <span style={{fontSize:10,fontWeight:800,color:"#8e8e99",textTransform:"uppercase",letterSpacing:0.9,display:"flex",alignItems:"center",gap:6}}><Megaphone size={12}/> Annonces</span>
+          <button onClick={()=>goTo("announcements")} style={{background:"none",border:"none",color:"#1C22A8",fontSize:11.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Tout voir</button>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          {upcomingAnnouncements.map((a,i)=>{
+            const c=ANNOUNCE_COLORS[i%ANNOUNCE_COLORS.length];const{small,big}=fmtAnnounceBadge(a);
+            return<div key={a.id} onClick={()=>goTo("announcements")} style={{background:"#fff",border:"1px solid #ececef",borderRadius:14,padding:11,display:"flex",gap:12,alignItems:"center",cursor:"pointer",boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
+              <div style={{background:c.bg,borderRadius:10,minWidth:58,padding:"7px 6px",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                <span style={{fontSize:8,fontWeight:800,color:c.text,textTransform:"uppercase",letterSpacing:0.3,textAlign:"center",lineHeight:1.2}}>{small}</span>
+                <span style={{fontSize:14.5,fontWeight:900,color:c.text,marginTop:2}}>{big}</span>
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{a.title}</p>
+                {a.location&&<p style={{margin:"2px 0 0",fontSize:11,color:"#a0a0ab",display:"flex",alignItems:"center",gap:3}}><MapPin size={9}/>{a.location}</p>}
+              </div>
+              <ChevronRight size={15} color="#c0c0cc" style={{flexShrink:0}}/>
+            </div>;
+          })}
+        </div>
+      </div>}
+
+      {/* ── QUICK ACTIONS — pills (maquette) ── */}
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        {role==="coach"?(
+          [{label:"Effectif",id:"roster",icon:Users},{label:"Présences",id:"attendance",icon:ClipboardCheck},{label:"Bibliothèque",id:"sessions",icon:BookOpen}].map(({label,id,icon:Icon})=>(
+            <button key={id} onClick={()=>goTo(id)} style={{display:"flex",alignItems:"center",gap:7,padding:"9px 18px",borderRadius:999,border:"1.5px solid #e8e8ec",background:"#fff",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:700,color:"#3c3c43",boxShadow:"0 1px 3px rgba(0,0,0,0.04)",transition:"all 0.12s"}}>
+              <Icon size={14} color="#1C22A8" strokeWidth={2}/>{label}
+            </button>
+          ))
+        ):weekChallenges.length>0&&(
+          <div onClick={()=>goTo("challenges")} style={{display:"flex",alignItems:"center",gap:12,padding:"14px 18px",borderRadius:16,border:"1px solid #ececef",background:"#fff",cursor:"pointer",boxShadow:"0 1px 4px rgba(0,0,0,0.04)",width:"100%"}}>
+            <div style={{width:34,height:34,borderRadius:10,background:"#fefce8",border:"1px solid #fef08a",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Flame size={16} color="#ca8a04"/></div>
+            <div style={{flex:1}}>
+              <p style={{margin:0,fontWeight:800,fontSize:14,color:"#0D0D0D",letterSpacing:-0.2}}>{weekChallenges.length} défi{weekChallenges.length>1?"s":""} cette semaine</p>
+              <p style={{margin:"2px 0 0",fontSize:11.5,color:"#8e8e99"}}>{challengesDone}/{weekChallenges.length} terminés</p>
+            </div>
+            <ChevronRight size={16} color="#c0c0cc"/>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* MATCHES MODULE */
+function MatchForm({initial,onSave,onCancel}){
+  const[f,setF]=useState(initial||{date:isoToday(),time:"",opponent:"",type:"championship",venue:"Domicile",address:"",scoreUs:"",scoreThem:"",opponentLogo:""});
+  const s=(k,v)=>setF(p=>({...p,[k]:v}));
+  function handleLogo(e){const file=e.target.files[0];if(!file)return;if(file.size>2*1024*1024){alert("Image trop lourde (max 2 Mo)");return;}const r=new FileReader();r.onload=ev=>s("opponentLogo",ev.target.result);r.readAsDataURL(file);}
+  return<div>
+    <Field label="Logo de l'équipe adverse (optionnel)">
+      <div style={{display:"flex",alignItems:"center",gap:12}}>
+        <ClubCrest logo={f.opponentLogo} size={48}/>
+        <div style={{flex:1,display:"flex",gap:8}}>
+          <label style={{flex:1}}>
+            <input type="file" accept="image/*" onChange={handleLogo} style={{display:"none"}}/>
+            <span style={{display:"block",textAlign:"center",padding:"9px 12px",borderRadius:10,border:"1.5px dashed #e0e0e5",background:"#fafafa",cursor:"pointer",fontSize:12,fontWeight:600,color:"#6b6b7a"}}>{f.opponentLogo?"Changer":"Importer un logo"}</span>
+          </label>
+          {f.opponentLogo&&<button onClick={()=>s("opponentLogo","")} style={{background:"#fee2e2",border:"none",borderRadius:10,width:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#dc2626"}}><X size={13}/></button>}
+        </div>
+      </div>
+    </Field>
+    <div className="grid-2">
+      <Field label="Date"><Input type="date" value={f.date} onChange={e=>s("date",e.target.value)}/></Field>
+      <Field label="Heure"><Input type="time" value={f.time} onChange={e=>s("time",e.target.value)}/></Field>
+      <Field label="Adversaire"><Input value={f.opponent} onChange={e=>s("opponent",e.target.value)} placeholder="FC Exemple"/></Field>
+      <Field label="Compétition"><Select value={f.type} onChange={e=>s("type",e.target.value)}><option value="championship">Championnat</option><option value="cup">Coupe</option><option value="friendly">Amical</option></Select></Field>
+      <Field label="Lieu"><Select value={f.venue} onChange={e=>s("venue",e.target.value)}><option value="Domicile">Domicile</option><option value="Extérieur">Extérieur</option></Select></Field>
+      <Field label="Adresse (optionnel)"><Input value={f.address} onChange={e=>s("address",e.target.value)} placeholder="Rue, ville..."/></Field>
+    </div>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 10px"}}>Score (optionnel)</p>
+    <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18}}>
+      <Field label="Nous" style={{flex:1,margin:0}}><Input type="number" min="0" value={f.scoreUs} onChange={e=>s("scoreUs",e.target.value)} placeholder="—" style={{textAlign:"center",fontSize:22,fontWeight:800,padding:"10px 8px"}}/></Field>
+      <span style={{fontSize:20,color:"#c0c0cc",marginTop:18}}>—</span>
+      <Field label="Eux" style={{flex:1,margin:0}}><Input type="number" min="0" value={f.scoreThem} onChange={e=>s("scoreThem",e.target.value)} placeholder="—" style={{textAlign:"center",fontSize:22,fontWeight:800,padding:"10px 8px"}}/></Field>
+    </div>
+    <div style={{display:"flex",gap:10}}>
+      <Btn variant="ghost" style={{flex:1}} onClick={onCancel}>Annuler</Btn>
+      <Btn variant="primary" style={{flex:1}} disabled={!f.opponent.trim()} onClick={()=>onSave({...f,scoreUs:f.scoreUs!==""?Number(f.scoreUs):null,scoreThem:f.scoreThem!==""?Number(f.scoreThem):null})}>{initial?"Enregistrer":"Ajouter"}</Btn>
+    </div>
+  </div>;
+}
+
+function ConvocationTab({players,role,convocation,onSave}){
+  const[image,setImage]=useState(convocation.image||null);
+  const[selected,setSelected]=useState(convocation.playerIds||[]);
+  const[saved,setSaved]=useState(false);
+  const[lightbox,setLightbox]=useState(false);
+  function handleFile(e){
+    const file=e.target.files[0];if(!file)return;
+    if(file.size>4*1024*1024){alert("Image trop lourde (max 4 Mo)");return;}
+    const r=new FileReader();r.onload=ev=>setImage(ev.target.result);r.readAsDataURL(file);
+  }
+  function toggle(pid){setSelected(prev=>prev.includes(pid)?prev.filter(x=>x!==pid):[...prev,pid]);}
+  function save(){onSave({image,playerIds:selected});setSaved(true);setTimeout(()=>setSaved(false),1800);}
+
+  if(role!=="coach"){
+    // Vue joueuse : lecture seule
+    if(!image&&selected.length===0)return<p style={{textAlign:"center",color:"#a0a0ab",fontSize:13,padding:"20px 0"}}>Convocation pas encore publiée.</p>;
+    return<div>
+      {image&&<div style={{position:"relative",marginBottom:16,cursor:"pointer"}} onClick={()=>setLightbox(true)}>
+        <img src={image} alt="Convocation" style={{width:"100%",borderRadius:12,border:"1px solid #ebebed",display:"block"}}/>
+        <div style={{position:"absolute",top:8,right:8,background:"rgba(10,10,11,0.55)",borderRadius:7,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff"}}><Maximize2 size={13}/></div>
+      </div>}
+      {selected.length>0&&<div style={{display:"flex",flexDirection:"column",gap:6}}>
+        {players.filter(p=>selected.includes(p.id)).map(p=><div key={p.id} style={{display:"flex",alignItems:"center",gap:10,padding:"7px 4px"}}><Avatar player={p} size={28}/><span style={{fontSize:13,fontWeight:600,color:"#111113"}}>{p.firstName} {p.lastName}</span></div>)}
+      </div>}
+      {lightbox&&<ImageLightbox src={image} alt="Convocation" fileName="convocation.jpg" onClose={()=>setLightbox(false)}/>}
+    </div>;
+  }
+
+  return<div>
+    <p style={{fontSize:12,color:"#a0a0ab",margin:"0 0 14px",lineHeight:1.5}}>Importe une image (ex: capture d'écran d'une liste officielle) et/ou coche directement les joueuses convoquées ci-dessous.</p>
+    <div style={{border:"1.5px dashed #e0e0e5",borderRadius:12,padding:image?0:"20px 12px",background:image?"transparent":"#fafafa",cursor:"pointer",marginBottom:16,overflow:"hidden",position:"relative"}} onClick={()=>!image&&document.getElementById("convoc-file-input").click()}>
+      <input id="convoc-file-input" type="file" accept="image/*" style={{display:"none"}} onChange={handleFile}/>
+      {image?<>
+        <img src={image} alt="Convocation" style={{width:"100%",display:"block",maxHeight:280,objectFit:"contain",background:"#f7f7f9"}}/>
+        <div style={{position:"absolute",top:8,right:8,display:"flex",gap:6}}>
+          <button onClick={e=>{e.stopPropagation();setLightbox(true);}} style={{background:"rgba(10,10,11,0.55)",border:"none",borderRadius:7,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",cursor:"pointer"}}><Maximize2 size={13}/></button>
+          <button onClick={e=>{e.stopPropagation();setImage(null);}} style={{background:"rgba(220,38,38,0.85)",border:"none",borderRadius:7,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",cursor:"pointer"}}><Trash2 size={13}/></button>
+        </div>
+      </>:<p style={{margin:0,fontSize:12.5,color:"#a0a0ab",textAlign:"center"}}><ImageIcon size={18} style={{display:"block",margin:"0 auto 6px",color:"#c0c0cc"}}/>Clique pour importer une image · max 4 Mo</p>}
+    </div>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 10px"}}>Joueuses convoquées ({selected.length})</p>
+    <div style={{display:"flex",flexDirection:"column",gap:6,maxHeight:280,overflowY:"auto",marginBottom:16}}>
+      {players.map(p=>{const sel=selected.includes(p.id);return<button key={p.id} onClick={()=>toggle(p.id)} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:9,border:`1.5px solid ${sel?"#4062E4":"#ebebed"}`,background:sel?"rgba(64,98,228,0.06)":"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+        <Avatar player={p} size={28}/>
+        <div style={{flex:1}}><p style={{margin:0,fontSize:12.5,fontWeight:700,color:"#111113"}}>{p.firstName} {p.lastName}</p><p style={{margin:0,fontSize:10,color:"#a0a0ab"}}>{p.position} · #{p.number}</p></div>
+        <div style={{width:17,height:17,borderRadius:"50%",border:`2px solid ${sel?"#4062E4":"#ddd"}`,background:sel?"#4062E4":"transparent",display:"flex",alignItems:"center",justifyContent:"center"}}>{sel&&<Check size={9} color="#0D0D0D" strokeWidth={3}/>}</div>
+      </button>;})}
+    </div>
+    <Btn variant="primary" style={{width:"100%"}} onClick={save}>{saved?"Enregistré !":"Enregistrer la convocation"}</Btn>
+    {lightbox&&<ImageLightbox src={image} alt="Convocation" fileName="convocation.jpg" onClose={()=>setLightbox(false)}/>}
+  </div>;
+}
+
+function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convocation,onSaveConvocation,onClose,onAddEvent,onDeleteEvent,onSaveLineup,onEdit,onDelete,onResetScore}){
+  const[tab,setTab]=useState("timeline");
+  const[confirmDel,setConfirmDel]=useState(false);
+  const events=matchEvents.filter(e=>e.matchId===match.id).sort((a,b)=>(a.minute||99)-(b.minute||99));
+  const lineup=lineups[match.id]||[];
+  const formation=lineups[match.id+"_formation"]||"4-4-2";
+  const[selP,setSelP]=useState(lineup);
+  const[selFormation,setSelFormation]=useState(formation);
+  const[evType,setEvType]=useState("goal");
+  const[evPid,setEvPid]=useState("");
+  const[evAssistPid,setEvAssistPid]=useState("");
+  const[evMin,setEvMin]=useState("");
+  const played=match.scoreUs!=null&&match.scoreThem!=null&&match.date<=isoToday();
+  const won=played&&match.scoreUs>match.scoreThem;
+  const draw=played&&match.scoreUs===match.scoreThem;
+  const rc=won?"#16a34a":draw?"#ca8a04":"#ef4444";
+  const rl=won?"Victoire":draw?"Match nul":"Défaite";
+
+  const FORMATIONS=["4-4-2","4-3-3","3-4-3","3-5-2","4-2-3-1","4-1-4-1","5-3-2","4-5-1"];
+  // Rows go from GK (bottom) to attackers (top) — rendered left=GK right=ATT (horizontal)
+  const FORMATION_ROWS={"4-4-2":[1,4,4,2],"4-3-3":[1,4,3,3],"3-4-3":[1,3,4,3],"3-5-2":[1,3,5,2],"4-2-3-1":[1,4,2,3,1],"4-1-4-1":[1,4,1,4,1],"5-3-2":[1,5,3,2],"4-5-1":[1,4,5,1]};
+  const[openSlot,setOpenSlot]=useState(null); // which slot dropdown is open
+  const[dragPid,setDragPid]=useState(null);   // dragging player id
+
+  function assignPlayer(slotIdx,pid){
+    setSelP(prev=>{
+      let arr=[...prev];
+      while(arr.length<=slotIdx)arr.push(null);
+      // retire cette joueuse de son éventuel autre poste, SANS compresser
+      // le tableau (sinon tous les postes suivants se décalent)
+      arr=arr.map(id=>id===pid?null:id);
+      arr[slotIdx]=pid;
+      return arr;
+    });
+    setOpenSlot(null);
+  }
+  function removeSlot(slotIdx){
+    setSelP(prev=>{
+      const arr=[...prev];
+      if(slotIdx<arr.length)arr[slotIdx]=null;
+      return arr;
+    });
+  }
+
+
+  // Flashscore-style goal lines for header summary
+  const goalLines=events.filter(e=>e.type==="goal"||e.type==="penalty").map(ev=>{
+    const scorer=players.find(p=>p.id===ev.playerId);
+    if(!scorer)return null;
+    const assist=ev.assistPlayerId?players.find(p=>p.id===ev.assistPlayerId):null;
+    return{id:ev.id,scorer,assist,minute:ev.minute,isPen:ev.type==="penalty"};
+  }).filter(Boolean);
+
+  const Pill=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"6px 14px",borderRadius:20,border:"none",fontSize:12,fontWeight:600,cursor:"pointer",background:tab===id?"#0D0D0D":"transparent",color:tab===id?"#4062E4":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
+
+  return<Modal title="" onClose={onClose} width={580}>
+    {/* HEADER */}
+    <div style={{textAlign:"center",paddingBottom:18,borderBottom:"1px solid #ebebed",marginBottom:16}}>
+      <div style={{display:"flex",justifyContent:"center",gap:5,marginBottom:9}}>
+        <Badge tone={match.type==="championship"?"dark":match.type==="cup"?"accent":"default"}>{matchTypeLabel(match.type)}</Badge>
+        <Badge>{match.venue}</Badge>
+      </div>
+      <p style={{fontSize:11,color:"#a0a0ab",margin:"0 0 5px",fontWeight:500,textTransform:"capitalize"}}>{fmtDateLong(match.date)}{match.time?` · ${match.time}`:""}</p>
+      <p style={{fontSize:17,fontWeight:800,margin:"0 0 14px",color:"#111113",letterSpacing:-0.3}}>{match.venue==="Extérieur"?<>{match.opponent} <span style={{color:"#c0c0cc",fontWeight:400,fontSize:13}}>vs</span> {teamName||"Notre équipe"}</>:<>{teamName||"Notre équipe"} <span style={{color:"#c0c0cc",fontWeight:400,fontSize:13}}>vs</span> {match.opponent}</>}</p>
+      {match.address&&<p style={{fontSize:11.5,color:"#a0a0ab",margin:"4px 0 14px",display:"flex",alignItems:"flex-start",justifyContent:"center",gap:4,flexWrap:"wrap",lineHeight:1.4,padding:"0 8px"}}><MapPin size={11} style={{marginTop:2,flexShrink:0}}/><span>{match.address}</span></p>}
+      {played?<div>
+        <div style={{display:"inline-flex",alignItems:"center",gap:14,padding:"11px 28px",background:"#0D0D0D",borderRadius:13}}>
+          <span style={{fontSize:44,fontWeight:900,lineHeight:1,color:"#fff"}}>{match.scoreUs}</span>
+          <span style={{fontSize:15,color:"rgba(255,255,255,0.25)",fontWeight:300}}>—</span>
+          <span style={{fontSize:44,fontWeight:900,lineHeight:1,color:"rgba(255,255,255,0.35)"}}>{match.scoreThem}</span>
+        </div>
+        <div style={{marginTop:9,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+          <span style={{fontSize:11.5,fontWeight:700,color:rc,background:`${rc}15`,padding:"3px 11px",borderRadius:999,textTransform:"uppercase",letterSpacing:0.4}}>{rl}</span>
+        </div>
+        {/* Flashscore-style goal summary */}
+        {goalLines.length>0&&<div style={{marginTop:12,textAlign:"left",display:"inline-block",minWidth:260}}>
+          {goalLines.map((gl,i)=><div key={gl.id} style={{display:"flex",alignItems:"center",gap:7,marginBottom:4}}>
+            <span style={{fontSize:11,color:"#a0a0ab",minWidth:22,textAlign:"right",fontWeight:600}}>{gl.minute?`${gl.minute}'`:""}</span>
+            <CircleDot size={13} color="#111113"/>
+            <span style={{fontSize:13,fontWeight:700,color:"#111113"}}>{gl.scorer.firstName} {gl.scorer.lastName}</span>
+            {gl.isPen&&<span style={{fontSize:11,color:"#6b6b7a",fontStyle:"italic"}}>pen.</span>}
+            {gl.assist&&<span style={{fontSize:11.5,color:"#6b6b7a"}}>({gl.assist.firstName} {gl.assist.lastName[0].toUpperCase()}.</span>}
+            {gl.assist&&<span style={{fontSize:11.5,color:"#6b6b7a"}}>)</span>}
+          </div>)}
+        </div>}
+      </div>:<span style={{fontSize:12.5,color:"#a0a0ab",fontStyle:"italic"}}>Match à venir</span>}
+      {role==="coach"&&<div style={{display:"flex",justifyContent:"center",gap:7,marginTop:12,flexWrap:"wrap"}}>
+        <Btn size="sm" variant="ghost" onClick={onEdit}><Pencil size={12}/> Modifier</Btn>
+        {played&&<Btn size="sm" variant="ghost" onClick={onResetScore}><RotateCcw size={12}/> Annuler le résultat</Btn>}
+        {!confirmDel
+          ? <Btn size="sm" variant="danger" onClick={()=>setConfirmDel(true)}><Trash2 size={12}/> Supprimer</Btn>
+          : <div style={{display:"flex",gap:5,alignItems:"center",background:"#fff0f0",borderRadius:9,padding:"4px 10px",border:"1px solid #fecaca"}}>
+              <span style={{fontSize:11.5,color:"#dc2626",fontWeight:600}}>Confirmer ?</span>
+              <Btn size="sm" variant="danger" onClick={onDelete}>Oui</Btn>
+              <Btn size="sm" variant="ghost" onClick={()=>setConfirmDel(false)}>Non</Btn>
+            </div>
+        }
+      </div>}
+    </div>
+    {/* TABS */}
+    <div style={{display:"flex",gap:2,marginBottom:16,background:"#f3f3f5",padding:3,borderRadius:22,width:"fit-content",margin:"0 auto 16px"}}>
+      {played&&<Pill id="timeline" l="Résumé"/>}
+      <Pill id="lineup" l="Compos"/>
+      <Pill id="convocation" l="Convocation"/>
+      {played&&<Pill id="stats" l="Stats"/>}
+    </div>
+
+    {/* TIMELINE — Flashscore style */}
+    {tab==="timeline"&&played&&<div>
+      {events.length===0?<p style={{textAlign:"center",color:"#a0a0ab",fontSize:13,padding:"16px 0"}}>Aucun fait de match encodé</p>:
+        <div style={{marginBottom:14}}>
+          {events.map(ev=>{
+            const pl=players.find(p=>p.id===ev.playerId);
+            const cfg=EVENT_TYPES.find(t=>t.id===ev.type);
+            const assistPl=ev.assistPlayerId?players.find(p=>p.id===ev.assistPlayerId):null;
+            const isPen=ev.type==="penalty";
+            return<div key={ev.id} style={{display:"flex",alignItems:"center",gap:9,padding:"7px 0",borderBottom:"1px solid #f7f7f9"}}>
+              <span style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,minWidth:26,textAlign:"right"}}>{ev.minute?`${ev.minute}'`:""}</span>
+              <EventIcon type={ev.type}/>
+              <div style={{flex:1}}>
+                <span style={{fontSize:13,fontWeight:700,color:"#111113"}}>{pl?`${pl.firstName} ${pl.lastName}`:""}</span>
+                {isPen&&<span style={{fontSize:11,color:"#6b6b7a",marginLeft:5,fontStyle:"italic"}}>pen.</span>}
+                {assistPl&&<span style={{fontSize:11.5,color:"#6b6b7a",marginLeft:5}}>({assistPl.firstName} {assistPl.lastName[0]}. — passe déc.)</span>}
+                {!isPen&&ev.type!=="goal"&&ev.type!=="assist"&&<span style={{fontSize:11,color:"#a0a0ab",marginLeft:5}}>{cfg?.label}</span>}
+              </div>
+              {role==="coach"&&<button onClick={()=>onDeleteEvent(ev.id)} style={{background:"none",border:"none",cursor:"pointer",color:"#c0c0cc",padding:3,display:"flex"}}><X size={11}/></button>}
+            </div>;
+          })}
+        </div>
+      }
+      {role==="coach"&&<div style={{background:"#f7f7f9",borderRadius:11,padding:"12px 14px",marginTop:4}}>
+        <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Ajouter un fait de match</p>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:6}}>
+          <Select value={evType} onChange={e=>setEvType(e.target.value)} style={{fontSize:12}}>{EVENT_TYPES.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</Select>
+          <Input placeholder="min" value={evMin} onChange={e=>setEvMin(e.target.value)} style={{textAlign:"center",fontSize:12}}/>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:7}}>
+          <Select value={evPid} onChange={e=>setEvPid(e.target.value)} style={{fontSize:12}}><option value="">Joueur...</option>{players.map(p=><option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}</Select>
+          {(evType==="goal"||evType==="penalty")&&<Select value={evAssistPid} onChange={e=>setEvAssistPid(e.target.value)} style={{fontSize:12}}><option value="">Passeur déc. (opt.)</option>{players.map(p=><option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}</Select>}
+        </div>
+        <Btn size="sm" variant="primary" style={{width:"100%"}} disabled={!evPid} onClick={()=>{onAddEvent({matchId:match.id,playerId:evPid,type:evType,minute:evMin?Number(evMin):null,assistPlayerId:evAssistPid||null});setEvPid("");setEvAssistPid("");setEvMin("");}}><Plus size={12}/> Ajouter</Btn>
+      </div>}
+    </div>}
+
+    {/* COMPOS — Formation visuelle */}
+    {tab==="lineup"&&<div>
+      {role==="coach"?<>
+        <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:14,flexWrap:"wrap"}}>
+          <span style={{fontSize:11,color:"#8e8e99",fontWeight:600}}>Dispositif :</span>
+          {FORMATIONS.map(f=><button key={f} onClick={()=>setSelFormation(f)} style={{padding:"4px 10px",borderRadius:6,border:`1.5px solid ${selFormation===f?"#4062E4":"#ebebed"}`,background:selFormation===f?"#0D0D0D":"transparent",color:selFormation===f?"#4062E4":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{f}</button>)}
+        </div>
+        {/* Terrain horizontal — GK à gauche, ATK à droite */}
+        <div style={{background:"#1a5c2a",borderRadius:10,padding:"10px 6px",marginBottom:12,position:"relative",overflow:"visible"}}
+          onDragOver={e=>e.preventDefault()}
+        >
+          {/* Lignes terrain */}
+          <div style={{position:"absolute",inset:0,border:"2px solid rgba(255,255,255,0.12)",margin:"6px",borderRadius:4,pointerEvents:"none"}}/>
+          <div style={{position:"absolute",top:6,bottom:6,left:"50%",width:1,background:"rgba(255,255,255,0.12)",transform:"translateX(-50%)",pointerEvents:"none"}}/>
+          {/* Colonnes (gauche=GK, droite=ATK) */}
+          <div style={{display:"flex",alignItems:"stretch",minHeight:200,gap:0}}>
+            {(()=>{
+              const rows=FORMATION_ROWS[selFormation]||[1,4,4,2];
+              let slotIdx=0;
+              return rows.map((rowCount,colIdx)=>{
+                const colSlots=[];for(let i=0;i<rowCount;i++){colSlots.push(slotIdx);slotIdx++;}
+                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"space-evenly",padding:"4px 2px",position:"relative",zIndex:2}}>
+                  {colSlots.map((slot,si)=>{
+                    const pid=selP[slot];
+                    const pl=pid?players.find(p=>p.id===pid):null;
+                    const isOpen=openSlot===slot;
+                    return<div key={si} style={{position:"relative",display:"flex",flexDirection:"column",alignItems:"center",gap:2}}
+                      onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect="move";}}
+                      onDrop={e=>{e.preventDefault();const pid=e.dataTransfer.getData("playerId");if(pid)assignPlayer(slot,pid);}}
+                    >
+                      {/* Spot */}
+                      <div onClick={()=>setOpenSlot(isOpen?null:slot)} style={{width:32,height:32,borderRadius:"50%",background:pl?"#4062E4":"rgba(255,255,255,0.15)",border:`2px solid ${pl?"#4062E4":"rgba(255,255,255,0.3)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,color:pl?"#0D0D0D":"rgba(255,255,255,0.5)",cursor:"pointer",flexShrink:0,userSelect:"none",transition:"all 0.12s"}}>
+                        {pl?`${pl.firstName[0]}${pl.lastName[0]}`:"＋"}
+                      </div>
+                      {pl&&<span style={{fontSize:8.5,color:"#fff",fontWeight:700,textAlign:"center",maxWidth:40,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",textShadow:"0 1px 3px rgba(0,0,0,0.9)"}}>{pl.lastName}</span>}
+                      {/* Dropdown */}
+                      {isOpen&&<div style={{position:"absolute",top:"100%",left:"50%",transform:"translateX(-50%)",zIndex:100,background:"#fff",borderRadius:10,boxShadow:"0 8px 32px rgba(0,0,0,0.18)",border:"1px solid #ebebed",minWidth:140,maxHeight:160,overflowY:"auto",marginTop:4}}>
+                        {pl&&<button onClick={(e)=>{e.stopPropagation();removeSlot(slot);setOpenSlot(null);}} style={{display:"flex",alignItems:"center",gap:7,width:"100%",padding:"7px 11px",background:"none",border:"none",borderBottom:"1px solid #f3f3f5",cursor:"pointer",fontSize:12,color:"#dc2626",fontFamily:"inherit",fontWeight:600}}>
+                          <X size={11}/> Retirer
+                        </button>}
+                        {players.map(p=><button key={p.id} onClick={(e)=>{e.stopPropagation();assignPlayer(slot,p.id);}} style={{display:"flex",alignItems:"center",gap:7,width:"100%",padding:"7px 11px",background:selP.includes(p.id)&&p.id!==pid?"#f7f7f9":"none",border:"none",cursor:"pointer",fontSize:12,color:selP.includes(p.id)&&p.id!==pid?"#a0a0ab":"#111113",fontFamily:"inherit",fontWeight:600,textAlign:"left"}}>
+                          <Avatar player={p} size={18}/>
+                          {p.firstName} {p.lastName}
+                          {p.id===pid&&<Check size={10} color="#4062E4" style={{marginLeft:"auto"}}/>}
+                        </button>)}
+                      </div>}
+                    </div>;
+                  })}
+                </div>;
+              });
+            })()}
+          </div>
+        </div>
+        {/* Drag & drop depuis la liste */}
+        <p style={{fontSize:11,color:"#8e8e99",margin:"0 0 7px",display:"flex",alignItems:"center",gap:5}}>
+          <span>Glisse un joueur sur un poste, ou clique sur ＋ pour choisir :</span>
+        </p>
+        <div style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:12,background:"#f7f7f9",padding:"10px",borderRadius:9}}>
+          {players.map(p=>{
+            const inField=selP.includes(p.id);
+            return<div key={p.id} draggable onDragStart={e=>{e.dataTransfer.setData("playerId",p.id);setDragPid(p.id);}} onDragEnd={()=>setDragPid(null)} style={{display:"flex",alignItems:"center",gap:5,padding:"4px 9px",borderRadius:6,background:inField?"rgba(64,98,228,0.12)":"#fff",border:`1.5px solid ${inField?"#4062E4":"#e0e0e5"}`,cursor:"grab",userSelect:"none",opacity:dragPid===p.id?0.5:1}}>
+              <Avatar player={p} size={18}/>
+              <span style={{fontSize:11.5,fontWeight:600,color:inField?"#1C22A8":"#3c3c43"}}>{p.firstName} {p.lastName[0]}.</span>
+            </div>;
+          })}
+        </div>
+
+        <p style={{fontSize:11,color:"#8e8e99",margin:"0 0 9px"}}>Ou coche les joueurs qui ont participé :</p>
+        <div style={{display:"flex",flexDirection:"column",gap:4,marginBottom:12,maxHeight:200,overflowY:"auto"}}>
+          {players.map(p=>{const sel=selP.includes(p.id);return<button key={p.id} onClick={()=>setSelP(prev=>{const arr=[...prev];const i=arr.indexOf(p.id);if(i>=0)arr[i]=null;else arr.push(p.id);return arr;})} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:9,border:`1.5px solid ${sel?"#4062E4":"#ebebed"}`,background:sel?"rgba(64,98,228,0.06)":"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+            <Avatar player={p} size={28}/>
+            <div style={{flex:1}}><p style={{margin:0,fontSize:12.5,fontWeight:700,color:"#111113"}}>{p.firstName} {p.lastName}</p><p style={{margin:0,fontSize:10,color:"#a0a0ab"}}>{p.position} · #{p.number}</p></div>
+            <div style={{width:17,height:17,borderRadius:"50%",border:`2px solid ${sel?"#4062E4":"#ddd"}`,background:sel?"#4062E4":"transparent",display:"flex",alignItems:"center",justifyContent:"center"}}>{sel&&<Check size={9} color="#0D0D0D" strokeWidth={3}/>}</div>
+          </button>;})}
+        </div>
+        <Btn variant="primary" style={{width:"100%"}} onClick={()=>{onSaveLineup(match.id,selP,selFormation);onClose();}}><Check size={13}/> Sauvegarder — {selFormation} · {selP.filter(Boolean).length} joueurs</Btn>
+      </>:<div>
+        <div style={{textAlign:"center",marginBottom:12}}>
+          <span style={{background:"#0D0D0D",color:"#4062E4",fontWeight:800,fontSize:14,padding:"5px 14px",borderRadius:7}}>{formation}</span>
+        </div>
+        {/* Terrain lecture seule — horizontal */}
+        <div style={{background:"#1a5c2a",borderRadius:10,padding:"10px 6px",marginBottom:10,position:"relative",overflow:"hidden",minHeight:160}}>
+          <div style={{position:"absolute",inset:0,border:"2px solid rgba(255,255,255,0.12)",margin:"6px",borderRadius:4,pointerEvents:"none"}}/>
+          <div style={{position:"absolute",top:6,bottom:6,left:"50%",width:1,background:"rgba(255,255,255,0.12)",transform:"translateX(-50%)",pointerEvents:"none"}}/>
+          <div style={{display:"flex",alignItems:"stretch",minHeight:160,gap:0}}>
+            {(()=>{
+              const rows=FORMATION_ROWS[formation]||[1,4,4,2];
+              let slotIdx=0;
+              return rows.map((rowCount,colIdx)=>{
+                const colSlots=[];for(let i=0;i<rowCount;i++){colSlots.push(slotIdx);slotIdx++;}
+                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"space-evenly",padding:"4px 2px"}}>
+                  {colSlots.map((slot,si)=>{const pid=lineup[slot];const pl=pid?players.find(p=>p.id===pid):null;
+                    return<div key={si} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                      <div style={{width:30,height:30,borderRadius:"50%",background:pl?"#4062E4":"rgba(255,255,255,0.1)",border:`2px solid ${pl?"#4062E4":"rgba(255,255,255,0.2)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9.5,fontWeight:800,color:pl?"#0D0D0D":"rgba(255,255,255,0.3)"}}>
+                        {pl?`${pl.firstName[0]}${pl.lastName[0]}`:"?"}
+                      </div>
+                      {pl&&<span style={{fontSize:8,color:"#fff",fontWeight:700,textAlign:"center",maxWidth:36,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",textShadow:"0 1px 2px rgba(0,0,0,0.9)"}}>{pl.lastName}</span>}
+                    </div>;
+                  })}
+                </div>;
+              });
+            })()}
+          </div>
+        </div>
+
+        {lineup.length===0&&<p style={{textAlign:"center",color:"#a0a0ab",fontSize:12.5,padding:"8px 0"}}>Composition non encodée</p>}
+      </div>}
+    </div>}
+
+    {/* CONVOCATION */}
+    {tab==="convocation"&&<ConvocationTab players={players} role={role} convocation={convocation} onSave={onSaveConvocation}/>}
+
+    {/* STATS match */}
+    {tab==="stats"&&played&&<div>
+      {players.map(p=>{
+        const pe=events.filter(e=>e.playerId===p.id);
+        const inGame=lineup.includes(p.id);
+        if(pe.length===0&&!inGame)return null;
+        const g=pe.filter(e=>e.type==="goal"||e.type==="penalty").length;
+        const a=pe.filter(e=>e.type==="assist").length+events.filter(e=>(e.type==="goal"||e.type==="penalty")&&e.assistPlayerId===p.id).length;
+        const y=pe.filter(e=>e.type==="yellow").length;
+        const r=pe.filter(e=>e.type==="red").length;
+        return<div key={p.id} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 0",borderBottom:"1px solid #f3f3f5"}}>
+          <Avatar player={p} size={32}/>
+          <div style={{flex:1}}><p style={{margin:0,fontSize:13,fontWeight:700}}>{p.firstName} {p.lastName}</p><p style={{margin:0,fontSize:10.5,color:"#a0a0ab"}}>{p.position}</p></div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            {g>0&&<span style={{display:"flex",alignItems:"center",gap:2,fontSize:12.5,fontWeight:700,color:"#16a34a"}}><CircleDot size={11}/>{g}</span>}
+            {a>0&&<span style={{display:"flex",alignItems:"center",gap:2,fontSize:12.5,fontWeight:700,color:"#2563eb"}}><Target size={11}/>{a}</span>}
+            {y>0&&<span style={{display:"flex",alignItems:"center",gap:2}}><YC/><span style={{fontSize:11,fontWeight:700,color:"#ca8a04"}}>{y}</span></span>}
+            {r>0&&<span style={{display:"flex",alignItems:"center",gap:2}}><RC/><span style={{fontSize:11,fontWeight:700,color:"#dc2626"}}>{r}</span></span>}
+            {g===0&&a===0&&y===0&&r===0&&<span style={{fontSize:10.5,color:"#c0c0cc"}}>Titulaire</span>}
+          </div>
+        </div>;
+      })}
+    </div>}
+  </Modal>;
+}
+
+function ClubCrest({logo,size=44}){
+  return logo
+    ? <img src={logo} alt="" style={{width:size,height:size,borderRadius:size*0.24,objectFit:"cover",flexShrink:0}}/>
+    : <div style={{width:size,height:size,borderRadius:"50%",background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={size*0.52} color="#c0c0cc" strokeWidth={1.6}/></div>;
+}
+
+function MatchCard({match,players,matchEvents,lineups,onOpen,clubLogo,teamName}){
+  const played=match.scoreUs!=null&&match.scoreThem!=null&&match.date<=isoToday();
+  const won=played&&match.scoreUs>match.scoreThem;
+  const draw=played&&match.scoreUs===match.scoreThem;
+  const events=matchEvents.filter(e=>e.matchId===match.id);
+  const goalEvs=events.filter(e=>e.type==="goal"||e.type==="penalty");
+  const yellows=events.filter(e=>e.type==="yellow");
+  const reds=events.filter(e=>e.type==="red");
+  const dotColor=won?"#4062E4":draw?"#fbbf24":"#f87171";
+  const isChamp=match.type==="championship";
+  const isCup=match.type==="cup";
+  const isHome=match.venue!=="Extérieur";
+  const scorerLines=goalEvs.map(e=>{
+    const sc=players.find(p=>p.id===e.playerId);
+    const as=e.assistPlayerId?players.find(p=>p.id===e.assistPlayerId):null;
+    if(!sc)return null;
+    return`${sc.firstName} ${sc.lastName[0]}.${e.minute?` ${e.minute}'`:""}${e.type==="penalty"?" (pen.)":""}${as?` (${as.firstName} ${as.lastName[0]}.)` :""}`;
+  }).filter(Boolean);
+  const usLabel=teamName||"Notre équipe";
+  const leftLabel=isHome?usLabel:match.opponent;
+  const rightLabel=isHome?match.opponent:usLabel;
+  const leftLogo=isHome?clubLogo:match.opponentLogo;
+  const rightLogo=isHome?match.opponentLogo:clubLogo;
+
+  return(
+    <div onClick={onOpen} style={{background:"#fff",border:"1px solid #ececef",borderRadius:18,overflow:"hidden",cursor:"pointer",boxShadow:"0 1px 4px rgba(0,0,0,0.04)",transition:"box-shadow 0.15s"}}>
+      <div style={{padding:"18px 20px"}}>
+        {/* Top row */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+          <div style={{display:"flex",gap:6,alignItems:"center"}}>
+            {played&&<div style={{width:7,height:7,borderRadius:"50%",background:dotColor,flexShrink:0}}/>}
+            <span style={{fontSize:10,fontWeight:700,color:isChamp?"#1C22A8":isCup?"#c2650a":"#8e8e99",background:isChamp?"rgba(64,98,228,0.1)":isCup?"#fff1e0":"#f3f3f5",padding:"2px 8px",borderRadius:5,textTransform:"uppercase",letterSpacing:0.3}}>{matchTypeLabel(match.type)}</span>
+            <span style={{fontSize:10,fontWeight:600,color:"#8e8e99",background:"#f3f3f5",padding:"2px 8px",borderRadius:5}}>{match.venue}</span>
+          </div>
+          <span style={{fontSize:11,color:"#8e8e99",fontWeight:500}}>{fmtDateShort(match.date)}{match.time?` · ${match.time}`:""}</span>
+        </div>
+
+        {/* Affiche du match : blason vs blason */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:played?12:10}}>
+          <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center",gap:7,textAlign:"center"}}>
+            <ClubCrest logo={leftLogo}/>
+            <span style={{fontSize:11.5,fontWeight:800,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:"100%"}}>{leftLabel}</span>
+          </div>
+
+          <div style={{flexShrink:0,textAlign:"center",padding:"0 6px"}}>
+            {played?(
+              <div style={{display:"flex",alignItems:"baseline",gap:6,justifyContent:"center"}}>
+                <span style={{fontSize:30,fontWeight:900,lineHeight:1,color:"#0D0D0D"}}>{isHome?match.scoreUs:match.scoreThem}</span>
+                <span style={{fontSize:13,color:"#c0c0cc",fontWeight:300}}>—</span>
+                <span style={{fontSize:30,fontWeight:900,lineHeight:1,color:"#0D0D0D"}}>{isHome?match.scoreThem:match.scoreUs}</span>
+              </div>
+            ):(
+              <span style={{fontSize:13,fontWeight:800,color:"#c0c0cc"}}>VS</span>
+            )}
+          </div>
+
+          <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center",gap:7,textAlign:"center"}}>
+            <ClubCrest logo={rightLogo}/>
+            <span style={{fontSize:11.5,fontWeight:800,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:"100%"}}>{rightLabel}</span>
+          </div>
+        </div>
+
+        {!played&&match.address&&<p style={{textAlign:"center",fontSize:11,color:"#a0a0ab",margin:"2px 0 0",display:"flex",alignItems:"flex-start",justifyContent:"center",gap:4,flexWrap:"wrap",lineHeight:1.4}}><MapPin size={10} style={{marginTop:2,flexShrink:0}}/><span>{match.address}</span></p>}
+
+        {played&&<div style={{textAlign:"center",marginBottom:scorerLines.length?10:0}}>
+          <span style={{fontSize:10,fontWeight:700,color:dotColor,textTransform:"uppercase",letterSpacing:0.4}}>{won?"Victoire":draw?"Match nul":"Défaite"}</span>
+        </div>}
+
+        {played&&scorerLines.length>0&&<div style={{borderTop:"1px solid #f3f3f5",paddingTop:9}}>
+          {scorerLines.map((l,i)=><p key={i} style={{fontSize:11,color:"#8e8e99",margin:"2px 0",display:"flex",alignItems:"center",gap:5,justifyContent:"center"}}><CircleDot size={10}/> {l}</p>)}
+        </div>}
+
+        {/* Cartons */}
+        {played&&(yellows.length>0||reds.length>0)&&(
+          <div style={{display:"flex",gap:9,marginTop:9,paddingTop:9,borderTop:"1px solid #f3f3f5",justifyContent:"center"}}>
+            {yellows.length>0&&<span style={{display:"flex",alignItems:"center",gap:4,fontSize:11,color:"#ca8a04",fontWeight:600}}><YC/> {yellows.length}</span>}
+            {reds.length>0&&<span style={{display:"flex",alignItems:"center",gap:4,fontSize:11,color:"#dc2626",fontWeight:600}}><RC/> {reds.length}</span>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PlayerUsageCard({player,matches,matchEvents,lineups}){
+  const played=matches.filter(m=>m.scoreUs!=null&&m.scoreThem!=null&&m.date<=isoToday());
+  const inLineup=played.filter(m=>(lineups[m.id]||[]).includes(player.id));
+  const pct=played.length?Math.round((inLineup.length/played.length)*100):0;
+  const wins=inLineup.filter(m=>m.scoreUs>m.scoreThem).length;
+  const events=matchEvents.filter(e=>e.playerId===player.id);
+  const goals=events.filter(e=>e.type==="goal"||e.type==="penalty").length;
+  const directAssists=events.filter(e=>e.type==="assist").length;
+  const creditedAssists=matchEvents.filter(e=>(e.type==="goal"||e.type==="penalty")&&e.assistPlayerId===player.id).length;
+  const assists=directAssists+creditedAssists;
+  const yellows=events.filter(e=>e.type==="yellow").length;
+  const reds=events.filter(e=>e.type==="red").length;
+  const barColor=pct>=70?"#16a34a":pct>=40?"#f59e0b":"#e02020";
+  return<Card>
+    <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:11}}>
+      <Avatar player={player} size={36}/>
+      <div style={{flex:1,minWidth:0}}>
+        <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#111113"}}>{player.firstName} {player.lastName}</p>
+        <p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>{player.position} · #{player.number}</p>
+      </div>
+      <div style={{textAlign:"right"}}>
+        <p style={{margin:0,fontSize:20,fontWeight:900,color:barColor,lineHeight:1}}>{pct}%</p>
+        <p style={{margin:0,fontSize:10,color:"#a0a0ab"}}>temps de jeu</p>
+      </div>
+    </div>
+    <ProgressBar value={inLineup.length} max={played.length||1} height={5} color={barColor}/>
+    <p style={{fontSize:11,color:"#a0a0ab",margin:"4px 0 9px"}}>{inLineup.length} / {played.length} matchs</p>
+    <div style={{display:"flex",borderTop:"1px solid #f3f3f5",paddingTop:9}}>
+      {[{v:goals,l:"Buts"},{v:assists,l:"Passes"},{v:wins,l:"Victoires",c:"#16a34a"},{v:yellows,l:"Jaunes"},{v:reds,l:"Rouges"}].map((s,i)=>(
+        <div key={i} style={{flex:1,textAlign:"center"}}>
+          <p style={{margin:"0 0 1px",fontSize:15,fontWeight:800,color:s.c||"#111113"}}>{s.v}</p>
+          <p style={{margin:0,fontSize:9.5,color:"#a0a0ab",fontWeight:600,textTransform:"uppercase",letterSpacing:0.3}}>{s.l}</p>
+        </div>
+      ))}
+    </div>
+  </Card>;
+}
+
+function MatchesPage({state,actions,role,teamId,clubLogo,teamName,seasonLabel}){
+  const[showForm,setShowForm]=useState(false);
+  const[editing,setEditing]=useState(null);
+  const[viewing,setViewing]=useState(null);
+  const[tab,setTab]=useState("matches");
+  const[typeFilter,setTypeFilter]=useState("all");
+  const lineups=state.lineups||{};
+  const convocations=state.convocations||{};
+  const sorted=useMemo(()=>{
+    const today=isoToday();
+    const upcoming=[...state.matches].filter(m=>m.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+    const finished=[...state.matches].filter(m=>m.date<today).sort((a,b)=>b.date.localeCompare(a.date));
+    return[...upcoming,...finished];
+  },[state.matches]);
+  const played=sorted.filter(m=>m.scoreUs!=null&&m.scoreThem!=null&&m.date<=isoToday());
+  const filtered=useMemo(()=>typeFilter==="all"?sorted:sorted.filter(m=>m.type===typeFilter),[sorted,typeFilter]);
+  const wins=played.filter(m=>m.scoreUs>m.scoreThem).length;
+  const draws=played.filter(m=>m.scoreUs===m.scoreThem).length;
+  const losses=played.filter(m=>m.scoreUs<m.scoreThem).length;
+  const gf=played.reduce((s,m)=>s+(m.scoreUs||0),0);
+  const ga=played.reduce((s,m)=>s+(m.scoreThem||0),0);
+  const champ=played.filter(m=>m.type==="championship");
+  const cup=played.filter(m=>m.type==="cup");
+  const friendly=played.filter(m=>m.type==="friendly");
+  const TabBtn=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"7px 17px",borderRadius:20,border:"none",fontSize:12.5,fontWeight:600,cursor:"pointer",background:tab===id?"#0D0D0D":"transparent",color:tab===id?"#4062E4":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
+  const TypeBtn=({id,l})=><button onClick={()=>setTypeFilter(id)} style={{padding:"5px 12px",borderRadius:20,border:`1.5px solid ${typeFilter===id?"#111113":"#ebebed"}`,fontSize:12,fontWeight:600,cursor:"pointer",background:typeFilter===id?"#0D0D0D":"transparent",color:typeFilter===id?"#4062E4":"#6b6b7a",fontFamily:"inherit"}}>{l}</button>;
+  return<div>
+    <SectionTitle title="Matchs" subtitle={`Saison ${seasonLabel||defaultSeasonLabel()} · ${played.length} joué${played.length!==1?"s":""}`}
+      action={role==="coach"&&<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn>}
+    />
+    {played.length>0&&<div style={{background:"#0D0D0D",borderRadius:14,padding:"18px 22px",marginBottom:14,color:"#fff"}}>
+      <p style={{fontSize:10,fontWeight:700,color:"rgba(255,255,255,0.4)",textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 13px"}}>Bilan saison</p>
+      <div style={{display:"flex",gap:0,marginBottom:14}}>
+        {[{v:wins,l:"Victoires",c:"#4ade80"},{v:draws,l:"Nuls",c:"#fbbf24"},{v:losses,l:"Défaites",c:"#f87171"}].map((s,i)=>(
+          <div key={i} style={{flex:1,textAlign:"center",borderRight:i<2?"1px solid rgba(255,255,255,0.07)":"none"}}>
+            <p style={{fontSize:34,fontWeight:900,margin:"0 0 1px",color:s.c,lineHeight:1}}>{s.v}</p>
+            <p style={{fontSize:9.5,color:"rgba(255,255,255,0.35)",margin:0,fontWeight:600,textTransform:"uppercase",letterSpacing:0.3}}>{s.l}</p>
+          </div>
+        ))}
+      </div>
+      <div style={{borderTop:"1px solid rgba(255,255,255,0.07)",paddingTop:12,display:"flex",gap:16,flexWrap:"wrap",alignItems:"center"}}>
+        {[{v:gf,l:"Marqués",c:"#4ade80"},{v:ga,l:"Encaissés",c:"#f87171"},{v:`${gf-ga>=0?"+":""}${gf-ga}`,l:"Différence",c:gf-ga>=0?"#4ade80":"#f87171"}].map((s,i)=>(
+          <div key={i}><span style={{fontSize:20,fontWeight:900,color:s.c}}>{s.v}</span><span style={{fontSize:10.5,color:"rgba(255,255,255,0.35)",marginLeft:4}}>{s.l}</span></div>
+        ))}
+        <div style={{marginLeft:"auto"}}>
+          {champ.length>0&&<p style={{fontSize:10.5,color:"rgba(255,255,255,0.5)",margin:"0 0 1px",textAlign:"right"}}><span style={{fontWeight:700,color:"#fff"}}>{champ.filter(m=>m.scoreUs>m.scoreThem).length}V/{champ.filter(m=>m.scoreUs===m.scoreThem).length}N/{champ.filter(m=>m.scoreUs<m.scoreThem).length}D</span> champ.</p>}
+          {cup.length>0&&<p style={{fontSize:10.5,color:"rgba(255,255,255,0.5)",margin:"0 0 1px",textAlign:"right"}}><span style={{fontWeight:700,color:"#fff"}}>{cup.filter(m=>m.scoreUs>m.scoreThem).length}V/{cup.filter(m=>m.scoreUs===m.scoreThem).length}N/{cup.filter(m=>m.scoreUs<m.scoreThem).length}D</span> coupe</p>}
+          {friendly.length>0&&<p style={{fontSize:10.5,color:"rgba(255,255,255,0.5)",margin:0,textAlign:"right"}}><span style={{fontWeight:700,color:"#fff"}}>{friendly.filter(m=>m.scoreUs>m.scoreThem).length}V/{friendly.filter(m=>m.scoreUs===m.scoreThem).length}N/{friendly.filter(m=>m.scoreUs<m.scoreThem).length}D</span> amical</p>}
+        </div>
+      </div>
+    </div>}
+    <div style={{display:"flex",gap:3,background:"#f3f3f5",padding:3,borderRadius:21,width:"fit-content",marginBottom:14}}>
+      <TabBtn id="matches" l="Matchs"/>{role==="coach"&&<TabBtn id="players" l="Joueurs"/>}<TabBtn id="saison" l="Stats saison"/>
+    </div>
+    {tab==="matches"&&<>
+      <div style={{display:"flex",gap:5,marginBottom:12,flexWrap:"wrap"}}>
+        <TypeBtn id="all" l="Tous"/><TypeBtn id="championship" l="Championnat"/><TypeBtn id="cup" l="Coupe"/><TypeBtn id="friendly" l="Amicaux"/>
+      </div>
+      {filtered.length===0?<EmptyState icon={Swords} title="Aucun match" body={role==="coach"?"Ajoute le premier match.":"Aucun match enregistré."}/>:
+        <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          {filtered.map(m=><MatchCard key={m.id} match={m} players={state.players} matchEvents={state.matchEvents} lineups={lineups} onOpen={()=>setViewing(m)} clubLogo={clubLogo} teamName={teamName}/>)}
+        </div>
+      }
+    </>}
+    {tab==="players"&&role==="coach"&&(played.length===0?<EmptyState icon={Users} title="Aucun match joué" body="Encode des matchs avec compositions pour voir les stats."/>:
+      <div className="grid-2">{state.players.map(p=><PlayerUsageCard key={p.id} player={p} matches={state.matches} matchEvents={state.matchEvents} lineups={lineups}/>)}</div>
+    )}
+    {tab==="saison"&&(()=>{
+      if(played.length===0)return<EmptyState icon={Trophy} title="Aucun match joué" body="Les stats saison apparaîtront ici."/>;
+      const allEvents=state.matchEvents.filter(e=>played.some(m=>m.id===e.matchId));
+      const playerStats=state.players.map(p=>{
+        const evs=allEvents.filter(e=>e.playerId===p.id);
+        const goals=evs.filter(e=>e.type==="goal"||e.type==="penalty").length;
+        const directAssists=evs.filter(e=>e.type==="assist").length;
+        const creditedAssists=allEvents.filter(e=>(e.type==="goal"||e.type==="penalty")&&e.assistPlayerId===p.id).length;
+        const assists=directAssists+creditedAssists;
+        const yellows=evs.filter(e=>e.type==="yellow").length;
+        const reds=evs.filter(e=>e.type==="red").length;
+        const inLineup=played.filter(m=>(lineups[m.id]||[]).includes(p.id));
+        const wins=inLineup.filter(m=>m.scoreUs>m.scoreThem).length;
+        const pct=played.length?Math.round((inLineup.length/played.length)*100):0;
+        return{player:p,goals,assists,yellows,reds,played:inLineup.length,wins,pct};
+      });
+      const topScorers=[...playerStats].sort((a,b)=>b.goals-a.goals||b.assists-a.assists).filter(s=>s.goals>0||s.assists>0);
+      const topAssists=[...playerStats].sort((a,b)=>b.assists-a.assists||b.goals-a.goals).filter(s=>s.assists>0);
+      const topTime=[...playerStats].sort((a,b)=>b.played-a.played||b.pct-a.pct).filter(s=>s.played>0);
+      const Rank=({title,rows,cols})=><Card style={{marginBottom:12}}>
+        <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px"}}>{title}</p>
+        {rows.length===0?<p style={{color:"#a0a0ab",fontSize:12.5,textAlign:"center",padding:"8px 0"}}>Aucune donnée</p>:rows.map((s,i)=><div key={s.player.id} style={{display:"flex",alignItems:"center",gap:10,padding:"7px 0",borderBottom:i<rows.length-1?"1px solid #f7f7f9":"none"}}>
+          <span style={{fontSize:13,fontWeight:800,color:i===0?"#4062E4":"#c0c0cc",minWidth:18,textAlign:"center"}}>{i+1}</span>
+          <Avatar player={s.player} size={28}/>
+          <div style={{flex:1}}><p style={{margin:0,fontSize:13,fontWeight:700}}>{s.player.firstName} {s.player.lastName}</p><p style={{margin:0,fontSize:10.5,color:"#a0a0ab"}}>{s.player.position}</p></div>
+          {cols(s)}
+        </div>)}
+      </Card>;
+      return<div>
+        <div className="grid-2">
+          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><CircleDot size={12}/> Buteurs</span>} rows={topScorers.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#111113",minWidth:20,textAlign:"right"}}>{s.goals}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>buts</span>{s.assists>0&&<span style={{display:"inline-flex",alignItems:"center",gap:2,fontSize:11,color:"#2563eb",marginLeft:8}}><Target size={10}/>{s.assists}</span>}</>}/>
+          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><Target size={12}/> Passeurs</span>} rows={topAssists.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#111113",minWidth:20,textAlign:"right"}}>{s.assists}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>passes</span></>}/>
+        </div>
+        {role==="coach"&&<Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><Timer size={12}/> Temps de jeu & victoires</span>} rows={topTime.slice(0,8)} cols={s=><div style={{textAlign:"right"}}>
+          <p style={{margin:0,fontSize:13,fontWeight:800,color:s.pct>=70?"#4062E4":s.pct>=40?"#fbbf24":"#f87171"}}>{s.pct}%</p>
+          <p style={{margin:0,fontSize:10,color:"#a0a0ab"}}>{s.played}j · {s.wins}V</p>
+        </div>}/>}
+        {playerStats.some(s=>s.yellows>0||s.reds>0)&&<Card>
+          <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px"}}>Cartons</p>
+          {playerStats.filter(s=>s.yellows>0||s.reds>0).sort((a,b)=>b.reds-a.reds||b.yellows-a.yellows).map((s,i)=><div key={s.player.id} style={{display:"flex",alignItems:"center",gap:10,padding:"7px 0",borderBottom:"1px solid #f7f7f9"}}>
+            <Avatar player={s.player} size={28}/>
+            <div style={{flex:1}}><p style={{margin:0,fontSize:13,fontWeight:700}}>{s.player.firstName} {s.player.lastName}</p></div>
+            <div style={{display:"flex",gap:8,alignItems:"center"}}>
+              {s.yellows>0&&<span style={{display:"flex",alignItems:"center",gap:3}}><YC/><span style={{fontSize:12,fontWeight:700,color:"#ca8a04"}}>{s.yellows}</span></span>}
+              {s.reds>0&&<span style={{display:"flex",alignItems:"center",gap:3}}><RC/><span style={{fontSize:12,fontWeight:700,color:"#dc2626"}}>{s.reds}</span></span>}
+            </div>
+          </div>)}
+        </Card>}
+      </div>;
+    })()}
+    {viewing&&<MatchDetailModal match={viewing} players={state.players} matchEvents={state.matchEvents} lineups={lineups} role={role} teamName={teamName}
+      convocation={convocations[viewing.id]||{playerIds:[],image:null}}
+      onSaveConvocation={data=>actions.saveConvocation(viewing.id,data)}
+      onClose={()=>setViewing(null)}
+      onAddEvent={e=>{actions.addMatchEvent(e);setViewing(v=>v?{...v}:null);}}
+      onDeleteEvent={id=>{actions.deleteMatchEvent(id);setViewing(v=>v?{...v}:null);}}
+      onSaveLineup={(mid,pids,formation)=>actions.saveLineup(mid,pids,formation)}
+      onEdit={()=>{setEditing(viewing);setViewing(null);setShowForm(true);}}
+      onDelete={()=>{actions.deleteMatch(viewing.id);setViewing(null);}}
+      onResetScore={()=>{actions.updateMatch({...viewing,scoreUs:null,scoreThem:null});setViewing(v=>v?{...v,scoreUs:null,scoreThem:null}:null);}}
+    />}
+    {showForm&&<Modal title={editing?"Modifier le match":"Nouveau match"} onClose={()=>setShowForm(false)}>
+      <MatchForm initial={editing} onCancel={()=>setShowForm(false)} onSave={d=>{editing?actions.updateMatch({...editing,...d}):actions.addMatch(d);setShowForm(false);setEditing(null);}}/>
+    </Modal>}
+  </div>;
+}
+
+/* CALENDAR */
+function TrainingForm({initial,onSave,onCancel}){
+  const[f,setF]=useState(initial||{date:isoToday(),time:"18:00",field:"",address:"",info:"",gear:""});
+  const[recurring,setRecurring]=useState(false);
+  const[recurUntil,setRecurUntil]=useState("");
+  function handleSave(){
+    if(!recurring||initial){onSave(f);return;}
+    // Génère une occurrence chaque semaine (même jour) de f.date jusqu'à recurUntil inclus
+    const recurringId=uid("rec");
+    const dates=[];
+    let d=new Date(f.date+"T00:00:00");
+    const end=new Date(recurUntil+"T00:00:00");
+    while(d<=end){dates.push(toLocalISODate(d));d.setDate(d.getDate()+7);}
+    onSave({...f,recurring:true,recurringId,dates});
+  }
+  return<div>
+    <div className="grid-2">
+      <Field label="Date"><Input type="date" value={f.date} onChange={e=>setF({...f,date:e.target.value})}/></Field>
+      <Field label="Heure"><Input type="time" value={f.time} onChange={e=>setF({...f,time:e.target.value})}/></Field>
+      <Field label="Terrain"><Input value={f.field} onChange={e=>setF({...f,field:e.target.value})} placeholder="Terrain A"/></Field>
+      <Field label="Adresse"><Input value={f.address} onChange={e=>setF({...f,address:e.target.value})}/></Field>
+    </div>
+    <Field label="Informations"><TextArea value={f.info} onChange={e=>setF({...f,info:e.target.value})}/></Field>
+    <Field label="Matériel"><Input value={f.gear} onChange={e=>setF({...f,gear:e.target.value})} placeholder="Crampons, gourde..."/></Field>
+    {!initial&&<div style={{marginTop:4,marginBottom:recurring?10:0}}>
+      <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",padding:"9px 0"}}>
+        <input type="checkbox" checked={recurring} onChange={e=>setRecurring(e.target.checked)} style={{width:16,height:16,accentColor:"#4062E4",cursor:"pointer"}}/>
+        <span style={{fontSize:13,fontWeight:600,color:"#111113"}}>Entraînement récurrent (chaque semaine)</span>
+      </label>
+      {recurring&&<Field label="Répéter jusqu'au"><Input type="date" value={recurUntil} min={f.date} onChange={e=>setRecurUntil(e.target.value)}/></Field>}
+    </div>}
+    <div style={{display:"flex",gap:10,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={onCancel}>Annuler</Btn><Btn variant="primary" style={{flex:1}} disabled={!f.date||(recurring&&!initial&&!recurUntil)} onClick={handleSave}>{initial?"Enregistrer":"Ajouter"}</Btn></div>
+  </div>;
+}
+
+const ABSENCE_REASONS=["École","Travail","Malade","Blessée","Autre"];
+
+function TrainingCard({training,role,currentPlayer,players,attendanceConfirm,attendanceReasons,onConfirm,onEdit,onDelete,onDeleteSeries,onEditAttendance}){
+  const pres=players.filter(p=>attendanceConfirm[`${training.id}_${p.id}`]==="present");
+  const abs=players.filter(p=>attendanceConfirm[`${training.id}_${p.id}`]==="absent");
+  const myStatus=currentPlayer?attendanceConfirm[`${training.id}_${currentPlayer.id}`]:null;
+  const myKey=currentPlayer?`${training.id}_${currentPlayer.id}`:null;
+  const myReason=myKey?attendanceReasons?.[myKey]:null;
+  const isPast=training.date<isoToday();
+  const[confirmSeries,setConfirmSeries]=useState(false);
+  const[showReasonPicker,setShowReasonPicker]=useState(false);
+  return<Card style={{opacity:isPast?0.65:1}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:9}}>
+      <div>
+        <p style={{fontSize:10.5,color:"#a0a0ab",margin:"0 0 3px",fontWeight:600,textTransform:"capitalize",letterSpacing:0.4,display:"flex",alignItems:"center",gap:6}}>
+          {fmtDateLong(training.date)}
+          {training.recurringId&&<span style={{display:"inline-flex",alignItems:"center",gap:3,background:"#eef9f1",color:"#1C22A8",fontWeight:700,fontSize:9.5,padding:"2px 7px",borderRadius:999,textTransform:"none"}}><Repeat size={9}/> Récurrent</span>}
+        </p>
+        <p style={{fontSize:15,fontWeight:700,margin:"0 0 2px",color:"#111113",display:"flex",alignItems:"center",gap:5}}><Clock size={12} color="#4062E4"/>{training.time}{training.field&&<> · {training.field}</>}</p>
+        {training.address&&<p style={{fontSize:11.5,color:"#a0a0ab",margin:0,display:"flex",alignItems:"center",gap:3}}><MapPin size={10}/>{training.address}</p>}
+      </div>
+      {role==="coach"&&!isPast&&!confirmSeries&&<div style={{display:"flex",gap:4}}>
+        <button onClick={()=>onEdit(training)} style={{background:"#f3f3f5",border:"none",borderRadius:7,width:27,height:27,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#6b6b7a"}}><Pencil size={11}/></button>
+        {training.recurringId
+          ? <button onClick={()=>setConfirmSeries(true)} style={{background:"#fff0f0",border:"none",borderRadius:7,width:27,height:27,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#dc2626"}}><Trash2 size={11}/></button>
+          : <button onClick={()=>onDelete(training.id)} style={{background:"#fff0f0",border:"none",borderRadius:7,width:27,height:27,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#dc2626"}}><Trash2 size={11}/></button>
+        }
+      </div>}
+    </div>
+    {confirmSeries&&<div style={{background:"#fff8f0",border:"1px solid #fde3c4",borderRadius:10,padding:"9px 10px",marginBottom:9,display:"flex",flexDirection:"column",gap:7}}>
+      <p style={{fontSize:11.5,color:"#8a5a1a",margin:0,fontWeight:600}}>Entraînement récurrent : que supprimer ?</p>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+        <Btn size="sm" variant="ghost" onClick={()=>{onDelete(training.id);setConfirmSeries(false);}}>Uniquement cette date</Btn>
+        <Btn size="sm" variant="danger" onClick={()=>{onDeleteSeries(training.recurringId,training.date);setConfirmSeries(false);}}>Cette date et les suivantes</Btn>
+        <Btn size="sm" variant="ghost" onClick={()=>setConfirmSeries(false)}>Annuler</Btn>
+      </div>
+    </div>}
+    {training.info&&<p style={{fontSize:12,color:"#6b6b7a",margin:"0 0 9px",lineHeight:1.5}}>{training.info}</p>}
+    {role==="coach"&&<button onClick={()=>onEditAttendance(training)} style={{display:"flex",gap:4,flexWrap:"wrap",background:"none",border:"none",padding:0,cursor:"pointer"}}>
+      <Badge tone="present"><CheckCircle2 size={10}/> {pres.length}</Badge>
+      <Badge tone="absent"><XCircle size={10}/> {abs.length}</Badge>
+      <Badge tone="waiting"><MinusCircle size={10}/> {players.length-pres.length-abs.length}</Badge>
+      <Badge><Pencil size={9}/></Badge>
+    </button>}
+    {role==="player"&&!isPast&&<div>
+      <div style={{display:"flex",gap:6}}>
+        {["present","absent"].map(s=><button key={s} onClick={()=>{
+          if(myStatus===s){onConfirm(training.id,undefined);setShowReasonPicker(false);return;}
+          if(s==="absent"){setShowReasonPicker(true);return;}
+          setShowReasonPicker(false);onConfirm(training.id,s);
+        }} style={{flex:1,padding:"7px",borderRadius:8,border:`1.5px solid ${myStatus===s?(s==="present"?"#16a34a":"#dc2626"):"#ebebed"}`,background:myStatus===s?(s==="present"?"#f0fdf4":"#fff0f0"):"transparent",color:myStatus===s?(s==="present"?"#16a34a":"#dc2626"):"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{s==="present"?"Présent":"Absent"}</button>)}
+      </div>
+      {myStatus==="absent"&&myReason&&!showReasonPicker&&<button onClick={()=>setShowReasonPicker(true)} style={{marginTop:7,background:"#fff0f0",border:"none",borderRadius:7,padding:"4px 10px",fontSize:11,fontWeight:700,color:"#dc2626",cursor:"pointer",fontFamily:"inherit"}}>Motif : {myReason} <Pencil size={9} style={{marginLeft:3,verticalAlign:-1}}/></button>}
+      {showReasonPicker&&<div style={{marginTop:8,background:"#fff8f8",border:"1px solid #fde0e0",borderRadius:10,padding:"9px 10px"}}>
+        <p style={{fontSize:11,color:"#a0362f",fontWeight:700,margin:"0 0 7px"}}>Motif de l'absence</p>
+        <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+          {ABSENCE_REASONS.map(r=><button key={r} onClick={()=>{onConfirm(training.id,"absent",r);setShowReasonPicker(false);}} style={{padding:"5px 11px",borderRadius:999,border:`1.5px solid ${myReason===r?"#dc2626":"#f0d0d0"}`,background:myReason===r?"#dc2626":"#fff",color:myReason===r?"#fff":"#a0362f",fontSize:11.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{r}</button>)}
+        </div>
+      </div>}
+    </div>}
+  </Card>;
+}
+
+function AttendanceEditModal({training,players,attendanceConfirm,attendanceReasons,onSetStatus,onClose}){
+  const SC={present:{tone:"present",label:"Présent",icon:CheckCircle2,color:"#16a34a"},absent:{tone:"absent",label:"Absent",icon:XCircle,color:"#dc2626"},excused:{tone:"excused",label:"Excusé",icon:AlertCircle,color:"#ca8a04"}};
+  return<Modal title={`Présences · ${fmtDateLong(training.date)}`} onClose={onClose} width={460}>
+    <p style={{fontSize:12,color:"#a0a0ab",margin:"0 0 14px",lineHeight:1.5}}>Clique sur une joueuse pour faire défiler son statut. Ça fonctionne aussi pour un entraînement déjà passé.</p>
+    <div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:420,overflowY:"auto"}}>
+      {players.map(p=>{
+        const k=`${training.id}_${p.id}`;
+        const v=attendanceConfirm[k];
+        const reason=attendanceReasons?.[k];
+        const c=SC[v];
+        return<button key={p.id} onClick={()=>{const order=[undefined,"present","absent","excused"];const i=order.indexOf(v);onSetStatus(training.id,p.id,order[(i+1)%order.length]);}}
+          style={{display:"flex",alignItems:"center",gap:10,padding:"9px 10px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+          <Avatar player={p} size={30}/>
+          <span style={{flex:1,fontSize:13,fontWeight:600,color:"#111113"}}>{p.firstName} {p.lastName}{v==="absent"&&reason&&<span style={{display:"block",fontSize:10.5,color:"#a0a0ab",fontWeight:500}}>{reason}</span>}</span>
+          {c?<Badge tone={c.tone}><c.icon size={10}/> {c.label}</Badge>:<Badge tone="waiting"><MinusCircle size={10}/> —</Badge>}
+        </button>;
+      })}
+    </div>
+  </Modal>;
+}
+
+function CalendarPage({role,currentPlayer,state,actions}){
+  const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);
+  const[editingAttendance,setEditingAttendance]=useState(null);
+  const today=isoToday();
+  const sorted=useMemo(()=>[...state.trainings].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),[state.trainings]);
+  const future=sorted.filter(t=>t.date>=today);const past=sorted.filter(t=>t.date<today).reverse();
+  return<div>
+    <SectionTitle title="Entraînements" subtitle={`${future.length} à venir`} action={role==="coach"&&<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn>}/>
+    {future.length===0?<EmptyState icon={CalendarDays} title="Aucun entraînement planifié" body="Ajoute le prochain rendez-vous."/>:
+      <div className="grid-2" style={{marginBottom:past.length?22:0}}>{future.map(t=><TrainingCard key={t.id} training={t} role={role} currentPlayer={currentPlayer} players={state.players} attendanceConfirm={state.attendanceConfirm} attendanceReasons={state.attendanceReasons} onConfirm={actions.confirmAttendance} onEdit={tr=>{setEditing(tr);setShowForm(true);}} onDelete={actions.deleteTraining} onDeleteSeries={actions.deleteRecurringSeries} onEditAttendance={setEditingAttendance}/>)}</div>
+    }
+    {past.length>0&&<><p style={{color:"#a0a0ab",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Passés</p>
+      <div className="grid-2">{past.map(t=><TrainingCard key={t.id} training={t} role={role} currentPlayer={currentPlayer} players={state.players} attendanceConfirm={state.attendanceConfirm} attendanceReasons={state.attendanceReasons} onConfirm={actions.confirmAttendance} onEdit={tr=>{setEditing(tr);setShowForm(true);}} onDelete={actions.deleteTraining} onDeleteSeries={actions.deleteRecurringSeries} onEditAttendance={setEditingAttendance}/>)}</div>
+    </>}
+    {showForm&&<Modal title={editing?"Modifier":"Nouvel entraînement"} onClose={()=>setShowForm(false)}>
+      <TrainingForm initial={editing} onCancel={()=>setShowForm(false)} onSave={d=>{
+        if(editing){actions.updateTraining({...editing,...d});}
+        else if(d.recurring&&d.dates?.length){actions.addRecurringTrainings(d);}
+        else{actions.addTraining(d);}
+        setShowForm(false);
+      }}/>
+    </Modal>}
+    {editingAttendance&&<AttendanceEditModal training={editingAttendance} players={state.players} attendanceConfirm={state.attendanceConfirm} attendanceReasons={state.attendanceReasons} onSetStatus={actions.setAttendanceStatus} onClose={()=>setEditingAttendance(null)}/>}
+  </div>;
+}
+
+/* ANNOUNCEMENTS */
+function AnnouncementForm({initial,onSave,onCancel}){
+  const[f,setF]=useState(initial||{title:"",description:"",location:"",date:isoToday(),endDate:"",time:"",image:""});
+  function handleFile(e){
+    const file=e.target.files[0];if(!file)return;
+    if(file.size>4*1024*1024){alert("Image trop lourde (max 4 Mo)");return;}
+    const r=new FileReader();r.onload=ev=>setF(p=>({...p,image:ev.target.result}));r.readAsDataURL(file);
+  }
+  return<div>
+    <Field label="Titre"><Input value={f.title} onChange={e=>setF({...f,title:e.target.value})} placeholder="Souper du club, tournoi..."/></Field>
+    <Field label="Image (optionnel)">
+      <div style={{border:"1.5px dashed #e0e0e5",borderRadius:12,padding:f.image?0:"18px 12px",background:f.image?"transparent":"#fafafa",cursor:"pointer",overflow:"hidden",position:"relative"}} onClick={()=>!f.image&&document.getElementById("announce-file-input").click()}>
+        <input id="announce-file-input" type="file" accept="image/*" style={{display:"none"}} onChange={handleFile}/>
+        {f.image?<>
+          <img src={f.image} alt="" style={{width:"100%",display:"block",maxHeight:200,objectFit:"cover"}}/>
+          <button onClick={e=>{e.stopPropagation();setF(p=>({...p,image:""}));}} style={{position:"absolute",top:8,right:8,background:"rgba(220,38,38,0.85)",border:"none",borderRadius:7,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",cursor:"pointer"}}><Trash2 size={13}/></button>
+        </>:<p style={{margin:0,fontSize:12.5,color:"#a0a0ab",textAlign:"center"}}><ImageIcon size={18} style={{display:"block",margin:"0 auto 6px",color:"#c0c0cc"}}/>Clique pour ajouter une image · max 4 Mo</p>}
+      </div>
+    </Field>
+    <Field label="Description"><TextArea value={f.description} onChange={e=>setF({...f,description:e.target.value})} placeholder="Détails de l'événement..."/></Field>
+    <div className="grid-2">
+      <Field label="Lieu"><Input value={f.location} onChange={e=>setF({...f,location:e.target.value})} placeholder="Salle des fêtes, club house..."/></Field>
+      <Field label="Heure"><Input type="time" value={f.time} onChange={e=>setF({...f,time:e.target.value})}/></Field>
+      <Field label="Date"><Input type="date" value={f.date} onChange={e=>setF({...f,date:e.target.value})}/></Field>
+      <Field label="Date de fin (optionnel)"><Input type="date" value={f.endDate} min={f.date} onChange={e=>setF({...f,endDate:e.target.value})}/></Field>
+    </div>
+    <div style={{display:"flex",gap:10,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={onCancel}>Annuler</Btn><Btn variant="primary" style={{flex:1}} disabled={!f.title||!f.date} onClick={()=>onSave(f)}>{initial?"Enregistrer":"Publier"}</Btn></div>
+  </div>;
+}
+
+const ANNOUNCE_COLORS=[positionColor("Défenseur"),positionColor("Attaquant"),positionColor("Milieu"),positionColor("Gardien")];
+function fmtAnnounceBadge(a){
+  const today=isoToday();
+  const isToday=a.date===today&&(!a.endDate||a.endDate===a.date);
+  const isRange=a.endDate&&a.endDate!==a.date;
+  const dd=iso=>new Date(iso+"T00:00:00");
+  const MOIS=["JANV","FÉVR","MARS","AVR","MAI","JUIN","JUIL","AOÛT","SEPT","OCT","NOV","DÉC"];
+  let small;
+  if(isToday)small="AUJOURD'HUI";
+  else if(isRange)small=`${dd(a.date).getDate()} - ${dd(a.endDate).getDate()} ${MOIS[dd(a.endDate).getMonth()]}`;
+  else small=`${dd(a.date).getDate()} ${MOIS[dd(a.date).getMonth()]}`;
+  const big=a.time||String(dd(a.date).getDate()).padStart(2,"0");
+  return{small,big};
+}
+
+function AnnouncementCard({a,role,idx,onEdit,onDelete}){
+  const[confirmDel,setConfirmDel]=useState(false);
+  const[lightbox,setLightbox]=useState(false);
+  const[open,setOpen]=useState(false);
+  const isPast=(a.endDate||a.date)<isoToday();
+  const c=ANNOUNCE_COLORS[idx%ANNOUNCE_COLORS.length];
+  const{small,big}=fmtAnnounceBadge(a);
+  const long=(a.description||"").length>160;
+  return<article className="tile" style={{opacity:isPast?0.6:1}}>
+    {a.image&&<img src={a.image} alt="" onClick={()=>setLightbox(true)} style={{width:"100%",height:open?"auto":180,objectFit:"cover",display:"block",cursor:"pointer"}}/>}
+    <div style={{padding:20}}>
+      <p style={{margin:0,fontSize:12,color:"#1C22A8",fontWeight:700}}>{small.toLowerCase()}{a.time?`, ${a.time}`:""}{a.location?`, ${a.location}`:""}</p>
+      <h3 style={{fontFamily:"Georgia,serif",fontSize:24,lineHeight:1.2,margin:"8px 0",borderBottom:"2px solid #0D0D0D",paddingBottom:10}}>{a.title}</h3>
+      {a.description&&<p style={{fontFamily:"Georgia,serif",fontSize:15,lineHeight:1.65,margin:0,whiteSpace:"pre-line",...(open?{}:{overflow:"hidden",display:"-webkit-box",WebkitLineClamp:3,WebkitBoxOrient:"vertical"})}}>{a.description}</p>}
+      <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}>
+        {long&&<Btn size="sm" variant="accent" onClick={()=>setOpen(!open)}>{open?"Réduire":"Lire la suite"}</Btn>}
+        {role==="coach"&&(!confirmDel?<><Btn size="sm" variant="ghost" onClick={()=>onEdit(a)}>Modifier</Btn><Btn size="sm" variant="danger" onClick={()=>setConfirmDel(true)}>Supprimer</Btn></>
+        :<><Btn size="sm" variant="danger" onClick={()=>onDelete(a.id)}>Confirmer la suppression</Btn><Btn size="sm" variant="ghost" onClick={()=>setConfirmDel(false)}>Annuler</Btn></>)}
+      </div>
+    </div>
+    {lightbox&&<ImageLightbox src={a.image} alt={a.title} fileName={`${a.title}.jpg`} onClose={()=>setLightbox(false)}/>}
+  </article>;
+}
+
+function AnnouncementsPage({role,state,actions}){
+  const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);
+  const today=isoToday();
+  const sorted=useMemo(()=>[...state.announcements].sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))),[state.announcements]);
+  const upcoming=sorted.filter(a=>(a.endDate||a.date)>=today);
+  const past=sorted.filter(a=>(a.endDate||a.date)<today).reverse();
+  return<div>
+    <SectionTitle title="Annonces" subtitle={`${upcoming.length} à venir`} action={role==="coach"&&<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Publier</Btn>}/>
+    {upcoming.length===0?<EmptyState icon={Megaphone} title="Aucune annonce" body={role==="coach"?"Publie un événement, un souper, un tournoi...":"Aucune annonce du club pour le moment."}/>:
+      <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:past.length?26:0}}>{upcoming.map((a,i)=><AnnouncementCard key={a.id} a={a} idx={i} role={role} onEdit={x=>{setEditing(x);setShowForm(true);}} onDelete={actions.deleteAnnouncement}/>)}</div>
+    }
+    {past.length>0&&<><p style={{color:"#a0a0ab",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 10px"}}>Passées</p>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>{past.slice(0,6).map((a,i)=><AnnouncementCard key={a.id} a={a} idx={i} role={role} onEdit={x=>{setEditing(x);setShowForm(true);}} onDelete={actions.deleteAnnouncement}/>)}</div>
+    </>}
+    {showForm&&<Modal title={editing?"Modifier l'annonce":"Nouvelle annonce"} onClose={()=>setShowForm(false)}>
+      <AnnouncementForm initial={editing} onCancel={()=>setShowForm(false)} onSave={d=>{editing?actions.updateAnnouncement({...editing,...d}):actions.addAnnouncement(d);setShowForm(false);}}/>
+    </Modal>}
+  </div>;
+}
+
+/* PHYSICAL */
+/* MA CARRIÈRE */
+function MiniLineChart({values,height=90,color="#4062E4"}){
+  if(!values||values.length<2){
+    return<div style={{height,display:"flex",alignItems:"center",justifyContent:"center",color:"#c0c0cc",fontSize:12}}>Pas encore assez de données</div>;
+  }
+  const w=100;const min=Math.min(...values);const max=Math.max(...values);const range=max-min||1;
+  const pts=values.map((v,i)=>{
+    const x=(i/(values.length-1))*w;
+    const y=height-((v-min)/range)*height;
+    return[x,y];
+  });
+  const path=pts.map((p,i)=>`${i===0?"M":"L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const area=`${path} L${w},${height} L0,${height} Z`;
+  return(
+    <svg viewBox={`0 0 ${w} ${height}`} style={{width:"100%",height,display:"block"}} preserveAspectRatio="none">
+      <path d={area} fill={color} opacity={0.08}/>
+      <path d={path} fill="none" stroke={color} strokeWidth={1.6} vectorEffect="non-scaling-stroke"/>
+      {pts.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r={1.8} fill={color}/>)}
+    </svg>
+  );
+}
+
+function XpBar({xpIntoLevel,xpForNext,color="#4062E4"}){
+  const pct=Math.max(4,Math.min(100,Math.round((xpIntoLevel/xpForNext)*100)));
+  return(
+    <div>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+        <span style={{fontSize:11,fontWeight:700,color:"#8e8e99"}}>XP</span>
+        <span style={{fontSize:11,fontWeight:700,color:"#8e8e99"}}>{xpIntoLevel} / {xpForNext}</span>
+      </div>
+      <div style={{width:"100%",height:10,background:"#e8e8ec",borderRadius:999,overflow:"hidden"}}>
+        <div style={{width:`${pct}%`,height:"100%",background:`linear-gradient(90deg,${color},#1C22A8)`,borderRadius:999,transition:"width 0.8s cubic-bezier(.2,.9,.3,1)"}}/>
+      </div>
+    </div>
+  );
+}
+
+function TimeTrialForm({players,forPlayerId,onSave,onCancel}){
+  const[playerId,setPlayerId]=useState(forPlayerId||"");
+  const[date,setDate]=useState(isoToday());
+  const[timeStr,setTimeStr]=useState("");
+  const[note,setNote]=useState("");
+  const[err,setErr]=useState("");
+  function submit(){
+    if(!playerId){setErr("Sélectionne une joueuse.");return;}
+    const secs=parseMinSec(timeStr);
+    if(secs==null){setErr("Format attendu : minutes:secondes, ex. 24:35");return;}
+    onSave({playerId,date,timeSeconds:secs,note});
+  }
+  return<div>
+    {!forPlayerId&&<Field label="Joueuse"><Select value={playerId} onChange={e=>setPlayerId(e.target.value)}>
+      <option value="">Choisir...</option>
+      {players.map(p=><option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}
+    </Select></Field>}
+    <div className="grid-2">
+      <Field label="Date"><Input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field>
+      <Field label="Temps sur 5 km (min:sec)"><Input value={timeStr} onChange={e=>setTimeStr(e.target.value)} placeholder="Ex: 24:35"/></Field>
+    </div>
+    <Field label="Note (optionnel)"><Input value={note} onChange={e=>setNote(e.target.value)} placeholder="Conditions, ressenti..."/></Field>
+    {err&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{err}</p>}
+    <div style={{display:"flex",gap:10,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={onCancel}>Annuler</Btn><Btn variant="primary" style={{flex:1}} onClick={submit}>Enregistrer le chrono</Btn></div>
+  </div>;
+}
+
+function AiMessageCard({player,stats,actions}){
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+  const today=isoToday();
+  const cached=player.aiMessageDate===today?player.aiMessage:"";
+  useEffect(()=>{
+    if(!cached&&!loading)generate();
+    // eslint-disable-next-line
+  },[player.id]);
+  async function generate(){
+    setLoading(true);setError("");
+    try{
+      const payload={
+        prenom:player.firstName,
+        niveau:stats.level,
+        rang:stats.rank.label,
+        progressionPct:stats.progressPct,
+        gainSecondes:stats.gainSeconds,
+        serieSemaines:stats.streak.current,
+        meilleurTemps:fmtMinSec(stats.bestTime),
+        tempsActuel:fmtMinSec(stats.currentTime),
+        objectifSecondes:stats.currentObjective?.targetSeconds||null,
+        badgesDebloques:stats.badges.length,
+      };
+      const res=await fetch("/api/career-message",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stats:payload})});
+      const data=await res.json();
+      if(data.message){actions.setAiMessage(player.id,data.message,today);}
+      else setError("Message indisponible pour le moment.");
+    }catch(e){setError("Message indisponible pour le moment.");}
+    setLoading(false);
+  }
+  return(
+    <Card dark style={{marginBottom:14}}>
+      <div style={{display:"flex",alignItems:"flex-start",gap:11}}>
+        <div style={{width:34,height:34,borderRadius:10,background:"rgba(64,98,228,0.15)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Star size={16} color="#4062E4"/></div>
+        <div style={{flex:1,minWidth:0}}>
+          <p style={{fontSize:10.5,color:"#4062E4",fontWeight:800,textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 6px"}}>Message du coach virtuel</p>
+          {loading?<p style={{fontSize:13,color:"#a0a0ab",margin:0}}>Génération en cours...</p>
+            :error?<p style={{fontSize:13,color:"#f87171",margin:0}}>{error}</p>
+            :<p style={{fontSize:13.5,color:"#fff",margin:0,lineHeight:1.6}}>{cached}</p>
+          }
+        </div>
+      </div>
+      <button onClick={generate} disabled={loading} style={{marginTop:10,background:"none",border:"none",color:"#4062E4",fontSize:11.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit",padding:0}}>↻ Régénérer</button>
+    </Card>
+  );
+}
+
+function CareerAvatar({player,size=190,mood="run"}){
+  const moodClass=mood==="sleep"?"pxl-sleep":mood==="walk"?"pxl-walk":"pxl-run";
+  if(player.photo)return<img src={player.photo} alt="" style={{width:size*0.62,height:size*0.62,objectFit:"cover",borderRadius:size*0.16,flexShrink:0}}/>;
+  return<div style={{position:"relative",display:"flex",justifyContent:"center",flexShrink:0}}>
+    {mood==="sleep"&&<div className="pxl-zzz" style={{right:"28%",top:"6%",fontSize:size*0.09}}><span>z</span><span>z</span><span>z</span></div>}
+    <svg className={moodClass} width={size*0.58} height={size*0.58*1.641} viewBox="0 0 171.81 281.94" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <style>{`.cls-1{fill:#bab6db;}.cls-2{fill:#4c497c;}`}</style>
+      </defs>
+      <ellipse className="pxl-shadow" cx="84.79" cy="273.76" rx="84.79" ry="8.19"/>
+      <g className="pxl-body">
+        <rect x="45.76" width="94.65" height="15.25"/>
+        <rect x="124.49" y="63.47" width="79.39" height="15.25" transform="translate(235.29 -93.09) rotate(90)"/>
+        <rect x="-17.72" y="63.47" width="79.39" height="15.25" transform="translate(93.08 49.12) rotate(90)"/>
+        <rect x="140.41" y="15.25" width="16.15" height="16.15"/>
+        <rect x="29.61" y="15.25" width="16.15" height="16.15"/>
+        <rect x="29.61" y="110.8" width="16.15" height="16.15"/>
+        <rect x="45.76" y="126.94" width="16.15" height="16.15"/>
+        <rect x="61.46" y="63.02" width="16.15" height="31.63"/>
+        <rect x="125.61" y="63.02" width="16.15" height="31.63"/>
+        <rect x="140.41" y="110.8" width="16.15" height="16.15" transform="translate(296.97 237.74) rotate(180)"/>
+        <rect x="123.81" y="126.94" width="16.6" height="16.15" transform="translate(264.22 270.04) rotate(180)"/>
+        <rect className="cls-1" x="140.41" y="31.4" width="16.15" height="79.39"/>
+        <rect className="cls-1" x="124.26" y="110.8" width="16.15" height="16.15"/>
+        <rect className="cls-1" x="84.11" y="119.09" width="16.15" height="31.85" transform="translate(227.21 42.83) rotate(90)"/>
+        <rect className="cls-2" x="61.91" y="126.94" width="16.15" height="16.15"/>
+        <rect className="cls-2" x="107.66" y="126.94" width="16.15" height="16.15"/>
+      </g>
+      <g className="pxl-legL">
+        <rect x="-26.25" y="199.85" width="128.76" height="15.25" transform="translate(245.6 169.34) rotate(90)"/>
+        <rect x="60.56" y="240.22" width="16.15" height="16.15"/>
+        <rect x="45.76" y="255.7" width="30.95" height="16.15"/>
+        <rect className="cls-1" x="45.76" y="240.22" width="14.8" height="15.48"/>
+      </g>
+      <g className="pxl-legR">
+        <rect x="99.36" y="184.15" width="97.35" height="15.25" transform="translate(339.81 43.73) rotate(90)"/>
+        <rect x="124.26" y="239.55" width="16.15" height="16.15"/>
+        <rect x="76.71" y="224.3" width="16.15" height="16.15"/>
+        <rect x="92.86" y="208.15" width="16.15" height="47.55"/>
+        <rect x="92.86" y="255.7" width="31.85" height="16.15"/>
+        <rect className="cls-1" x="124.71" y="143.09" width="15.7" height="49.8"/>
+        <rect className="cls-1" x="108.56" y="224.3" width="16.15" height="31.4" transform="translate(233.27 480) rotate(180)"/>
+        <rect className="cls-2" x="124.26" y="192.9" width="16.15" height="16.15"/>
+        <rect className="cls-1" x="108.56" y="192.9" width="16.15" height="15.25"/>
+        <rect className="cls-1" x="124.26" y="208.15" width="16.15" height="32.07" transform="translate(264.67 448.37) rotate(180)"/>
+        <rect className="cls-2" x="108.56" y="208.15" width="16.15" height="16.15"/>
+      </g>
+    </svg>
+  </div>;
+}
+
+function RunSummary({trials}){
+  if(!trials.length)return<p style={{textAlign:"center",color:"#6b6b7a",padding:"20px 0"}}>Enregistre ton premier 5 km pour voir ton allure et ta progression.</p>;
+  const sorted=[...trials].sort((a,b)=>a.date.localeCompare(b.date)).slice(-8);
+  const last=sorted[sorted.length-1],prev=sorted[sorted.length-2];
+  const best=Math.min(...trials.map(t=>t.timeSeconds));
+  const diff=prev?last.timeSeconds-prev.timeSeconds:0;
+  return<div className="run">
+    <p style={{margin:0,fontSize:12,opacity:0.7}}>Dernier 5 km, {new Date(last.date+"T00:00:00").toLocaleDateString("fr-BE")}</p>
+    <p style={{margin:"2px 0 12px",fontSize:46,fontWeight:900,fontVariantNumeric:"tabular-nums"}}>{fmtMinSec(last.timeSeconds)}</p>
+    <div className="player-stats"><span><b>{fmtMinSec(Math.round(last.timeSeconds/5))} /km</b>Allure</span><span><b>{fmtMinSec(best)}</b>Record</span><span><b>{!prev?"—":`${diff<=0?"−":"+"}${fmtMinSec(Math.abs(diff))}`}</b>Écart</span></div>
+    <div style={{display:"flex",alignItems:"flex-end",gap:6,height:70,marginTop:16}}>
+      {sorted.map((t,i)=><div key={i} title={fmtMinSec(t.timeSeconds)} style={{flex:1,borderRadius:6,height:`${Math.pow(best/t.timeSeconds,3)*100}%`,background:t.timeSeconds===best?"#fff":"#4062E4"}}/>)}
+    </div>
+    <p style={{margin:"6px 0 0",fontSize:11,opacity:0.7}}>Plus la barre est haute, plus le chrono est rapide.</p>
+  </div>;
+}
+
+function CareerPage({player,role,state,actions,onBack,onAddTrial}){
+  const stats=useMemo(()=>computeCareerStats(player,state),[player,state.trainings,state.attendanceConfirm,state.kmLogs,state.timeTrials,state.objectiveHistory,state.manualBadges]);
+  const nr=nextRank(stats.rank.key);
+  const chartValues=stats.trials.map(t=>t.timeSeconds);
+  const RankIcon=stats.rank.icon;
+
+  return<div>
+    {onBack&&<button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 14px",fontFamily:"inherit",display:"flex",alignItems:"center",gap:4}}><ChevronRight size={13} style={{transform:"rotate(180deg)"}}/> Retour à l'effectif</button>}
+
+    <p style={{fontSize:13,color:"#4062E4",fontWeight:700,margin:"0 0 3px"}}>{player.firstName} {player.lastName}</p>
+    <h1 style={{fontSize:28,fontWeight:900,color:"#0D0D0D",letterSpacing:-0.6,margin:"0 0 16px"}}>Ma carrière</h1>
+
+    {/* Carte héros : niveau / rang / avatar / xp */}
+    <Card style={{marginBottom:16,padding:"22px 22px 20px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:6}}>
+        <div>
+          <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 2px"}}>Niveau</p>
+          <p style={{fontSize:32,fontWeight:900,color:"#111113",margin:0,letterSpacing:-1}}>{String(stats.level).padStart(2,"0")}</p>
+        </div>
+        <div style={{textAlign:"right"}}>
+          <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 6px"}}>Rang</p>
+          <div style={{width:38,height:38,borderRadius:999,border:`2px solid ${stats.rank.color}`,display:"flex",alignItems:"center",justifyContent:"center",marginLeft:"auto"}}>
+            <RankIcon size={17} color={stats.rank.color}/>
+          </div>
+        </div>
+      </div>
+
+      <RunSummary trials={stats.trials}/>
+
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+        <span style={{fontSize:11.5,color:"#8e8e99",fontWeight:600}}>prochain niveau dans</span>
+        <span style={{fontSize:11.5,color:"#8e8e99",fontWeight:700}}>{stats.xpForNext-stats.xpIntoLevel} XP</span>
+      </div>
+      <div style={{width:"100%",height:8,background:"#e8e8ec",borderRadius:999,overflow:"hidden",marginBottom:18}}>
+        <div style={{width:`${Math.max(4,Math.round((stats.xpIntoLevel/stats.xpForNext)*100))}%`,height:"100%",background:"linear-gradient(90deg,#4062E4,#1C22A8)",borderRadius:999,transition:"width 0.8s cubic-bezier(.2,.9,.3,1)"}}/>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",background:"#f7f7f9",borderRadius:14,overflow:"hidden"}}>
+        <div style={{padding:"12px 8px",textAlign:"center",borderRight:"1px solid #ebebed"}}>
+          <p style={{fontSize:20,fontWeight:900,color:"#111113",margin:"0 0 2px"}}>{stats.xp}</p>
+          <p style={{fontSize:9,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:0}}>XP obtenus</p>
+        </div>
+        <div style={{padding:"12px 8px",textAlign:"center",borderRight:"1px solid #ebebed"}}>
+          <p style={{fontSize:20,fontWeight:900,color:"#111113",margin:"0 0 2px"}}>{stats.badges.length}</p>
+          <p style={{fontSize:9,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:0}}>Badge{stats.badges.length!==1?"s":""} validé{stats.badges.length!==1?"s":""}</p>
+        </div>
+        <div style={{padding:"12px 8px",textAlign:"center"}}>
+          <p style={{fontSize:20,fontWeight:900,color:"#111113",margin:"0 0 2px"}}>{stats.objectivesReached}</p>
+          <p style={{fontSize:9,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:0}}>Objectifs atteints</p>
+        </div>
+      </div>
+    </Card>
+
+    {role==="coach"&&<AiMessageCardWrap player={player} stats={stats} actions={actions}/>}
+    {role==="player"&&<AiMessageCard player={player} stats={stats} actions={actions}/>}
+
+    {/* Série + progression vers rang suivant */}
+    <div className="grid-2" style={{marginBottom:16,alignItems:"stretch"}}>
+      <Card>
+        <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px",display:"flex",alignItems:"center",gap:5}}><Flame size={12}/>Série d'entraînements</p>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
+          <div style={{width:38,height:38,borderRadius:11,background:"#fff7ed",display:"flex",alignItems:"center",justifyContent:"center"}}><Flame size={18} color="#fb923c"/></div>
+          <div><span style={{fontSize:22,fontWeight:900,color:"#111113"}}>{stats.streak.current}</span><span style={{fontSize:12,color:"#a0a0ab",marginLeft:5}}>semaine{stats.streak.current!==1?"s":""}</span></div>
+        </div>
+        <p style={{fontSize:11.5,color:"#a0a0ab",margin:0}}>Record perso : {stats.streak.longest} semaine{stats.streak.longest!==1?"s":""}</p>
+      </Card>
+      <Card>
+        <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px"}}>Prochain rang</p>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <div style={{width:38,height:38,borderRadius:999,border:`2px solid ${nr?nr.color:stats.rank.color}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,opacity:nr?1:0.4}}>
+            {nr?<nr.icon size={16} color={nr.color}/>:<stats.rank.icon size={16} color={stats.rank.color}/>}
+          </div>
+          <p style={{fontSize:11.5,color:"#a0a0ab",margin:0,lineHeight:1.5}}>{nr?<>Encore <strong style={{color:"#111113"}}>{Math.max(0,(nr.min-stats.progressPct)).toFixed(1)}%</strong> de progression pour atteindre <strong style={{color:"#111113"}}>{nr.label}</strong></>:"Rang maximum atteint — bravo !"}</p>
+        </div>
+      </Card>
+    </div>
+
+    {/* Objectif actuel */}
+    <Card style={{marginBottom:16}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px",display:"flex",alignItems:"center",gap:5}}><Target size={12}/>Objectif actuel</p>
+      {stats.currentObjective?<>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:9}}>
+          <span style={{fontSize:24,fontWeight:900,color:"#111113"}}>{fmtMinSec(stats.currentObjective.targetSeconds)}</span>
+          <span style={{fontSize:12,color:"#a0a0ab"}}>actuel : {fmtMinSec(stats.currentTime)}</span>
+        </div>
+        <ProgressBar value={stats.firstTime?Math.max(0,stats.firstTime-(stats.currentTime||stats.firstTime)):0} max={stats.firstTime?Math.max(1,stats.firstTime-stats.currentObjective.targetSeconds):1} height={8} color="#4062E4"/>
+        <p style={{fontSize:11.5,color:"#a0a0ab",margin:"8px 0 0",display:"flex",alignItems:"center",gap:5}}>{stats.currentTime&&stats.currentTime<=stats.currentObjective.targetSeconds?<><PartyPopper size={12} color="#4062E4"/> Objectif atteint au prochain enregistrement !</>:"Continue, tu approches de ton objectif."}</p>
+      </>:<p style={{color:"#a0a0ab",fontSize:13}}>Objectif généré après le premier chrono enregistré.</p>}
+    </Card>
+
+    {/* Mes records / évolution du chrono */}
+    <Card style={{marginBottom:16}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
+        <h2 style={{fontSize:17,fontWeight:800,color:"#111113",margin:0}}>Mes records</h2>
+        {role==="coach"&&onAddTrial&&<Btn size="sm" variant="ghost" onClick={onAddTrial}><Plus size={12}/> Chrono</Btn>}
+        {role==="player"&&onAddTrial&&<Btn size="sm" variant="ghost" onClick={onAddTrial}><Plus size={12}/> Proposer un chrono</Btn>}
+      </div>
+      <div className="grid-2" style={{margin:"12px 0"}}>
+        <div style={{background:"#f7f7f9",borderRadius:12,padding:"12px 14px"}}>
+          <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:"0 0 4px"}}>Chrono actuel</p>
+          <p style={{fontSize:19,fontWeight:900,margin:0,color:"#111113"}}>{fmtMinSec(stats.currentTime)}</p>
+        </div>
+        <div style={{background:"#eefaf1",borderRadius:12,padding:"12px 14px"}}>
+          <p style={{fontSize:10,color:"#1C22A8",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:"0 0 4px"}}>Meilleur chrono</p>
+          <p style={{fontSize:19,fontWeight:900,margin:0,color:"#1C22A8"}}>{fmtMinSec(stats.bestTime)}</p>
+        </div>
+      </div>
+      {stats.pendingTrials.length>0&&<div style={{background:"#fffaf0",border:"1px solid #fde3c4",borderRadius:10,padding:"10px 12px",marginBottom:14}}>
+        <p style={{fontSize:10.5,color:"#c2650a",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:"0 0 8px",display:"flex",alignItems:"center",gap:5}}><Clock size={11}/> En attente de validation par le coach</p>
+        {stats.pendingTrials.map(t=>(
+          <div key={t.id} style={{display:"flex",justifyContent:"space-between",padding:"4px 0"}}>
+            <span style={{fontSize:12,color:"#8a5a1a"}}>{fmtDateShort(t.date)}</span>
+            <span style={{fontSize:12.5,fontWeight:700,color:"#8a5a1a"}}>{fmtMinSec(t.timeSeconds)}</span>
+          </div>
+        ))}
+      </div>}
+      <MiniLineChart values={chartValues}/>
+      {stats.trials.length>0&&<div style={{display:"flex",flexDirection:"column",gap:6,marginTop:14}}>
+        {[...stats.trials].reverse().slice(0,6).map(t=>(
+          <div key={t.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"7px 0",borderBottom:"1px solid #f3f3f5"}}>
+            <span style={{fontSize:12,color:"#8e8e99"}}>{fmtDateShort(t.date)}</span>
+            <span style={{fontSize:13,fontWeight:700,color:"#111113"}}>{fmtMinSec(t.timeSeconds)}</span>
+            {t.isPb&&<Badge tone="accent"><Rocket size={10}/> Record</Badge>}
+          </div>
+        ))}
+      </div>}
+    </Card>
+
+    {/* Historique objectifs */}
+    {stats.objectives.length>0&&<Card style={{marginBottom:16}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px"}}>Historique des objectifs</p>
+      <div style={{display:"flex",flexDirection:"column",gap:6}}>
+        {[...stats.objectives].reverse().map(o=>(
+          <div key={o.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"7px 0",borderBottom:"1px solid #f3f3f5"}}>
+            <span style={{fontSize:12.5,color:"#111113",fontWeight:600}}>Objectif : {fmtMinSec(o.targetSeconds)}</span>
+            {o.achievedAt?<Badge tone="present"><Check size={10}/> Atteint</Badge>:<Badge tone="waiting">En cours</Badge>}
+          </div>
+        ))}
+      </div>
+    </Card>}
+
+    {/* Badges */}
+    <h2 style={{fontSize:19,fontWeight:900,color:"#111113",margin:"0 0 12px",letterSpacing:-0.3}}>Badges</h2>
+    <Card>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 4px"}}>{stats.badges.length}/{BADGE_DEFS.length} débloqués{role==="coach"&&" · clique pour attribuer/retirer manuellement"}</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(96px,1fr))",gap:10,marginTop:12}}>
+        {BADGE_DEFS.map(b=>{
+          const earned=stats.badges.find(x=>x.key===b.key);
+          const unlocked=!!earned;
+          const isManual=earned?.manual;
+          const BIcon=b.icon;
+          const clickable=role==="coach"&&(!unlocked||isManual);
+          return<div key={b.key} title={b.label+(isManual?" (attribué manuellement)":"")}
+            onClick={clickable?()=>(unlocked?actions.revokeBadge(player.id,b.key):actions.awardBadge(player.id,b.key)):undefined}
+            style={{position:"relative",display:"flex",flexDirection:"column",alignItems:"center",gap:7,padding:"14px 8px",borderRadius:14,background:unlocked?"#4062E4":"#f7f7f9",cursor:clickable?"pointer":"default",border:isManual?"2px dashed #1C22A8":"2px solid transparent"}}>
+            <BIcon size={22} color={unlocked?"#0D0D0D":"#c0c0cc"}/>
+            <span style={{fontSize:9.5,fontWeight:700,textAlign:"center",color:unlocked?"#0D0D0D":"#a0a0ab",lineHeight:1.25}}>{b.label}</span>
+            {isManual&&<span style={{position:"absolute",top:5,right:5,width:6,height:6,borderRadius:"50%",background:"#0D0D0D"}}/>}
+          </div>;
+        })}
+      </div>
+    </Card>
+  </div>;
+}
+function AiMessageCardWrap({player,stats,actions}){
+  // Sur la vue coach, pas de génération automatique (évite les appels API en boucle en survolant l'effectif)
+  const today=isoToday();
+  const cached=player.aiMessageDate===today?player.aiMessage:"";
+  if(!cached)return null;
+  return<Card dark style={{marginBottom:16}}>
+    <p style={{fontSize:10.5,color:"#4062E4",fontWeight:800,textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 6px"}}>Message du jour</p>
+    <p style={{fontSize:13.5,color:"#fff",margin:0,lineHeight:1.6}}>{cached}</p>
+  </Card>;
+}
+
+function PendingTrialsCard({state,actions}){
+  const pending=useMemo(()=>state.timeTrials.filter(t=>t.status==="pending").sort((a,b)=>a.date.localeCompare(b.date)),[state.timeTrials]);
+  if(pending.length===0)return null;
+  return<Card style={{marginBottom:16,background:"#fffaf0",border:"1px solid #fde3c4"}}>
+    <p style={{fontSize:10.5,color:"#c2650a",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px",display:"flex",alignItems:"center",gap:6}}><Clock size={13}/> Chronos à valider ({pending.length})</p>
+    <div style={{display:"flex",flexDirection:"column",gap:2}}>
+      {pending.map(t=>{
+        const p=state.players.find(x=>x.id===t.playerId);
+        if(!p)return null;
+        return<div key={t.id} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 0",borderBottom:"1px solid #fde3c4"}}>
+          <Avatar player={p} size={30}/>
+          <div style={{flex:1,minWidth:0}}>
+            <p style={{margin:0,fontSize:13,fontWeight:700,color:"#111113"}}>{p.firstName} {p.lastName}</p>
+            <p style={{margin:0,fontSize:11.5,color:"#8a5a1a"}}>{fmtDateShort(t.date)} · <strong>{fmtMinSec(t.timeSeconds)}</strong>{t.note?` · ${t.note}`:""}</p>
+          </div>
+          <div style={{display:"flex",gap:6,flexShrink:0}}>
+            <Btn size="sm" variant="ghost" onClick={()=>actions.rejectTimeTrial(t.id)}><X size={12}/></Btn>
+            <Btn size="sm" variant="primary" onClick={()=>approvePendingTrial(state,actions,t)}><Check size={12}/> Valider</Btn>
+          </div>
+        </div>;
+      })}
+    </div>
+  </Card>;
+}
+
+function CareerListPage({state,actions}){
+  const[viewingId,setViewingId]=useState(null);
+  const[showTrialForm,setShowTrialForm]=useState(false);
+  const sorted=useMemo(()=>{
+    return[...state.players].map(p=>({p,stats:computeCareerStats(p,state)})).sort((a,b)=>b.stats.xp-a.stats.xp);
+  },[state.players,state.trainings,state.attendanceConfirm,state.kmLogs,state.timeTrials,state.objectiveHistory]);
+  const viewingPlayer=viewingId?state.players.find(p=>p.id===viewingId):null;
+
+  if(viewingPlayer){
+    return<>
+      <CareerPage player={viewingPlayer} role="coach" state={state} actions={actions} onBack={()=>setViewingId(null)} onAddTrial={()=>setShowTrialForm(true)}/>
+      {showTrialForm&&<Modal title="Ajouter un chrono 5 km" onClose={()=>setShowTrialForm(false)}>
+        <TimeTrialForm players={state.players} forPlayerId={viewingPlayer.id} onCancel={()=>setShowTrialForm(false)} onSave={submitTrialWithObjective(state,actions,()=>setShowTrialForm(false))}/>
+      </Modal>}
+    </>;
+  }
+
+  return<div>
+    <SectionTitle title="Ma Carrière" subtitle="Progression individuelle de chaque joueuse" action={<Btn variant="primary" onClick={()=>setShowTrialForm(true)}><Plus size={14}/> Ajouter un chrono</Btn>}/>
+    <PendingTrialsCard state={state} actions={actions}/>
+    {sorted.length===0?<EmptyState icon={Trophy} title="Aucune joueuse" body="Ajoute des joueuses dans l'effectif pour voir leur carrière."/>:
+      <div className="grid-3">
+        {sorted.map(({p,stats})=>{
+          const RankIcon=stats.rank.icon;
+          const hasPending=state.timeTrials.some(t=>t.playerId===p.id&&t.status==="pending");
+          return<Card key={p.id} onClick={()=>setViewingId(p.id)}>
+            <div style={{display:"flex",alignItems:"center",gap:11,marginBottom:10}}>
+              <div style={{position:"relative",flexShrink:0}}>
+                <Avatar player={p} size={42}/>
+                <div style={{position:"absolute",bottom:-3,right:-3,background:"#0D0D0D",color:"#4062E4",fontSize:9.5,fontWeight:900,borderRadius:999,padding:"1px 5px",border:"2px solid #fff"}}>{stats.level}</div>
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.firstName} {p.lastName}</p>
+                <p style={{margin:0,fontSize:11.5,color:"#a0a0ab",display:"flex",alignItems:"center",gap:4}}><RankIcon size={11} color={stats.rank.color}/>{stats.rank.label}</p>
+              </div>
+              {hasPending&&<span title="Chrono en attente de validation" style={{width:9,height:9,borderRadius:"50%",background:"#f59e0b",flexShrink:0}}/>}
+            </div>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+              <Badge>{stats.xp} XP</Badge>
+              {stats.streak.current>0&&<Badge tone="accent"><Flame size={10}/> {stats.streak.current}</Badge>}
+              <Badge>{stats.badges.length} badges</Badge>
+            </div>
+          </Card>;
+        })}
+      </div>
+    }
+    {showTrialForm&&<Modal title="Ajouter un chrono 5 km" onClose={()=>setShowTrialForm(false)}>
+      <TimeTrialForm players={state.players} onCancel={()=>setShowTrialForm(false)} onSave={submitTrialWithObjective(state,actions,()=>setShowTrialForm(false))}/>
+    </Modal>}
+  </div>;
+}
+
+// Encode un chrono puis gère automatiquement l'historique des objectifs
+// (objectif atteint → nouvel objectif généré, sinon création du 1er objectif)
+function applyObjectiveLogicForTrial(state,actions,playerId,timeSeconds){
+  const myObjectives=state.objectiveHistory.filter(o=>o.playerId===playerId);
+  const active=myObjectives.find(o=>!o.achievedAt);
+  if(active){
+    if(timeSeconds<=active.targetSeconds){
+      actions.markObjectiveAchieved(active.id,timeSeconds);
+      actions.addObjective(playerId,Math.max(60,timeSeconds-20));
+    }
+  }else{
+    actions.addObjective(playerId,Math.max(60,timeSeconds-30));
+  }
+}
+
+// Chrono encodé par le coach : compte immédiatement (source de vérité).
+function submitTrialWithObjective(state,actions,onDone){
+  return(d)=>{
+    actions.addTimeTrial(d.playerId,{date:d.date,timeSeconds:d.timeSeconds,note:d.note,status:"approved",submittedBy:"coach"});
+    applyObjectiveLogicForTrial(state,actions,d.playerId,d.timeSeconds);
+    onDone();
+  };
+}
+
+// Chrono proposé par une joueuse : reste "en attente" tant que le coach
+// ne l'a pas validé — aucun XP/badge/objectif tant que ce n'est pas fait,
+// pour éviter l'auto-déclaration non contrôlée.
+function submitPendingTrial(state,actions,onDone){
+  return(d)=>{
+    actions.addTimeTrial(d.playerId,{date:d.date,timeSeconds:d.timeSeconds,note:d.note,status:"pending",submittedBy:"player"});
+    onDone();
+  };
+}
+
+function approvePendingTrial(state,actions,trial){
+  actions.approveTimeTrial(trial.id);
+  applyObjectiveLogicForTrial(state,actions,trial.playerId,trial.timeSeconds);
+}
+
+function CareerSoloPage({currentPlayer,state,actions}){
+  const[showTrialForm,setShowTrialForm]=useState(false);
+  if(!currentPlayer)return<EmptyState icon={Trophy} title="Profil introuvable" body="Reconnecte-toi pour accéder à ta carrière."/>;
+  return<>
+    <CareerPage player={currentPlayer} role="player" state={state} actions={actions} onAddTrial={()=>setShowTrialForm(true)}/>
+    {showTrialForm&&<Modal title="Proposer un chrono 5 km" onClose={()=>setShowTrialForm(false)}>
+      <p style={{fontSize:12,color:"#a0a0ab",margin:"0 0 14px",lineHeight:1.5}}>Ton chrono sera visible par ton coach et compté officiellement une fois validé.</p>
+      <TimeTrialForm players={state.players} forPlayerId={currentPlayer.id} onCancel={()=>setShowTrialForm(false)} onSave={submitPendingTrial(state,actions,()=>setShowTrialForm(false))}/>
+    </Modal>}
+  </>;
+}
+
+function PhysicalPage({role,currentPlayer,state,actions,teamId}){
+  const[newTarget,setNewTarget]=useState("");const[kmInput,setKmInput]=useState("");
+  const[kmProofFile,setKmProofFile]=useState(null);
+  const[showPhysForm,setShowPhysForm]=useState(false);
+  const[physSessions,setPhysSessions]=useState(()=>{try{return JSON.parse(localStorage.getItem(`u14_phys_sessions_${teamId}`)||"[]");}catch{return[];}});
+  const[viewingPhys,setViewingPhys]=useState(null);
+  const[lightbox,setLightbox]=useState(null);
+  const wk=weekKey(0);const goal=state.weeklyGoals.find(g=>g.week===wk);
+  const rows=useMemo(()=>state.players.map(p=>({player:p,km:state.kmLogs[`${wk}_${p.id}`]||0,proof:state.kmProofs[`${wk}_${p.id}`]||null})).sort((a,b)=>b.km-a.km),[state.players,state.kmLogs,state.kmProofs,wk]);
+  const myKm=currentPlayer?(state.kmLogs[`${wk}_${currentPlayer.id}`]||0):0;
+  const myProof=currentPlayer?(state.kmProofs[`${wk}_${currentPlayer.id}`]||null):null;
+
+  function handleKmProofFile(e){
+    const input=e.target;
+    const file=input.files[0];if(!file){input.value="";return;}
+    if(file.size>3*1024*1024){alert("Image trop lourde (max 3 Mo)");input.value="";return;}
+    const r=new FileReader();
+    r.onload=ev=>setKmProofFile(ev.target.result);
+    r.onloadend=()=>{input.value="";};
+    r.readAsDataURL(file);
+  }
+
+  function savePhysSessions(list){setPhysSessions(list);try{localStorage.setItem(`u14_phys_sessions_${teamId}`,JSON.stringify(list));}catch{}}
+  function addPhysSession(d){savePhysSessions([...physSessions,{id:uid("ps"),...d}]);}
+  function deletePhysSession(id){savePhysSessions(physSessions.filter(s=>s.id!==id));}
+
+  const PhysForm=({onSave,onCancel})=>{
+    const[f,setF]=useState({title:"",duration:"",description:"",fileData:null,fileName:null,fileType:null});
+    const s=(k,v)=>setF(p=>({...p,[k]:v}));
+    function handleFile(e){const file=e.target.files[0];if(!file)return;if(file.size>4*1024*1024){alert("Fichier trop lourd (max 4 Mo)");return;}const r=new FileReader();r.onload=ev=>s("fileData",ev.target.result);r.readAsDataURL(file);s("fileName",file.name);s("fileType",file.type);}
+    return<div>
+      <Field label="Titre"><Input value={f.title} onChange={e=>s("title",e.target.value)} placeholder="Ex: Gainage + sprints"/></Field>
+      <Field label="Durée (min)"><Input type="number" value={f.duration} onChange={e=>s("duration",e.target.value)}/></Field>
+      <Field label="Description"><TextArea value={f.description} onChange={e=>s("description",e.target.value)} placeholder="Détails des exercices..."/></Field>
+      <Field label="Fichier PDF ou image (optionnel)">
+        <div style={{border:"1.5px dashed #e0e0e5",borderRadius:9,padding:"10px 12px",background:"#fafafa",cursor:"pointer"}} onClick={()=>document.getElementById("phys-file-input").click()}>
+          <input id="phys-file-input" type="file" accept=".pdf,image/*" style={{display:"none"}} onChange={handleFile}/>
+          {f.fileName?<div style={{display:"flex",alignItems:"center",gap:7}}>
+            {f.fileType?.includes("pdf")?<FileText size={16} color="#8e8e99"/>:<ImageIcon size={16} color="#8e8e99"/>}
+            <span style={{fontSize:12,fontWeight:600,flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.fileName}</span>
+            <button onClick={e=>{e.stopPropagation();s("fileData",null);s("fileName",null);s("fileType",null);}} style={{background:"#fee2e2",border:"none",borderRadius:5,width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#dc2626"}}><X size={9}/></button>
+          </div>:<p style={{margin:0,fontSize:12,color:"#a0a0ab",textAlign:"center"}}>Clique pour ajouter un PDF ou une image · max 4 Mo</p>}
+        </div>
+      </Field>
+      <div style={{display:"flex",gap:9,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={onCancel}>Annuler</Btn><Btn variant="primary" style={{flex:1}} disabled={!f.title.trim()} onClick={()=>onSave(f)}>Enregistrer</Btn></div>
+    </div>;
+  };
+
+  return<div>
+    <SectionTitle title="Programme physique" subtitle={`Semaine ${wk}`}/>
+    {role==="coach"&&<Card style={{marginBottom:12}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Objectif de la semaine</p>
+      <div style={{display:"flex",gap:9}}><Input type="number" placeholder="km" value={newTarget} onChange={e=>setNewTarget(e.target.value)} style={{flex:1,fontSize:15,fontWeight:700}}/><Btn variant="primary" disabled={!newTarget} onClick={()=>{actions.setWeeklyGoal(wk,parseFloat(newTarget));setNewTarget("");}}>Définir</Btn></div>
+      {goal&&<p style={{fontSize:11.5,color:"#4062E4",margin:"7px 0 0",fontWeight:600}}>Objectif actuel : {goal.targetKm} km</p>}
+    </Card>}
+    {role==="player"&&currentPlayer&&<Card style={{marginBottom:12}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Ma progression</p>
+      {goal?<><div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:7}}><span style={{fontSize:27,fontWeight:900,color:"#111113"}}>{myKm} km</span><span style={{color:"#a0a0ab",fontSize:13.5}}>/ {goal.targetKm} km</span></div>
+        <ProgressBar value={myKm} max={goal.targetKm} height={7}/>
+        <div style={{display:"flex",gap:9,marginTop:11}}><Input type="number" placeholder="Ajouter km" value={kmInput} onChange={e=>setKmInput(e.target.value)} style={{flex:1}}/><Btn variant="primary" disabled={!kmInput} onClick={()=>{actions.addKm(wk,currentPlayer.id,parseFloat(kmInput),kmProofFile!==null?kmProofFile:undefined);setKmInput("");setKmProofFile(null);}}>Encoder</Btn></div>
+        <div style={{marginTop:9}}>
+          {(kmProofFile||myProof)?<div style={{position:"relative",display:"inline-block"}}>
+            <img src={kmProofFile||myProof} alt="Justificatif" style={{width:74,height:74,borderRadius:10,objectFit:"cover",cursor:"pointer"}} onClick={()=>setLightbox({fileData:kmProofFile||myProof,title:"Justificatif km",fileName:"justificatif.jpg"})}/>
+            <button onClick={()=>setKmProofFile("")} title="Retirer" style={{position:"absolute",top:-6,right:-6,background:"#dc2626",border:"2px solid #fff",borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",cursor:"pointer"}}><X size={10}/></button>
+          </div>:<label style={{display:"inline-flex",alignItems:"center",gap:6,padding:"7px 12px",borderRadius:9,border:"1.5px dashed #e0e0e5",background:"#fafafa",cursor:"pointer",fontSize:11.5,fontWeight:600,color:"#6b6b7a"}}>
+            <input type="file" accept="image/*" onChange={handleKmProofFile} style={{display:"none"}}/>
+            <ImageIcon size={13}/> Ajouter une capture (Strava...)
+          </label>}
+          <p style={{fontSize:10.5,color:"#a0a0ab",margin:"6px 0 0"}}>Optionnel — pour justifier tes km auprès du coach.</p>
+        </div>
+      </>:<p style={{color:"#a0a0ab",fontSize:13}}>Aucun objectif défini.</p>}
+    </Card>}
+
+    {/* Séances physiques */}
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",margin:"16px 0 10px"}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:0}}>Séances physiques</p>
+      {role==="coach"&&<Btn size="sm" variant="primary" onClick={()=>setShowPhysForm(true)}><Plus size={12}/> Ajouter</Btn>}
+    </div>
+    {physSessions.length===0?<Card style={{marginBottom:14}}><p style={{color:"#a0a0ab",fontSize:13,textAlign:"center",margin:"8px 0"}}>{role==="coach"?"Ajoute ta première séance physique.":"Aucune séance physique partagée."}</p></Card>:
+      <div className="grid-3" style={{marginBottom:14}}>
+        {physSessions.map(s=>{
+          const isImg=s.fileData&&!s.fileType?.includes("pdf");
+          return<Card key={s.id} onClick={()=>setViewingPhys(s)} style={isImg?{padding:0}:undefined}>
+            {isImg&&<div style={{position:"relative"}}>
+              <img src={s.fileData} alt="" style={{width:"100%",height:112,objectFit:"cover",display:"block"}}/>
+              <button onClick={e=>{e.stopPropagation();setLightbox(s);}} title="Voir en plein écran" style={{position:"absolute",top:8,right:8,background:"rgba(10,10,11,0.55)",border:"none",borderRadius:7,width:26,height:26,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#fff"}}><Maximize2 size={12}/></button>
+            </div>}
+            <div style={isImg?{padding:"14px 16px"}:undefined}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+                <span style={{background:"rgba(64,98,228,0.12)",color:"#1C22A8",fontSize:11,fontWeight:700,padding:"2px 7px",borderRadius:5}}>Physique</span>
+                {s.duration&&<span style={{fontSize:11,color:"#a0a0ab"}}>{s.duration} min</span>}
+              </div>
+              <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 4px",color:"#111113"}}>{s.title}</p>
+              {s.fileData&&<p style={{fontSize:11,color:"#4062E4",margin:0,display:"flex",alignItems:"center",gap:4}}>{s.fileType?.includes("pdf")?<FileText size={11}/>:<ImageIcon size={11}/>}{s.fileName}</p>}
+              {!s.fileData&&s.description&&<p style={{fontSize:11.5,color:"#a0a0ab",margin:0,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{s.description}</p>}
+            </div>
+          </Card>;
+        })}
+      </div>
+    }
+
+    <Card>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 11px"}}>Classement km</p>
+      {rows.length===0?<p style={{color:"#a0a0ab",fontSize:13}}>Aucun km encodé.</p>:
+        <div style={{display:"flex",flexDirection:"column",gap:8}}>{rows.map((r,i)=><div key={r.player.id} style={{display:"flex",alignItems:"center",gap:11}}>
+          <span style={{width:18,fontSize:11.5,fontWeight:700,color:i<3?"#4062E4":"#c0c0cc",textAlign:"center"}}>{i+1}</span>
+          <Avatar player={r.player} size={29}/>
+          <div style={{flex:1,minWidth:0}}>
+            <p style={{margin:"0 0 3px",fontSize:13,fontWeight:600,color:"#111113"}}>{r.player.firstName} {r.player.lastName}</p>
+            {goal&&<ProgressBar value={r.km} max={goal.targetKm} height={4} color={i===0?"#4062E4":"#e8e8ec"}/>}
+          </div>
+          {r.proof&&<button onClick={()=>setLightbox({fileData:r.proof,title:`Justificatif · ${r.player.firstName}`,fileName:"justificatif.jpg"})} title="Voir le justificatif" style={{background:"#f7f7f9",border:"none",borderRadius:8,width:26,height:26,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#6b6b7a",flexShrink:0}}><ImageIcon size={12}/></button>}
+          <span style={{fontSize:13,fontWeight:700,color:i===0?"#4062E4":"#6b6b7a",minWidth:42,textAlign:"right"}}>{r.km} km</span>
+        </div>)}</div>
+      }
+    </Card>
+
+    {/* Modal viewing séance physique */}
+    {viewingPhys&&<Modal title={viewingPhys.title} onClose={()=>setViewingPhys(null)} width={480}>
+      {viewingPhys.duration&&<p style={{fontSize:12,color:"#a0a0ab",margin:"0 0 10px",display:"flex",alignItems:"center",gap:5}}><Clock size={12}/> {viewingPhys.duration} min</p>}
+      {viewingPhys.description&&<div style={{marginBottom:12}}><p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 4px"}}>Description</p><p style={{fontSize:13,margin:0,whiteSpace:"pre-wrap",lineHeight:1.6}}>{viewingPhys.description}</p></div>}
+      {viewingPhys.fileData&&<div style={{marginBottom:12}}>
+        <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 7px"}}>Fichier joint</p>
+        {viewingPhys.fileType?.includes("pdf")
+          ? <a href={viewingPhys.fileData} download={viewingPhys.fileName} style={{display:"flex",alignItems:"center",gap:9,padding:"10px 13px",background:"#f7f7f9",borderRadius:9,textDecoration:"none",color:"#111113"}}>
+              <FileText size={20} color="#8e8e99"/>
+              <div style={{flex:1,minWidth:0}}><p style={{margin:0,fontSize:13,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{viewingPhys.fileName}</p><p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>Cliquer pour télécharger</p></div>
+            </a>
+          : <div style={{position:"relative",cursor:"pointer"}} onClick={()=>setLightbox(viewingPhys)}>
+              <img src={viewingPhys.fileData} alt={viewingPhys.fileName} style={{width:"100%",borderRadius:9,border:"1px solid #ebebed",maxHeight:260,objectFit:"contain",background:"#f7f7f9",display:"block"}}/>
+              <div style={{position:"absolute",top:8,right:8,background:"rgba(10,10,11,0.55)",borderRadius:7,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff"}}><Maximize2 size={13}/></div>
+            </div>
+        }
+      </div>}
+      {role==="coach"&&<Btn variant="danger" style={{width:"100%"}} onClick={()=>{deletePhysSession(viewingPhys.id);setViewingPhys(null);}}><Trash2 size={13}/> Supprimer</Btn>}
+    </Modal>}
+
+    {lightbox&&<ImageLightbox src={lightbox.fileData} alt={lightbox.title} fileName={lightbox.fileName} onClose={()=>setLightbox(null)}/>}
+    {showPhysForm&&<Modal title="Nouvelle séance physique" onClose={()=>setShowPhysForm(false)}>
+      <PhysForm onCancel={()=>setShowPhysForm(false)} onSave={d=>{addPhysSession(d);setShowPhysForm(false);}}/>
+    </Modal>}
+  </div>;
+}
+
+/* COLLECTIVE */
+function CollectivePage({state,actions,role}){
+  const[targetInput,setTargetInput]=useState("");
+  const wk=weekKey(0);
+  const total=useMemo(()=>Object.entries(state.kmLogs).filter(([k])=>k.startsWith(wk+"_")).reduce((s,[,v])=>s+v,0),[state.kmLogs,wk]);
+  const pct=Math.min(100,state.collectiveGoal.targetKm>0?Math.round((total/state.collectiveGoal.targetKm)*100):0);
+  const rows=useMemo(()=>state.players.map(p=>({player:p,km:state.kmLogs[`${wk}_${p.id}`]||0})).sort((a,b)=>b.km-a.km),[state.players,state.kmLogs,wk]);
+  return<div>
+    <SectionTitle title="Objectif collectif" subtitle="Tous ensemble"/>
+    <div style={{background:"#0D0D0D",borderRadius:14,padding:"22px",marginBottom:12,color:"#fff",textAlign:"center"}}>
+      <p style={{fontSize:10,fontWeight:700,color:"rgba(255,255,255,0.4)",textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 7px"}}>Total semaine</p>
+      <div style={{display:"flex",alignItems:"baseline",gap:9,justifyContent:"center",margin:"0 0 14px"}}>
+        <span style={{fontSize:50,fontWeight:900,color:"#fff",lineHeight:1}}>{Math.round(total)}</span>
+        <span style={{color:"rgba(255,255,255,0.4)",fontSize:20}}>/ {state.collectiveGoal.targetKm} km</span>
+      </div>
+      <div style={{background:"rgba(255,255,255,0.1)",borderRadius:999,height:7,overflow:"hidden",marginBottom:7}}>
+        <div style={{width:`${pct}%`,height:"100%",background:"#4ade80",borderRadius:999,transition:"width 0.5s ease"}}/>
+      </div>
+      <p style={{color:"rgba(255,255,255,0.4)",fontSize:12.5,margin:0}}>{pct}% de l'objectif</p>
+    </div>
+    {role==="coach"&&<Card style={{marginBottom:12}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Modifier l'objectif</p>
+      <div style={{display:"flex",gap:9}}><Input type="number" placeholder="250" value={targetInput} onChange={e=>setTargetInput(e.target.value)} style={{flex:1}}/><Btn variant="primary" disabled={!targetInput} onClick={()=>{actions.setCollectiveTarget(parseFloat(targetInput));setTargetInput("");}}>Mettre à jour</Btn></div>
+    </Card>}
+    <Card>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 11px"}}>Contribution par joueur</p>
+      {rows.map((r,i)=><div key={r.player.id} style={{display:"flex",alignItems:"center",gap:11,marginBottom:9}}>
+        <span style={{width:18,fontSize:11,fontWeight:700,color:i===0?"#e02020":"#c0c0cc",textAlign:"center"}}>{i+1}</span>
+        <Avatar player={r.player} size={28}/>
+        <div style={{flex:1,minWidth:0}}>
+          <p style={{margin:"0 0 3px",fontSize:13,fontWeight:600,color:"#111113"}}>{r.player.firstName} {r.player.lastName}</p>
+          <ProgressBar value={r.km} max={state.collectiveGoal.targetKm} height={4} color={i===0?"#e02020":"#e8e8ec"}/>
+        </div>
+        <span style={{fontSize:13,fontWeight:700,color:i===0?"#e02020":"#6b6b7a",minWidth:42,textAlign:"right"}}>{r.km} km</span>
+      </div>)}
+    </Card>
+  </div>;
+}
+
+/* ROSTER */
+function PlayerForm({initial,onSave,onCancel}){
+  const[f,setF]=useState(initial||{firstName:"",lastName:"",number:"",position:POSITIONS[0],birthYear:2012,foot:"Droit",parentPhone:"",email:"",photo:"",pin:""});
+  const s=(k,v)=>setF(p=>({...p,[k]:v}));
+  return<div>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:11}}>
+      <Field label="Prénom"><Input value={f.firstName} onChange={e=>s("firstName",e.target.value)}/></Field>
+      <Field label="Nom"><Input value={f.lastName} onChange={e=>s("lastName",e.target.value)}/></Field>
+      <Field label="Numéro"><Input type="number" value={f.number} onChange={e=>s("number",Number(e.target.value))}/></Field>
+      <Field label="Poste"><Select value={f.position} onChange={e=>s("position",e.target.value)}>{POSITIONS.map(p=><option key={p}>{p}</option>)}</Select></Field>
+      <Field label="Année naiss."><Input type="number" value={f.birthYear} onChange={e=>s("birthYear",Number(e.target.value))}/></Field>
+      <Field label="Pied fort"><Select value={f.foot} onChange={e=>s("foot",e.target.value)}><option>Droit</option><option>Gauche</option><option>Les deux</option></Select></Field>
+    </div>
+    <Field label="Téléphone parents"><Input value={f.parentPhone} onChange={e=>s("parentPhone",e.target.value)}/></Field>
+    <Field label="Email"><Input type="email" value={f.email} onChange={e=>s("email",e.target.value)}/></Field>
+    <Field label="PIN joueur (4 chiffres)">
+      <Input type="password" inputMode="numeric" maxLength={4} value={f.pin} onChange={e=>s("pin",e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="0000" style={{letterSpacing:6,fontSize:18,textAlign:"center"}}/>
+      <p style={{fontSize:10.5,color:"#a0a0ab",margin:"4px 0 0"}}>Le joueur utilisera ce code pour se connecter. Défaut : 0000</p>
+    </Field>
+    <div style={{display:"flex",gap:10,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={onCancel}>Annuler</Btn><Btn variant="primary" style={{flex:1}} disabled={!f.firstName.trim()||!f.lastName.trim()} onClick={()=>onSave(f)}>Enregistrer</Btn></div>
+  </div>;
+}
+
+function StaffModal({teamId,isOwner,authUser,onClose}){
+  const[coaches,setCoaches]=useState(null);
+  const[confirmId,setConfirmId]=useState(null);
+  useEffect(()=>{
+    let alive=true;
+    fetchTeamCoaches(teamId).then(l=>{if(alive)setCoaches(l);});
+    return()=>{alive=false;};
+  },[teamId]);
+  async function remove(userId){
+    await removeCoach(teamId,userId);
+    setCoaches(l=>l.filter(c=>c.userId!==userId));
+    setConfirmId(null);
+  }
+  return<Modal title="Staff de l'équipe" onClose={onClose} width={440}>
+    {coaches===null?<p style={{fontSize:13,color:"#a0a0ab",textAlign:"center",padding:"14px 0"}}>Chargement...</p>:
+      coaches.length===0?<p style={{fontSize:13,color:"#a0a0ab",textAlign:"center",padding:"14px 0"}}>Aucune information disponible.</p>:
+      <div style={{display:"flex",flexDirection:"column",gap:2}}>
+        {coaches.map(c=>(
+          <div key={c.userId} style={{display:"flex",alignItems:"center",gap:11,padding:"11px 0",borderBottom:"1px solid #f3f3f5"}}>
+            <div style={{width:36,height:36,borderRadius:"50%",background:c.role==="owner"?"#eefaf1":"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={15} color={c.role==="owner"?"#1C22A8":"#8e8e99"}/></div>
+            <div style={{flex:1,minWidth:0}}>
+              <p style={{margin:0,fontSize:13,fontWeight:700,color:"#111113"}}>{c.name||"Sans nom"}</p>
+              <p style={{margin:0,fontSize:11,color:c.role==="owner"?"#1C22A8":"#4062E4",fontWeight:700}}>{c.label}</p>
+              {c.email&&<p style={{margin:0,fontSize:11,color:"#a0a0ab",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.email}</p>}
+            </div>
+            {isOwner&&c.role!=="owner"&&c.userId!==authUser?.id&&(confirmId===c.userId
+              ? <div style={{display:"flex",gap:6,flexShrink:0}}><Btn size="sm" variant="danger" onClick={()=>remove(c.userId)}>Confirmer</Btn><Btn size="sm" variant="ghost" onClick={()=>setConfirmId(null)}>Annuler</Btn></div>
+              : <Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>
+            )}
+          </div>
+        ))}
+      </div>
+    }
+  </Modal>;
+}
+
+function RosterPage({state,actions,teamId,isOwner,authUser}){
+  const[q,setQ]=useState("");const[posFilter,setPosFilter]=useState("");const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);const[viewing,setViewing]=useState(null);const[showStaff,setShowStaff]=useState(false);
+  const filtered=useMemo(()=>state.players.filter(p=>(!posFilter||p.position===posFilter)&&`${p.firstName} ${p.lastName} ${p.number} ${p.position}`.toLowerCase().includes(q.toLowerCase())),[state.players,q,posFilter]);
+  return<div>
+    <SectionTitle title="Effectif" subtitle={`${state.players.length} joueurs`} action={<div style={{display:"flex",gap:8}}><Btn variant="ghost" onClick={()=>setShowStaff(true)}><Shield size={13}/> Staff</Btn><Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn></div>}/>
+    <div style={{position:"relative",marginBottom:11}}><Search size={13} color="#a0a0ab" style={{position:"absolute",left:11,top:"50%",transform:"translateY(-50%)"}}/><Input placeholder="Rechercher..." value={q} onChange={e=>setQ(e.target.value)} style={{paddingLeft:32}}/></div>
+    <div style={{display:"flex",gap:6,marginBottom:16,flexWrap:"wrap"}}>
+      <button onClick={()=>setPosFilter("")} style={{padding:"6px 13px",borderRadius:999,border:`1.5px solid ${!posFilter?"#0D0D0D":"#ebebed"}`,background:!posFilter?"#0D0D0D":"#fff",color:!posFilter?"#fff":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Tous ({state.players.length})</button>
+      {POSITIONS.map(pos=>{
+        const pc=positionColor(pos);const count=state.players.filter(p=>p.position===pos).length;const active=posFilter===pos;
+        return<button key={pos} onClick={()=>setPosFilter(active?"":pos)} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 13px",borderRadius:999,border:`1.5px solid ${active?pc.ring:"#ebebed"}`,background:active?pc.bg:"#fff",color:active?pc.text:"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+          <span style={{width:7,height:7,borderRadius:"50%",background:pc.ring,flexShrink:0}}/>{pos} ({count})
+        </button>;
+      })}
+    </div>
+    {filtered.length===0?<EmptyState icon={Users} title="Aucun joueur" body="Ajoute tes joueurs."/>:
+      <div className="cards">
+        {filtered.map(p=><button key={p.id} className="tile player" onClick={()=>setViewing(p)}>
+          <div className="player-top">
+            <span className="player-num">{p.number}</span>
+            <Avatar player={p} size={84}/>
+          </div>
+          <div style={{padding:"12px 14px"}}>
+            <p style={{margin:0,fontSize:12,color:"#6b6b7a"}}>{p.firstName}</p>
+            <p style={{margin:"0 0 8px",fontSize:17,fontWeight:800}}>{p.lastName}</p>
+            <div className="player-stats"><span><b>{p.position||"—"}</b>Poste</span><span><b>{p.foot||"—"}</b>Pied</span><span><b>{p.birthYear||"—"}</b>Année</span></div>
+          </div>
+        </button>)}
+      </div>
+    }
+    {viewing&&<Modal title="" onClose={()=>setViewing(null)}>
+      <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:18}}>
+        <Avatar player={viewing} size={52}/>
+        <div><p style={{fontSize:19,fontWeight:800,margin:"0 0 5px",color:"#111113",letterSpacing:-0.3}}>{viewing.firstName} {viewing.lastName}</p>
+          <div style={{display:"flex",gap:4,flexWrap:"wrap"}}><Badge tone="accent">#{viewing.number}</Badge><span style={{display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:700,color:positionColor(viewing.position).text,background:positionColor(viewing.position).bg,padding:"3px 8px",borderRadius:6}}>{viewing.position}</span><Badge>Né {viewing.birthYear}</Badge></div>
+        </div>
+      </div>
+      {[[Phone,viewing.parentPhone],[Mail,viewing.email]].map(([Icon,val],i)=>val&&<div key={i} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 0",borderTop:"1px solid #f3f3f5"}}><Icon size={13} color="#a0a0ab"/><span style={{fontSize:13,color:"#3c3c43"}}>{val}</span></div>)}
+      <div style={{display:"flex",gap:7,marginTop:15}}>
+        <Btn variant="ghost" style={{flex:1}} onClick={()=>{setViewing(null);setEditing(viewing);setShowForm(true);}}><Pencil size={12}/> Modifier</Btn>
+        <Btn variant="danger" style={{flex:1}} onClick={()=>{actions.deletePlayer(viewing.id);setViewing(null);}}><Trash2 size={12}/> Supprimer</Btn>
+      </div>
+    </Modal>}
+    {showForm&&<Modal title={editing?"Modifier le joueur":"Nouveau joueur"} onClose={()=>setShowForm(false)} width={500}>
+      <PlayerForm initial={editing} onCancel={()=>setShowForm(false)} onSave={d=>{editing?actions.updatePlayer({...editing,...d}):actions.addPlayer(d);setShowForm(false);}}/>
+    </Modal>}
+    {showStaff&&<StaffModal teamId={teamId} isOwner={isOwner} authUser={authUser} onClose={()=>setShowStaff(false)}/>}
+  </div>;
+}
+
+/* VACATIONS */
+function VacationsPage({role,currentPlayer,state,actions}){
+  const[showForm,setShowForm]=useState(false);const[sd,setSd]=useState(isoToday());const[ed,setEd]=useState(isoToday());
+  const myVac=currentPlayer?state.vacations.filter(v=>v.playerId===currentPlayer.id):[];
+  const weeks=useMemo(()=>{const today=isoToday();return[0,1,2,3].map(i=>{const s=addDays(today,i*7);const e=addDays(s,6);return{s,e,label:`${fmtDateShort(s)} – ${fmtDateShort(e)}`};});},[]);
+  if(role==="player")return<div>
+    <SectionTitle title="Mes vacances" subtitle="Tes périodes d'absence" action={<Btn variant="primary" onClick={()=>setShowForm(true)}><Plus size={14}/> Ajouter</Btn>}/>
+    {myVac.length===0?<EmptyState icon={Plane} title="Aucune absence déclarée" body="Ajoute tes prochaines vacances."/>:
+      <div className="grid-3">{myVac.sort((a,b)=>a.startDate.localeCompare(b.startDate)).map(v=><Card key={v.id}>
+        <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 2px",color:"#111113"}}>{fmtDateShort(v.startDate)} → {fmtDateShort(v.endDate)}</p>
+        <p style={{fontSize:11.5,color:"#a0a0ab",margin:"0 0 9px"}}>{Math.round((new Date(v.endDate)-new Date(v.startDate))/86400000)+1} jours</p>
+        <button onClick={()=>actions.deleteVacation(v.id)} style={{background:"#fff0f0",border:"none",borderRadius:7,padding:"4px 9px",fontSize:11.5,color:"#dc2626",cursor:"pointer",fontFamily:"inherit",fontWeight:600,display:"flex",alignItems:"center",gap:4}}><Trash2 size={10}/> Supprimer</button>
+      </Card>)}</div>
+    }
+    {showForm&&<Modal title="Déclarer une absence" onClose={()=>setShowForm(false)}>
+      <Field label="Début"><Input type="date" value={sd} onChange={e=>setSd(e.target.value)}/></Field>
+      <Field label="Fin"><Input type="date" value={ed} onChange={e=>setEd(e.target.value)}/></Field>
+      <div style={{display:"flex",gap:10,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={()=>setShowForm(false)}>Annuler</Btn><Btn variant="primary" style={{flex:1}} disabled={ed<sd} onClick={()=>{actions.addVacation({playerId:currentPlayer.id,startDate:sd,endDate:ed});setShowForm(false);}}>Enregistrer</Btn></div>
+    </Modal>}
+  </div>;
+  return<div>
+    <SectionTitle title="Vacances" subtitle="Disponibilités de l'équipe"/>
+    <div className="grid-2" style={{marginBottom:18}}>
+      {weeks.map(wk=>{const abs=state.players.filter(p=>state.vacations.some(v=>v.playerId===p.id&&v.startDate<=wk.e&&v.endDate>=wk.s));return<Card key={wk.s}>
+        <p style={{fontSize:13,fontWeight:700,margin:"0 0 7px",color:"#111113"}}>{wk.label}</p>
+        <div style={{display:"flex",gap:4,marginBottom:abs.length?7:0}}><Badge tone="present">{state.players.length-abs.length} dispo</Badge>{abs.length>0&&<Badge tone="absent">{abs.length} absent{abs.length>1?"s":""}</Badge>}</div>
+        {abs.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:4}}>{abs.map(p=><span key={p.id} style={{fontSize:11,color:"#6b6b7a",background:"#f3f3f5",borderRadius:999,padding:"2px 7px"}}>{p.firstName} {p.lastName[0]}.</span>)}</div>}
+      </Card>;})}
+    </div>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Toutes les absences</p>
+    {state.vacations.length===0?<EmptyState icon={Plane} title="Aucune absence" body="Les joueurs peuvent déclarer leurs vacances depuis leur espace."/>:
+      <div className="grid-3">{state.vacations.sort((a,b)=>a.startDate.localeCompare(b.startDate)).map(v=>{const p=state.players.find(pl=>pl.id===v.playerId);return p?<Card key={v.id} style={{display:"flex",alignItems:"center",gap:9}}><Avatar player={p} size={32}/><div><p style={{margin:0,fontSize:13.5,fontWeight:700}}>{p.firstName} {p.lastName}</p><p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>{fmtDateShort(v.startDate)} → {fmtDateShort(v.endDate)}</p></div></Card>:null;})}</div>
+    }
+  </div>;
+}
+
+/* ATTENDANCE */
+function AttendancePage({role,currentPlayer,state,actions}){
+  const sorted=useMemo(()=>[...state.trainings].filter(t=>t.date<=isoToday()).sort((a,b)=>b.date.localeCompare(a.date)),[state.trainings]);
+  const[selPid,setSelPid]=useState(role==="player"?currentPlayer?.id:"");
+  const target=role==="player"?currentPlayer:state.players.find(p=>p.id===selPid);
+  const SC={present:{tone:"present",label:"Présent",icon:CheckCircle2},absent:{tone:"absent",label:"Absent",icon:XCircle},excused:{tone:"excused",label:"Excusé",icon:AlertCircle}};
+  const stats=useMemo(()=>{if(!target)return null;let p=0,a=0,e=0;sorted.forEach(t=>{const v=state.attendanceConfirm[`${t.id}_${target.id}`];if(v==="present")p++;else if(v==="absent")a++;else if(v==="excused")e++;});return{p,a,e,rate:p+a+e>0?Math.round(p/(p+a+e)*100):0};},[target,sorted,state.attendanceConfirm]);
+  return<div>
+    <SectionTitle title="Présences" subtitle="Historique des entraînements"/>
+    {role==="coach"&&<div style={{marginBottom:13,maxWidth:280}}><Field label="Joueur"><Select value={selPid} onChange={e=>setSelPid(e.target.value)}><option value="">Tous (vue tableau)</option>{state.players.map(p=><option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}</Select></Field></div>}
+    {target&&stats&&<div className="grid-3" style={{marginBottom:14}}>
+      {[{v:`${stats.rate}%`,l:"Taux de présence",c:"#e02020"},{v:stats.p,l:"Présences"},{v:stats.a+stats.e,l:"Absences / excusés"}].map((s,i)=><Card key={i} style={{textAlign:"center"}}>
+        <p style={{fontSize:25,fontWeight:900,margin:"0 0 2px",color:s.c||"#111113"}}>{s.v}</p>
+        <p style={{fontSize:10.5,color:"#a0a0ab",margin:0,fontWeight:600}}>{s.l}</p>
+      </Card>)}
+    </div>}
+    {target?(sorted.length===0?<EmptyState icon={ClipboardCheck} title="Aucun entraînement passé" body="L'historique apparaîtra ici."/>:
+      <div style={{display:"flex",flexDirection:"column",gap:5}}>
+        {sorted.map(t=>{const v=state.attendanceConfirm[`${t.id}_${target.id}`];const c=SC[v];return<Card key={t.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"11px 15px"}} onClick={role==="coach"?()=>{const order=[undefined,"present","absent","excused"];const i=order.indexOf(v);actions.setAttendanceStatus(t.id,target.id,order[(i+1)%order.length]);}:undefined}>
+          <div><p style={{margin:0,fontSize:13,fontWeight:700,textTransform:"capitalize"}}>{fmtDateLong(t.date)}</p><p style={{margin:"1px 0 0",fontSize:11,color:"#a0a0ab"}}>{t.time}{t.field&&` · ${t.field}`}</p></div>
+          {c?<Badge tone={c.tone}><c.icon size={10}/> {c.label}</Badge>:<Badge tone="waiting"><MinusCircle size={10}/> —</Badge>}
+        </Card>;})}
+      </div>
+    ):(
+      <div style={{overflowX:"auto"}}>
+        <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+          <thead><tr>
+            <th style={{textAlign:"left",padding:"7px 9px",color:"#a0a0ab",fontWeight:700,fontSize:10,textTransform:"uppercase",letterSpacing:0.4}}>Joueur</th>
+            {sorted.slice(0,8).map(t=><th key={t.id} style={{textAlign:"center",padding:"7px 5px",color:"#a0a0ab",fontWeight:700,fontSize:10,whiteSpace:"nowrap"}}>{fmtDateShort(t.date)}</th>)}
+          </tr></thead>
+          <tbody>{state.players.map(p=><tr key={p.id} style={{borderTop:"1px solid #f3f3f5"}}>
+            <td style={{padding:"7px 9px",fontWeight:600,whiteSpace:"nowrap"}}>{p.firstName} {p.lastName[0]}.</td>
+            {sorted.slice(0,8).map(t=>{const v=state.attendanceConfirm[`${t.id}_${p.id}`];const c=SC[v];return<td key={t.id} style={{textAlign:"center",padding:"7px 5px",cursor:"pointer"}} onClick={()=>{const order=[undefined,"present","absent","excused"];const i=order.indexOf(v);actions.setAttendanceStatus(t.id,p.id,order[(i+1)%order.length]);}}>
+              {c?<c.icon size={13} color={c.tone==="present"?"#16a34a":c.tone==="absent"?"#dc2626":"#ca8a04"}/>:<MinusCircle size={13} color="#e0e0e5"/>}
+            </td>;})}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    )}
+  </div>;
+}
+
+/* SESSIONS */
+function SessionForm({initial,onSave,onCancel}){
+  const[f,setF]=useState(initial||{title:"",theme:THEMES_SEANCE[0],duration:45,nbPlayers:12,field:"Terrain A",material:"",description:"",notes:"",fileData:null,fileName:null,fileType:null});
+  const s=(k,v)=>setF(p=>({...p,[k]:v}));
+  function handleFile(e){
+    const file=e.target.files[0];
+    if(!file)return;
+    if(file.size>4*1024*1024){alert("Fichier trop lourd (max 4 Mo)");return;}
+    const reader=new FileReader();
+    reader.onload=ev=>s("fileData",ev.target.result);
+    reader.readAsDataURL(file);
+    s("fileName",file.name);
+    s("fileType",file.type);
+  }
+  return<div>
+    <Field label="Titre"><Input value={f.title} onChange={e=>s("title",e.target.value)} placeholder="Ex: Pressing haut 1-4-3-3"/></Field>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:11}}>
+      <Field label="Thème"><Select value={f.theme} onChange={e=>s("theme",e.target.value)}>{THEMES_SEANCE.map(t=><option key={t}>{t}</option>)}</Select></Field>
+      <Field label="Terrain"><Input value={f.field} onChange={e=>s("field",e.target.value)}/></Field>
+      <Field label="Durée (min)"><Input type="number" value={f.duration} onChange={e=>s("duration",Number(e.target.value))}/></Field>
+      <Field label="Nb joueurs"><Input type="number" value={f.nbPlayers} onChange={e=>s("nbPlayers",Number(e.target.value))}/></Field>
+    </div>
+    <Field label="Matériel"><Input value={f.material} onChange={e=>s("material",e.target.value)} placeholder="Plots, chasubles..."/></Field>
+    <Field label="Description"><TextArea value={f.description} onChange={e=>s("description",e.target.value)}/></Field>
+    <Field label="Notes"><TextArea value={f.notes} onChange={e=>s("notes",e.target.value)}/></Field>
+    <Field label="Fichier PDF ou image (optionnel)">
+      <div style={{border:"1.5px dashed #e0e0e5",borderRadius:9,padding:"12px 14px",background:"#fafafa",cursor:"pointer"}} onClick={()=>document.getElementById("session-file-input").click()}>
+        <input id="session-file-input" type="file" accept=".pdf,image/*" style={{display:"none"}} onChange={handleFile}/>
+        {f.fileName?<div style={{display:"flex",alignItems:"center",gap:8}}>
+          {f.fileType?.includes("pdf")?<FileText size={17} color="#8e8e99"/>:<ImageIcon size={17} color="#8e8e99"/>}
+          <span style={{fontSize:12.5,fontWeight:600,color:"#111113",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.fileName}</span>
+          <button onClick={e=>{e.stopPropagation();s("fileData",null);s("fileName",null);s("fileType",null);}} style={{background:"#fee2e2",border:"none",borderRadius:6,width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#dc2626",flexShrink:0}}><X size={10}/></button>
+        </div>:<div style={{textAlign:"center"}}>
+          <p style={{margin:0,fontSize:12.5,color:"#a0a0ab",fontWeight:500}}>Clique pour ajouter un PDF ou une image</p>
+          <p style={{margin:"2px 0 0",fontSize:11,color:"#c0c0cc"}}>PDF, PNG, JPG · max 4 Mo</p>
+        </div>}
+      </div>
+    </Field>
+    <div style={{display:"flex",gap:10,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={onCancel}>Annuler</Btn><Btn variant="primary" style={{flex:1}} disabled={!f.title.trim()} onClick={()=>onSave(f)}>Enregistrer</Btn></div>
+  </div>;
+}
+
+function SessionsPage({state,actions}){
+  const[q,setQ]=useState("");const[tf,setTf]=useState("");const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);const[viewing,setViewing]=useState(null);
+  const[lightbox,setLightbox]=useState(null);
+  const filtered=useMemo(()=>state.sessions.filter(s=>(!q||`${s.title} ${s.description}`.toLowerCase().includes(q.toLowerCase()))&&(!tf||s.theme===tf)),[state.sessions,q,tf]);
+  return<div>
+    <SectionTitle title="Bibliothèque de séances" subtitle={`${state.sessions.length} séances`} action={<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Nouvelle</Btn>}/>
+    <div style={{display:"flex",gap:7,marginBottom:14,flexWrap:"wrap"}}>
+      <div style={{position:"relative",flex:1,minWidth:170}}><Search size={13} color="#a0a0ab" style={{position:"absolute",left:11,top:"50%",transform:"translateY(-50%)"}}/><Input placeholder="Rechercher..." value={q} onChange={e=>setQ(e.target.value)} style={{paddingLeft:31}}/></div>
+      <Select value={tf} onChange={e=>setTf(e.target.value)} style={{maxWidth:155}}><option value="">Tous les thèmes</option>{THEMES_SEANCE.map(t=><option key={t}>{t}</option>)}</Select>
+    </div>
+    {filtered.length===0?<EmptyState icon={BookOpen} title="Aucune séance" body="Crée ta première séance."/>:
+      <div className="grid-3">{filtered.map(s=>{
+        const isImg=s.fileData&&!s.fileType?.includes("pdf");
+        return<Card key={s.id} onClick={()=>setViewing(s)} style={isImg?{padding:0}:undefined}>
+          {isImg&&<div style={{position:"relative"}}>
+            <img src={s.fileData} alt="" style={{width:"100%",height:112,objectFit:"cover",display:"block"}}/>
+            <button onClick={e=>{e.stopPropagation();setLightbox(s);}} title="Voir en plein écran" style={{position:"absolute",top:8,right:8,background:"rgba(10,10,11,0.55)",border:"none",borderRadius:7,width:26,height:26,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#fff"}}><Maximize2 size={12}/></button>
+          </div>}
+          <div style={isImg?{padding:"14px 16px"}:undefined}>
+            <div style={{display:"flex",justifyContent:"space-between",marginBottom:7}}><Badge tone="accent">{s.theme}</Badge><span style={{fontSize:11,color:"#a0a0ab"}}>{s.duration} min</span></div>
+            <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 4px",color:"#111113"}}>{s.title}</p>
+            <p style={{fontSize:11.5,color:"#a0a0ab",margin:0,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{s.description||"Aucune description."}</p>
+          </div>
+        </Card>;
+      })}</div>
+    }
+    {viewing&&<Modal title={viewing.title} onClose={()=>setViewing(null)} width={520}>
+      <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:13}}><Badge tone="accent">{viewing.theme}</Badge><Badge><Clock size={10}/> {viewing.duration} min</Badge><Badge><Users size={10}/> {viewing.nbPlayers}</Badge></div>
+      {viewing.material&&<div style={{marginBottom:11}}><p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 3px"}}>Matériel</p><p style={{fontSize:13,margin:0}}>{viewing.material}</p></div>}
+      {viewing.description&&<div style={{marginBottom:11}}><p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 3px"}}>Exercices</p><p style={{fontSize:13,margin:0,whiteSpace:"pre-wrap",lineHeight:1.6}}>{viewing.description}</p></div>}
+      {viewing.notes&&<div style={{marginBottom:11}}><p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 3px"}}>Notes</p><p style={{fontSize:12.5,margin:0,color:"#6b6b7a",whiteSpace:"pre-wrap"}}>{viewing.notes}</p></div>}
+      {viewing.fileData&&<div style={{marginBottom:13}}>
+        <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 8px"}}>Fichier joint</p>
+        {viewing.fileType?.includes("pdf")
+          ? <a href={viewing.fileData} download={viewing.fileName} style={{display:"flex",alignItems:"center",gap:9,padding:"10px 14px",background:"#f7f7f9",borderRadius:9,textDecoration:"none",color:"#111113"}}>
+              <FileText size={22} color="#8e8e99"/>
+              <div style={{flex:1,minWidth:0}}><p style={{margin:0,fontSize:13,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{viewing.fileName}</p><p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>PDF · Cliquer pour télécharger</p></div>
+            </a>
+          : <div style={{cursor:"pointer",position:"relative"}} onClick={()=>setLightbox(viewing)}>
+              <img src={viewing.fileData} alt={viewing.fileName} style={{width:"100%",borderRadius:9,border:"1px solid #ebebed",maxHeight:280,objectFit:"contain",background:"#f7f7f9",display:"block"}}/>
+              <div style={{position:"absolute",top:8,right:8,background:"rgba(10,10,11,0.55)",borderRadius:7,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff"}}><Maximize2 size={13}/></div>
+              <p style={{fontSize:11,color:"#a0a0ab",margin:"5px 0 0",textAlign:"center"}}>{viewing.fileName}</p>
+            </div>
+        }
+      </div>}
+      <div style={{display:"flex",gap:7}}>
+        <Btn variant="ghost" style={{flex:1}} onClick={()=>{setViewing(null);setEditing(viewing);setShowForm(true);}}><Pencil size={12}/> Modifier</Btn>
+        <Btn variant="danger" style={{flex:1}} onClick={()=>{actions.deleteSession(viewing.id);setViewing(null);}}><Trash2 size={12}/> Supprimer</Btn>
+      </div>
+    </Modal>}
+    {showForm&&<Modal title={editing?"Modifier":"Nouvelle séance"} onClose={()=>setShowForm(false)} width={510}>
+      <SessionForm initial={editing} onCancel={()=>setShowForm(false)} onSave={d=>{editing?actions.updateSession({...editing,...d}):actions.addSession(d);setShowForm(false);}}/>
+    </Modal>}
+    {lightbox&&<ImageLightbox src={lightbox.fileData} alt={lightbox.title} fileName={lightbox.fileName} onClose={()=>setLightbox(null)}/>}
+  </div>;
+}
+
+/* CHALLENGES */
+function ChallengesPage({role,currentPlayer,state,actions}){
+  const[showForm,setShowForm]=useState(false);const[title,setTitle]=useState("");const[desc,setDesc]=useState("");
+  const wk=weekKey(0);
+  const weekCh=useMemo(()=>state.challenges.filter(c=>c.week===wk),[state.challenges,wk]);
+  const pastCh=useMemo(()=>state.challenges.filter(c=>c.week!==wk),[state.challenges,wk]);
+  const isDone=(cid,pid)=>state.challengeCompletions.some(c=>c.challengeId===cid&&c.playerId===pid);
+  const countDone=(cid)=>state.challengeCompletions.filter(c=>c.challengeId===cid).length;
+  return<div>
+    <SectionTitle title="Défis hebdomadaires" subtitle="Cette semaine" action={role==="coach"&&<Btn variant="primary" onClick={()=>setShowForm(true)}><Plus size={14}/> Nouveau défi</Btn>}/>
+    {weekCh.length===0?<EmptyState icon={Flame} title="Aucun défi cette semaine" body={role==="coach"?"Propose un défi pour motiver le groupe.":"Aucun défi publié."}/>:
+      <div className="grid-3" style={{marginBottom:18}}>
+        {weekCh.map(c=>{const mine=currentPlayer&&isDone(c.id,currentPlayer.id);const count=countDone(c.id);return<Card key={c.id}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
+            <div style={{width:30,height:30,borderRadius:8,background:"#fefce8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Flame size={14} color="#ca8a04"/></div>
+            <p style={{fontSize:13.5,fontWeight:700,margin:0,color:"#111113"}}>{c.title}</p>
+          </div>
+          {c.description&&<p style={{fontSize:11.5,color:"#6b6b7a",margin:"0 0 9px",lineHeight:1.5}}>{c.description}</p>}
+          {role==="player"?<button onClick={()=>actions.toggleChallengeCompletion(c.id,currentPlayer.id)} style={{width:"100%",padding:"7px",borderRadius:8,border:`1.5px solid ${mine?"#16a34a":"#ebebed"}`,background:mine?"#f0fdf4":"transparent",color:mine?"#16a34a":"#6b6b7a",fontWeight:700,fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:5,fontFamily:"inherit"}}>
+            <Check size={12}/> {mine?"Terminé":"Marquer comme terminé"}
+          </button>:<div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <Badge tone="present"><Trophy size={10}/> {count}/{state.players.length}</Badge>
+            <button onClick={()=>actions.deleteChallenge(c.id)} style={{background:"#fff0f0",border:"none",borderRadius:7,width:25,height:25,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#dc2626"}}><Trash2 size={11}/></button>
+          </div>}
+        </Card>;})}
+      </div>
+    }
+    {role==="coach"&&weekCh.length>0&&<><p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Suivi joueurs</p>
+      <div className="grid-3" style={{marginBottom:18}}>{state.players.map(p=>{const done=weekCh.filter(c=>isDone(c.id,p.id)).length;return<Card key={p.id} style={{display:"flex",alignItems:"center",gap:9}}>
+        <Avatar player={p} size={30}/>
+        <div style={{flex:1}}><p style={{margin:0,fontSize:13,fontWeight:700}}>{p.firstName} {p.lastName}</p><p style={{margin:"1px 0 0",fontSize:10.5,color:"#a0a0ab"}}>{done}/{weekCh.length} défis</p></div>
+        {done===weekCh.length&&weekCh.length>0&&<Trophy size={13} color="#ca8a04"/>}
+      </Card>;})}</div>
+    </>}
+    {pastCh.length>0&&<><p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Défis passés</p>
+      <div className="grid-3">{pastCh.slice(0,6).map(c=><Card key={c.id} style={{opacity:0.6}}><p style={{fontSize:13.5,fontWeight:700,margin:"0 0 2px"}}>{c.title}</p><p style={{fontSize:11,color:"#a0a0ab",margin:0}}>{countDone(c.id)} joueurs ont terminé</p></Card>)}</div>
+    </>}
+    {showForm&&<Modal title="Nouveau défi" onClose={()=>setShowForm(false)}>
+      <Field label="Titre"><Input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Ex: 100 jongles"/></Field>
+      <Field label="Description"><TextArea value={desc} onChange={e=>setDesc(e.target.value)}/></Field>
+      <div style={{display:"flex",gap:10,marginTop:6}}><Btn variant="ghost" style={{flex:1}} onClick={()=>setShowForm(false)}>Annuler</Btn><Btn variant="primary" style={{flex:1}} disabled={!title.trim()} onClick={()=>{actions.addChallenge({title,description:desc,week:wk});setShowForm(false);setTitle("");setDesc("");}}>Publier</Btn></div>
+    </Modal>}
+  </div>;
+}
+
+/* GLOBAL STYLES + APP ROOT */
+function PlayerAccessCard({team,teamId,isOwner,onTeamUpdate}){
+  const[copied,setCopied]=useState(false);
+  const[loading,setLoading]=useState(false);
+  function copy(){
+    if(navigator.clipboard)navigator.clipboard.writeText(team.playerAccessCode);
+    setCopied(true);setTimeout(()=>setCopied(false),1500);
+  }
+  async function regenerate(){
+    setLoading(true);
+    const res=await regeneratePlayerAccessCode(teamId);
+    setLoading(false);
+    if(res.code)onTeamUpdate({...team,playerAccessCode:res.code});
+  }
+  return<Card style={{marginBottom:14}}>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><CircleDot size={13}/> Accès joueurs / joueuses</p>
+    <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 14px",lineHeight:1.5}}>Ce code ne change jamais (sauf si tu le régénères). Donne-le à tes joueuses : depuis l'écran de connexion, elles cliquent sur "Se connecter en tant que joueur", entrent ce code, puis leur prénom et leur PIN personnel — à chaque fois, sur n'importe quel appareil.</p>
+    <div style={{display:"flex",alignItems:"center",gap:10}}>
+      <div style={{flex:1,background:"#f7f7f9",borderRadius:10,padding:"11px 14px",fontSize:19,fontWeight:800,letterSpacing:4,textAlign:"center",color:"#111113"}}>{team.playerAccessCode||"—"}</div>
+      <Btn variant="ghost" onClick={copy}>{copied?"Copié !":"Copier"}</Btn>
+    </div>
+    {isOwner&&<Btn variant="ghost" size="sm" style={{marginTop:10}} onClick={regenerate} disabled={loading}>{loading?"...":"Régénérer le code (invalide l'ancien)"}</Btn>}
+  </Card>;
+}
+
+function InviteCard({teamId,isOwner}){
+  const[invite,setInvite]=useState(null);
+  const[loading,setLoading]=useState(false);
+  const[copied,setCopied]=useState(false);
+  const[loaded,setLoaded]=useState(false);
+  useEffect(()=>{
+    let alive=true;
+    if(!teamId){setLoaded(true);return;}
+    getActiveInviteCode(teamId).then(inv=>{if(alive){setInvite(inv);setLoaded(true);}});
+    return()=>{alive=false;};
+  },[teamId]);
+  async function generate(){
+    setLoading(true);
+    const res=await createInviteCode(teamId);
+    setLoading(false);
+    if(res.code)setInvite({code:res.code,expiresAt:res.expiresAt});
+  }
+  function copy(){
+    if(navigator.clipboard)navigator.clipboard.writeText(invite.code);
+    setCopied(true);setTimeout(()=>setCopied(false),1500);
+  }
+  if(!isOwner)return null;
+  return<Card style={{marginBottom:14}}>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><Users2 size={13}/> Inviter un adjoint (T2)</p>
+    <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 14px",lineHeight:1.5}}>Ce code est réservé au staff de ton équipe (entraîneur adjoint, T2...). La personne qui le saisit rejoint cette équipe précise, sans payer un nouvel abonnement. Tu restes le seul à gérer la facturation, et tu peux retirer son accès à tout moment ci-dessous.</p>
+    {!loaded?null:invite?<>
+      <div style={{display:"flex",alignItems:"center",gap:10}}>
+        <div style={{flex:1,background:"#f7f7f9",borderRadius:10,padding:"11px 14px",fontSize:19,fontWeight:800,letterSpacing:4,textAlign:"center",color:"#111113"}}>{invite.code}</div>
+        <Btn variant="ghost" onClick={copy}>{copied?"Copié !":"Copier"}</Btn>
+      </div>
+      <Btn variant="ghost" size="sm" style={{marginTop:10}} onClick={generate} disabled={loading}>{loading?"...":"Générer un nouveau code"}</Btn>
+    </>:<Btn variant="primary" onClick={generate} disabled={loading}>{loading?"...":"Générer un code"}</Btn>}
+  </Card>;
+}
+
+function CoachesCard({teamId,isOwner,authUser}){
+  const[coaches,setCoaches]=useState([]);
+  const[loaded,setLoaded]=useState(false);
+  const[confirmId,setConfirmId]=useState(null);
+  useEffect(()=>{
+    let alive=true;
+    if(!teamId){setLoaded(true);return;}
+    fetchTeamCoaches(teamId).then(l=>{if(alive){setCoaches(l);setLoaded(true);}});
+    return()=>{alive=false;};
+  },[teamId]);
+  async function remove(userId){
+    await removeCoach(teamId,userId);
+    setCoaches(l=>l.filter(c=>c.userId!==userId));
+    setConfirmId(null);
+  }
+  if(!isOwner||!loaded||coaches.length<2)return null; // rien à gérer s'il n'y a que le T1
+  return<Card style={{marginBottom:14}}>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><Users2 size={13}/> Staff de l'équipe</p>
+    <div style={{display:"flex",flexDirection:"column",gap:2}}>
+      {coaches.map(c=>(
+        <div key={c.userId} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"9px 0",borderBottom:"1px solid #f3f3f5"}}>
+          <div style={{minWidth:0}}>
+            <p style={{margin:0,fontSize:13,fontWeight:700,color:"#111113"}}>{c.name||c.label}</p>
+            {c.name&&<p style={{margin:0,fontSize:11,color:"#4062E4",fontWeight:700}}>{c.label}</p>}
+            <p style={{margin:0,fontSize:11.5,color:"#a0a0ab",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.email||"—"}</p>
+          </div>
+          {c.role!=="owner"&&c.userId!==authUser?.id&&(confirmId===c.userId
+            ? <div style={{display:"flex",gap:6,flexShrink:0}}><Btn size="sm" variant="danger" onClick={()=>remove(c.userId)}>Confirmer</Btn><Btn size="sm" variant="ghost" onClick={()=>setConfirmId(null)}>Annuler</Btn></div>
+            : <Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer l'accès</Btn>
+          )}
+        </div>
+      ))}
+    </div>
+  </Card>;
+}
+
+function DeleteTeamCard({team,teamId,onDeleted}){
+  const[confirming,setConfirming]=useState(false);
+  const[confirmText,setConfirmText]=useState("");
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+  const expected=(team?.name||"").trim();
+  async function doDelete(){
+    setLoading(true);setError("");
+    const res=await deleteTeamCascade(teamId);
+    setLoading(false);
+    if(res.error){setError(res.error);return;}
+    onDeleted();
+  }
+  return<Card style={{marginBottom:14,border:"1.5px solid #fecaca"}}>
+    <p style={{fontSize:10.5,color:"#dc2626",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><AlertCircle size={13}/> Zone de danger</p>
+    {!confirming?<>
+      <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 14px",lineHeight:1.5}}>Supprime définitivement cette équipe : joueuses, matchs, entraînements, statistiques, annonces, séances, défis... Tout sera perdu, sans possibilité de retour. Le staff (T2, délégué·e) perdra aussi son accès.</p>
+      <Btn variant="danger" onClick={()=>{setConfirming(true);setConfirmText("");setError("");}}><Trash2 size={13}/> Supprimer cette équipe</Btn>
+    </>:<>
+      <p style={{fontSize:12.5,color:"#dc2626",margin:"0 0 10px",fontWeight:600,lineHeight:1.5}}>Action irréversible. Pour confirmer, tape le nom exact de l'équipe :</p>
+      <p style={{fontSize:13,fontWeight:800,color:"#111113",margin:"0 0 10px",background:"#f7f7f9",borderRadius:8,padding:"7px 11px",display:"inline-block"}}>{expected}</p>
+      <Input value={confirmText} onChange={e=>setConfirmText(e.target.value)} placeholder={expected} style={{marginBottom:10}}/>
+      {error&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{error}</p>}
+      <div style={{display:"flex",gap:10}}>
+        <Btn variant="ghost" style={{flex:1}} onClick={()=>{setConfirming(false);setConfirmText("");setError("");}}>Annuler</Btn>
+        <Btn variant="danger" style={{flex:1}} disabled={confirmText.trim()!==expected||loading} onClick={doDelete}>{loading?"Suppression...":"Supprimer définitivement"}</Btn>
+      </div>
+    </>}
+  </Card>;
+}
+
+function SettingsPage({team,teamId,isOwner,authUser,memberName:initialMemberName,onTeamUpdate,onMemberNameUpdate,onSignOut,onTeamDeleted}){
+  const[name,setName]=useState(team?.name||"Mon équipe");
+  const[category,setCategory]=useState(team?.category||"U14");
+  const[season,setSeason]=useState(team?.seasonLabel||defaultSeasonLabel());
+  const[coachPin,setCoachPin]=useState(team?.coachPin||"1234");
+  const[myName,setMyName]=useState(initialMemberName||"");
+  const[saved,setSaved]=useState(false);
+  const[myNameSaved,setMyNameSaved]=useState(false);
+  const[newPwd,setNewPwd]=useState("");
+  const[pwdMsg,setPwdMsg]=useState("");
+  const[portalLoading,setPortalLoading]=useState(false);
+  const[portalError,setPortalError]=useState("");
+
+  function save(){
+    const updated={...team,name:name.trim()||"Mon équipe",category:category.trim()||"U14",seasonLabel:season.trim()||defaultSeasonLabel(),coachPin:coachPin||"1234"};
+    onTeamUpdate(updated);setSaved(true);setTimeout(()=>setSaved(false),2000);
+  }
+  function saveMyName(){
+    onMemberNameUpdate(myName.trim());setMyNameSaved(true);setTimeout(()=>setMyNameSaved(false),2000);
+  }
+  async function changePassword(){
+    if(newPwd.length<6){setPwdMsg("Minimum 6 caractères.");return;}
+    const{error}=await supabase.auth.updateUser({password:newPwd});
+    if(error){setPwdMsg("Erreur : "+error.message);}else{setPwdMsg("Mot de passe mis à jour !");setNewPwd("");}
+    setTimeout(()=>setPwdMsg(""),3000);
+  }
+  async function openPortal(){
+    setPortalLoading(true);setPortalError("");
+    try{
+      const res=await fetch("/api/create-portal-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teamId})});
+      const data=await res.json();
+      if(data.url)window.location.href=data.url;
+      else setPortalError(data.error||"Une erreur est survenue.");
+    }catch(e){setPortalError("Impossible de contacter le service de paiement.");}
+    setPortalLoading(false);
+  }
+  const active=isSubscriptionActive(team);
+  const trialing=team?.subscriptionStatus==="trialing";
+  const daysLeft=trialDaysLeft(team);
+
+  return<div>
+    <SectionTitle title="Paramètres" subtitle="Gestion de ton espace"/>
+
+    <Card style={{marginBottom:14}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><Shield size={13}/> Ton profil</p>
+      <Field label="Ton prénom et nom"><Input value={myName} onChange={e=>setMyName(e.target.value)} placeholder="Ex: Enzo Martin"/></Field>
+      <Btn variant="primary" onClick={saveMyName}>{myNameSaved?"Sauvegardé !":"Enregistrer"}</Btn>
+    </Card>
+
+    {isOwner?<Card style={{marginBottom:14}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><CreditCard size={13}/> Abonnement</p>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12,marginBottom:14}}>
+        <div>
+          <p style={{margin:"0 0 3px",fontSize:14,fontWeight:800,color:"#111113"}}>
+            {trialing&&active?`Essai gratuit — ${daysLeft} jour${daysLeft!==1?"s":""} restant${daysLeft!==1?"s":""}`:active?"Abonnement actif":"Abonnement inactif"}
+          </p>
+          <p style={{margin:0,fontSize:12,color:"#a0a0ab"}}>15€ / mois · sans engagement</p>
+        </div>
+        <Badge tone={active?"present":"absent"}>{active?"Actif":"Inactif"}</Badge>
+      </div>
+      {portalError&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{portalError}</p>}
+      {team?.stripeCustomerId
+        ? <Btn variant="ghost" onClick={openPortal} disabled={portalLoading}>{portalLoading?"Redirection...":"Gérer mon abonnement"}</Btn>
+        : <p style={{fontSize:12,color:"#a0a0ab",margin:0}}>Aucun moyen de paiement enregistré pour l'instant.</p>
+      }
+    </Card>:<Card style={{marginBottom:14}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 10px",display:"flex",alignItems:"center",gap:6}}><CreditCard size={13}/> Abonnement</p>
+      <p style={{fontSize:12.5,color:"#6b6b7a",margin:0,lineHeight:1.5}}>Géré par le coach principal du compte. {active?"L'abonnement de cette équipe est actif.":"L'abonnement de cette équipe est actuellement inactif."}</p>
+    </Card>}
+
+    <PlayerAccessCard team={team} teamId={teamId} isOwner={isOwner} onTeamUpdate={onTeamUpdate}/>
+    <InviteCard teamId={teamId} isOwner={isOwner}/>
+    <CoachesCard teamId={teamId} isOwner={isOwner} authUser={authUser}/>
+
+    <Card style={{marginBottom:14}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><Building2 size={13}/> Identité de l'équipe</p>
+      <Field label="Nom de l'équipe"><Input value={name} onChange={e=>setName(e.target.value)} placeholder="FC Jeunesse"/></Field>
+      <Field label="Catégorie"><Input value={category} onChange={e=>setCategory(e.target.value)} placeholder="U14"/></Field>
+      <Field label="Saison"><Input value={season} onChange={e=>setSeason(e.target.value)} placeholder="2025-2026"/></Field>
+      <Btn variant="primary" onClick={save}>{saved?"Sauvegardé !":"Enregistrer"}</Btn>
+    </Card>
+
+    <Card style={{marginBottom:14}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><Key size={13}/> PIN Coach</p>
+      <Field label="Code PIN (4 chiffres)">
+        <Input type="password" inputMode="numeric" maxLength={4} value={coachPin} onChange={e=>setCoachPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} style={{textAlign:"center",letterSpacing:8,fontSize:22,maxWidth:160}}/>
+        <p style={{fontSize:11,color:"#a0a0ab",margin:"5px 0 0"}}>Utilisé à chaque connexion coach</p>
+      </Field>
+      <Btn variant="primary" onClick={save}>{saved?"Sauvegardé !":"Mettre à jour"}</Btn>
+    </Card>
+
+    <Card style={{marginBottom:14}}>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><Shield size={13}/> Compte gérant</p>
+      <p style={{fontSize:12,color:"#6b6b7a",margin:"0 0 12px"}}>Email : <strong>{authUser?.email}</strong></p>
+      <Field label="Nouveau mot de passe">
+        <PasswordInput value={newPwd} onChange={e=>setNewPwd(e.target.value)} placeholder="Minimum 6 caractères"/>
+      </Field>
+      {pwdMsg&&<p style={{fontSize:12,color:pwdMsg.includes("jour")?"#16a34a":"#dc2626",fontWeight:600,margin:"0 0 8px"}}>{pwdMsg}</p>}
+      <Btn variant="ghost" onClick={changePassword} disabled={!newPwd}>Changer le mot de passe</Btn>
+    </Card>
+
+    <Card>
+      <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 10px",display:"flex",alignItems:"center",gap:6}}><LogOut size={13}/> Déconnexion</p>
+      <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 12px"}}>Déconnecte-toi complètement de ton espace gérant.</p>
+      <Btn variant="danger" onClick={onSignOut} style={{width:"100%"}}>Se déconnecter</Btn>
+    </Card>
+
+    {isOwner&&<DeleteTeamCard team={team} teamId={teamId} onDeleted={onTeamDeleted}/>}
+  </div>;
+}
+
+const GlobalStyles=()=>(
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    .tile{background:#fff;border:0;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px rgba(13,13,13,.06);font-family:inherit;color:#0D0D0D;text-align:left;padding:0}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+    .menu{display:flex;flex-direction:column;gap:6px;padding:16px;cursor:pointer}
+    .menu:first-child{background:#1C22A8;color:#fff}
+    .menu small{opacity:.7}
+    .player{cursor:pointer}
+    .player-top{background:#1C22A8;display:flex;justify-content:center;padding:18px;position:relative}
+    .player-num{position:absolute;left:12px;top:6px;color:#fff;font-size:30px;font-weight:900}
+    .player-stats{display:flex;justify-content:space-between;gap:6px;font-size:10px}
+    .player-stats b{display:block;font-size:12px}
+    .run{background:#0D0D0D;color:#fff;border-radius:22px;padding:20px;margin:12px 0 16px}
+
+    /* ── MODAL ── en-tête collant + défilement interne fiable sur mobile */
+    .modal-panel{max-height:min(88vh,88dvh);}
+    .modal-panel-head{position:sticky;top:0;background:#fff;z-index:2;border-radius:18px 18px 0 0;}
+    .modal-panel-body{overscroll-behavior:contain;scroll-padding-top:14px;padding-top:2px;}
+    .modal-panel-body :focus{scroll-margin-top:14px;}
+    @media(max-width:640px){
+      .modal-overlay{padding:0!important;align-items:flex-end!important;}
+      .modal-panel{max-width:100%!important;width:100%!important;border-radius:18px 18px 0 0!important;max-height:min(85vh,85dvh);}
+      .modal-panel-head{padding:16px 20px 10px!important;}
+      .modal-panel-body{padding:0 20px 26px!important;}
+      .modal-panel-body :focus{scroll-margin-top:64px;}
+      /* Empêche le zoom automatique iOS au focus d'un champ (qui rendait
+         certains champs, comme le titre d'une annonce, inaccessibles) */
+      .modal-panel-body input,.modal-panel-body select,.modal-panel-body textarea{font-size:16px!important;}
+    }
+    /* Avatar pixel "Ma carrière" — dort / marche / court */
+    @keyframes pxlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+    @keyframes pxlBobSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
+    @keyframes pxlLegA{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+    @keyframes pxlLegB{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}
+    @keyframes pxlLegASoft{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+    @keyframes pxlLegBSoft{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}
+    @keyframes pxlShadow{0%,100%{transform:scaleX(1);opacity:0.5}50%{transform:scaleX(0.78);opacity:0.3}}
+    @keyframes pxlShadowSoft{0%,100%{transform:scaleX(1);opacity:0.45}50%{transform:scaleX(0.92);opacity:0.35}}
+    @keyframes pxlDoze{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-2px)}}
+    @keyframes pxlZzz{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(14px,-26px);opacity:0}}
+    /* Course */
+    .pxl-run .pxl-body{animation:pxlBob 0.62s ease-in-out infinite;transform-origin:86px 150px;}
+    .pxl-run .pxl-legL{animation:pxlLegA 0.62s ease-in-out infinite;transform-origin:38px 146px;}
+    .pxl-run .pxl-legR{animation:pxlLegB 0.62s ease-in-out infinite;transform-origin:132px 146px;}
+    .pxl-run .pxl-shadow{animation:pxlShadow 0.62s ease-in-out infinite;transform-origin:85px 274px;}
+    /* Marche */
+    .pxl-walk .pxl-body{animation:pxlBobSoft 1.05s ease-in-out infinite;transform-origin:86px 150px;}
+    .pxl-walk .pxl-legL{animation:pxlLegASoft 1.05s ease-in-out infinite;transform-origin:38px 146px;}
+    .pxl-walk .pxl-legR{animation:pxlLegBSoft 1.05s ease-in-out infinite;transform-origin:132px 146px;}
+    .pxl-walk .pxl-shadow{animation:pxlShadowSoft 1.05s ease-in-out infinite;transform-origin:85px 274px;}
+    /* Sommeil */
+    .pxl-sleep .pxl-body{animation:pxlDoze 2.6s ease-in-out infinite;transform-origin:86px 260px;}
+    .pxl-sleep .pxl-legL,.pxl-sleep .pxl-legR{animation:none;}
+    .pxl-sleep .pxl-shadow{animation:pxlShadowSoft 2.6s ease-in-out infinite;transform-origin:85px 274px;}
+    .pxl-zzz{position:absolute;font-weight:900;color:#bab6db;pointer-events:none;}
+    .pxl-zzz span{display:inline-block;animation:pxlZzz 2.4s ease-in infinite;}
+    .pxl-zzz span:nth-child(2){animation-delay:0.6s;}
+    .pxl-zzz span:nth-child(3){animation-delay:1.2s;}
+    :root{
+      --bg:#E4E5E7;
+      --white:#ffffff;
+      --black:#0D0D0D;
+      --accent:#4062E4;
+      --accent-dark:#1C22A8;
+      --line:#e8e8ec;
+      --text-1:#0D0D0D;
+      --text-2:#3c3c43;
+      --text-3:#8e8e99;
+      --shadow-sm:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+      --shadow-card:0 2px 12px rgba(0,0,0,0.06),0 0 0 1px rgba(0,0,0,0.04);
+      --shadow-lg:0 8px 32px rgba(0,0,0,0.10);
+      --r:18px;
+      --r-sm:12px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body,#root{height:100%;overflow:hidden;overscroll-behavior:none;}
+    body{background:var(--bg);color:var(--text-1);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:15px;overscroll-behavior:none;touch-action:pan-y;-webkit-text-size-adjust:100%;}
+    #root{overflow:hidden;}
+    ::-webkit-scrollbar{width:4px;height:4px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:#d0d0d8;border-radius:4px;}
+
+    /* ── APP SHELL ── */
+    .app-shell{display:flex;height:100vh;height:100dvh;background:var(--bg);padding:12px;gap:10px;overflow:hidden;}
+
+    /* ── SIDEBAR — maquette style: white, rounded, icon+label ── */
+    .sidebar{
+      width:250px;flex-shrink:0;
+      background:var(--white);
+      border-radius:20px;
+      display:flex;flex-direction:column;
+      padding:22px 14px;
+      position:sticky;top:12px;
+      height:calc(100vh - 24px);height:calc(100dvh - 24px);
+      box-shadow:var(--shadow-card);
+      overflow:hidden;
+      transition:width 0.22s ease;
+    }
+    .sidebar-logo-area{display:flex;align-items:center;gap:11px;padding:0 6px;margin-bottom:28px;}
+    .sidebar-nav{flex:1;display:flex;flex-direction:column;gap:3px;overflow-y:auto;overflow-x:hidden;}
+    .sidebar-nav::-webkit-scrollbar{width:0;}
+    .sidebar-section-label{
+      font-size:10.5px;font-weight:800;color:var(--text-3);
+      text-transform:uppercase;letter-spacing:0.9px;
+      padding:16px 10px 6px;
+    }
+    /* Nav item — maquette: black text, black hover, mint-green active */
+    .snav-item{
+      display:flex;align-items:center;gap:11px;
+      width:100%;padding:11px 14px;
+      border-radius:12px;border:none;cursor:pointer;
+      background:transparent;color:var(--text-1);
+      font-family:inherit;font-size:14px;font-weight:500;
+      transition:all 0.12s;text-align:left;white-space:nowrap;
+    }
+    .snav-item:hover{background:var(--black);color:#fff;}
+    .snav-item.active{background:var(--accent);color:var(--black);font-weight:700;}
+    .sidebar-footer{flex-shrink:0;padding-top:10px;border-top:1px solid var(--line);margin-top:10px;}
+
+    /* ── MAIN PANEL ── */
+    .main-panel{
+      flex:1;min-width:0;
+      background:var(--white);
+      border-radius:20px;
+      display:flex;flex-direction:column;
+      overflow:hidden;
+      box-shadow:var(--shadow-card);
+    }
+    .main-header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:22px 28px 18px;
+      flex-shrink:0;
+    }
+    .main-content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 24px 32px;}
+    .main-content::-webkit-scrollbar{width:4px;}
+
+    /* ── Grids ── */
+    .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+
+    /* Mobile */
+    .mobile-overlay{display:none;}
+    .mobile-topbar{display:none;}
+
+    @media(max-width:1024px){
+      .sidebar{width:76px;}
+      .sidebar .snav-item span{display:none;}
+      .sidebar .snav-item{justify-content:center;padding:11px;}
+      .sidebar .sidebar-section-label{display:none;}
+      .sidebar .sidebar-logo-area p{display:none;}
+      .sidebar:hover{width:250px;}
+      .sidebar:hover .snav-item span{display:inline;}
+      .sidebar:hover .snav-item{justify-content:flex-start;padding:11px 14px;}
+      .sidebar:hover .sidebar-section-label{display:block;}
+      .sidebar:hover .sidebar-logo-area p{display:block;}
+    }
+    @media(max-width:640px){ .rt-col-pos{display:none!important;} }
+    @media(max-width:520px){ .rt-col-foot{display:none!important;} }
+    @media(max-width:700px){
+      .app-shell{padding:0;gap:0;}
+      .sidebar{display:none;position:fixed;left:0;top:0;width:250px;height:100vh;height:100dvh;border-radius:0;z-index:200;box-shadow:var(--shadow-lg);}
+      .sidebar.sidebar-open{display:flex;}
+      .sidebar.sidebar-open .snav-item span{display:inline;}
+      .sidebar.sidebar-open .snav-item{justify-content:flex-start;padding:11px 14px;}
+      .sidebar.sidebar-open .sidebar-section-label{display:block;}
+      .sidebar.sidebar-open .sidebar-logo-area p{display:block;}
+      .main-panel{border-radius:0;box-shadow:none;}
+      .main-header{display:none;}
+      .main-content{padding:0 16px 40px;}
+      .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+      .mobile-topbar{display:flex;align-items:center;gap:12px;padding:13px 16px;padding-top:max(13px,env(safe-area-inset-top));border-bottom:1px solid var(--line);flex-shrink:0;}
+      .mobile-overlay{display:block!important;}
+      .sidebar.sidebar-open{padding-top:max(22px,env(safe-area-inset-top));}
+      /* Empêche le zoom automatique iOS au focus d'un champ, qui cassait
+         l'affichage (titres, espacement) et rendait certains champs
+         inaccessibles tant qu'on n'avait pas re-dézoomé manuellement */
+      input,select,textarea{font-size:16px!important;}
+    }
+  `}</style>
+);
+
+const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
+
+function SubscriptionGate({isOwner,teamId,team,authUser,onSignOut}){
+  const[loading,setLoading]=useState(false);
+  const[error,setError]=useState("");
+  const trialExpired=team?.subscriptionStatus==="trialing";
+  async function startCheckout(){
+    setLoading(true);setError("");
+    try{
+      const res=await fetch("/api/create-checkout-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teamId,email:authUser.email})});
+      const data=await res.json();
+      if(data.url)window.location.href=data.url;
+      else setError(data.error||"Une erreur est survenue. Réessaie dans un instant.");
+    }catch(e){setError("Impossible de contacter le service de paiement.");}
+    setLoading(false);
+  }
+  return<div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#E4E5E7",padding:20}}>
+    <div style={{background:"#fff",borderRadius:20,padding:34,maxWidth:420,width:"100%",textAlign:"center",boxShadow:"0 8px 32px rgba(0,0,0,0.10)"}}>
+      <div style={{width:52,height:52,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 18px"}}><CreditCard size={24} color="#4062E4"/></div>
+      <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 8px",color:"#0D0D0D"}}>{trialExpired?"Ton essai gratuit est terminé":"Abonnement inactif"}</h2>
+      {isOwner?<>
+        <p style={{fontSize:13.5,color:"#6b6b7a",margin:"0 0 22px",lineHeight:1.6}}>Active l'abonnement du club pour continuer à utiliser l'application — 15€/mois, sans engagement, résiliable à tout moment.</p>
+        {error&&<p style={{fontSize:12.5,color:"#dc2626",margin:"0 0 12px"}}>{error}</p>}
+        <Btn variant="primary" size="lg" style={{width:"100%"}} disabled={loading} onClick={startCheckout}>{loading?"Redirection...":"S'abonner — 15€/mois"}</Btn>
+        <button onClick={onSignOut} style={{marginTop:16,background:"none",border:"none",color:"#a0a0ab",fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>Se déconnecter</button>
+      </>:<>
+        <p style={{fontSize:13.5,color:"#6b6b7a",margin:"0 0 22px",lineHeight:1.6}}>L'abonnement de cette équipe n'est plus actif. Contacte le coach principal du compte pour réactiver l'accès à l'application.</p>
+        <Btn variant="ghost" style={{width:"100%"}} onClick={onSignOut}>Se déconnecter</Btn>
+      </>}
+    </div>
+  </div>;
+}
+
+function App(){
+  const[loaded,setLoaded]=useState(false);
+  const[authUser,setAuthUser]=useState(null);        // Supabase auth user (staff only)
+  const[isGuest,setIsGuest]=useState(false);          // joueur arrivé via code, sans compte
+  const[entryMode,setEntryMode]=useState("login");    // login | invite | player (écran pré-connexion)
+  const[passwordRecovery,setPasswordRecovery]=useState(false);
+  const[myTeams,setMyTeams]=useState([]);             // équipes accessibles à ce compte
+  const[teamId,setTeamId]=useState(null);             // équipe actuellement sélectionnée
+  const[teamProfile,setTeamProfile]=useState(null);   // {name,category,coachPin,...} de l'équipe sélectionnée
+  const[state,setState]=useState(initialState);
+  const[session,setSession]=useState(null);          // {role, playerId?}
+  const[page,setPage]=useState("dashboard");
+  const[mobileOpen,setMobileOpen]=useState(false);
+  const[dbError,setDbError]=useState("");
+  useEffect(()=>{if(!dbError)return;const t=setTimeout(()=>setDbError(""),6000);return()=>clearTimeout(t);},[dbError]);
+  const{logo:clubLogo,setLogo:setClubLogo}=useClubLogo(teamProfile, teamId, (updated)=>{
+    setTeamProfile(updated);
+    setMyTeams(list=>list.map(t=>t.id===teamId?{...t,...updated}:t));
+  });
+
+  async function loadTeamData(tid){
+    const[trainings,players,weeklyGoals,kmData,collectiveGoal,attendance,vacations,sessions,challenges,challengeCompletions,matches,matchEvents,announcements,timeTrials,objectiveHistory,manualBadges,lineups,convocations]=await Promise.all([
+      db.getTrainings(tid),db.getPlayers(tid),db.getWeeklyGoals(tid),db.getKmLogs(tid),
+      db.getCollectiveGoal(tid),db.getAttendance(),db.getVacations(),db.getSessions(tid),
+      db.getChallenges(tid),db.getChallengeCompletions(),db.getMatches(tid),db.getMatchEvents(),
+      db.getAnnouncements(tid),db.getTimeTrials(tid),db.getObjectiveHistory(tid),db.getManualBadges(tid),
+      db.getLineups(tid),db.getConvocations(tid),
+    ]);
+    const wk=weekKey(0);
+    const finalGoals=weeklyGoals.length?weeklyGoals:[{week:wk,targetKm:10}];
+    if(!weeklyGoals.length)db.setWeeklyGoal(wk,10,tid);
+    setState({trainings,players,weeklyGoals:finalGoals,kmLogs:kmData.logs,kmProofs:kmData.proofs,collectiveGoal,attendanceConfirm:attendance.confirm,attendanceReasons:attendance.reasons,vacations,sessions,challenges,challengeCompletions,matches,matchEvents,announcements,timeTrials,objectiveHistory,manualBadges,lineups,convocations});
+  }
+
+  // Sélectionne une équipe déjà connue localement (staff) — accès direct, plus de PIN
+  async function selectTeam(id,teamsList,userIdOverride){
+    const list=teamsList||myTeams;
+    const t=list.find(x=>x.id===id);
+    if(!t)return;
+    const uidUser=userIdOverride||authUser?.id;
+    setTeamId(id);
+    setTeamProfile(t);
+    if(uidUser)saveSelectedTeamId(uidUser,id);
+    setSession({role:"coach"});
+    setPage("dashboard");
+    await loadTeamData(id);
+  }
+
+  // Après création ou adhésion à une équipe (TeamPicker) : recharge la liste puis sélectionne
+  async function handleTeamChanged(id){
+    if(!authUser)return;
+    const teams=await fetchMyTeams(authUser.id);
+    setMyTeams(teams);
+    await selectTeam(id,teams);
+  }
+
+  // Un joueur/joueuse rejoint via un code d'invitation, sans compte Supabase
+  async function handleGuestJoin(tid,sessionObj){
+    const{data}=await supabase.from("teams").select("*").eq("id",tid).maybeSingle();
+    if(data)setTeamProfile(mapTeamRow(data,"guest"));
+    setTeamId(tid);
+    setSession(sessionObj);
+    setIsGuest(true);
+    setEntryMode("login");
+    saveGuestSession({teamId:tid,session:sessionObj});
+    setPage("dashboard");
+    await loadTeamData(tid);
+    setLoaded(true);
+  }
+
+  // Un membre du staff (T2/délégué) crée son compte ou se connecte puis rejoint via un code
+  async function handleStaffInviteAuth(user,{code,label,name}){
+    setAuthUser(user);
+    const res=await redeemInviteCode(user.id,user.email,name,code,label);
+    if(res.error){setLoaded(true);return{error:res.error};}
+    const teams=await fetchMyTeams(user.id);
+    setMyTeams(teams);
+    await selectTeam(res.teamId,teams,user.id);
+    setEntryMode("login");
+    setLoaded(true);
+  }
+
+  // ── On mount: check existing Supabase auth session, sinon session invité persistée ──
+  useEffect(()=>{
+    supabase.auth.getSession().then(async({data:{session:s}})=>{
+      if(s?.user){
+        setAuthUser(s.user);
+        const teams=await fetchMyTeams(s.user.id);
+        setMyTeams(teams);
+        const savedId=loadSelectedTeamId(s.user.id);
+        const target=teams.find(t=>t.id===savedId)||(teams.length===1?teams[0]:null);
+        if(target)await selectTeam(target.id,teams,s.user.id);
+      }else{
+        const g=loadGuestSession();
+        if(g){
+          const{data}=await supabase.from("teams").select("*").eq("id",g.teamId).maybeSingle();
+          if(data){
+            setTeamProfile(mapTeamRow(data,"guest"));
+            setTeamId(g.teamId);
+            setSession(g.session);
+            setIsGuest(true);
+            await loadTeamData(g.teamId);
+          }else{
+            saveGuestSession(null);
+          }
+        }
+      }
+      setLoaded(true);
+    });
+    const{data:{subscription}}=supabase.auth.onAuthStateChange(async(event,s)=>{
+      if(event==="SIGNED_OUT"){setAuthUser(null);setMyTeams([]);setTeamId(null);setTeamProfile(null);setSession(null);setState(initialState);}
+      if(event==="PASSWORD_RECOVERY"){setPasswordRecovery(true);}
+    });
+    return()=>subscription.unsubscribe();
+  },[]);
+
+  // ── Handle return from Stripe Checkout: poll briefly for webhook update ──
+  useEffect(()=>{
+    if(!authUser||!teamId)return;
+    const params=new URLSearchParams(window.location.search);
+    if(params.get("checkout")!=="success")return;
+    window.history.replaceState({},"","/");
+    let tries=0;
+    const interval=setInterval(async()=>{
+      tries++;
+      const teams=await fetchMyTeams(authUser.id);
+      const t=teams.find(x=>x.id===teamId);
+      if(t){setTeamProfile(t);setMyTeams(teams);}
+      if((t&&isSubscriptionActive(t))||tries>=6)clearInterval(interval);
+    },1500);
+    return()=>clearInterval(interval);
+  },[authUser,teamId]);
+
+  // Called after successful Supabase login/register (compte staff classique)
+  async function handleAuth(user){
+    setAuthUser(user);
+    const teams=await fetchMyTeams(user.id);
+    setMyTeams(teams);
+    const savedId=loadSelectedTeamId(user.id);
+    const target=teams.find(t=>t.id===savedId)||(teams.length===1?teams[0]:null);
+    if(target)await selectTeam(target.id,teams,user.id);
+    setLoaded(true);
+  }
+
+  function patch(key,updater,dbCall){
+    let prevValue;
+    setState(prev=>{prevValue=prev[key];const next=typeof updater==="function"?updater(prevValue):updater;return{...prev,[key]:next};});
+    if(dbCall)dbCall().then(r=>{
+      if(r&&r.error){
+        console.error("DB error on",key,":",r.error.message);
+        setState(cur=>({...cur,[key]:prevValue}));
+        setDbError(`Échec de l'enregistrement (${r.error.message||"erreur inconnue"}) — la modification a été annulée.`);
+      }
+    }).catch(e=>{
+      console.error("DB exception:",e);
+      setState(cur=>({...cur,[key]:prevValue}));
+      setDbError(`Échec de l'enregistrement (${e?.message||"erreur inconnue"}) — la modification a été annulée.`);
+    });
+  }
+
+  const actions=useMemo(()=>({
+    addTraining:(d)=>{const id=uid("tr");patch("trainings",l=>[...l,{id,...d}],()=>db.addTraining({...d,id},teamId));},
+    addRecurringTrainings:(d)=>{
+      const rows=d.dates.map(date=>({id:uid("tr"),date,time:d.time,field:d.field,address:d.address,info:d.info,gear:d.gear,recurringId:d.recurringId}));
+      patch("trainings",l=>[...l,...rows],()=>db.addTrainingsBulk(rows,teamId));
+    },
+    updateTraining:(t)=>patch("trainings",l=>l.map(x=>x.id===t.id?t:x),()=>db.updateTraining(t)),
+    deleteTraining:(id)=>patch("trainings",l=>l.filter(x=>x.id!==id),()=>db.deleteTraining(id)),
+    deleteRecurringSeries:(recurringId,fromDate)=>patch("trainings",l=>l.filter(x=>!(x.recurringId===recurringId&&x.date>=fromDate)),()=>db.deleteRecurringSeries(recurringId,fromDate)),
+    setAttendanceStatus:(tid,pid,status,reason)=>{
+      const k=`${tid}_${pid}`;
+      let prevConfirm,prevReason;
+      setState(prev=>{
+        prevConfirm=prev.attendanceConfirm;prevReason=prev.attendanceReasons;
+        const nc={...prev.attendanceConfirm};const nr={...prev.attendanceReasons};
+        if(status===undefined)delete nc[k];else nc[k]=status;
+        if(status==="absent"&&reason)nr[k]=reason;else delete nr[k];
+        return{...prev,attendanceConfirm:nc,attendanceReasons:nr};
+      });
+      db.setAttendanceStatus(tid,pid,status,reason).then(r=>{
+        if(r&&r.error){setState(cur=>({...cur,attendanceConfirm:prevConfirm,attendanceReasons:prevReason}));setDbError(`Échec de l'enregistrement (${r.error.message||"erreur inconnue"}) — la modification a été annulée.`);}
+      }).catch(e=>{setState(cur=>({...cur,attendanceConfirm:prevConfirm,attendanceReasons:prevReason}));setDbError(`Échec de l'enregistrement (${e?.message||"erreur inconnue"}) — la modification a été annulée.`);});
+    },
+    confirmAttendance:(tid,status,reason)=>{
+      const pid=session?.playerId;const k=`${tid}_${pid}`;
+      let prevConfirm,prevReason;
+      setState(prev=>{
+        prevConfirm=prev.attendanceConfirm;prevReason=prev.attendanceReasons;
+        const nc={...prev.attendanceConfirm,[k]:status};const nr={...prev.attendanceReasons};
+        if(status==="absent"&&reason)nr[k]=reason;else delete nr[k];
+        return{...prev,attendanceConfirm:nc,attendanceReasons:nr};
+      });
+      db.setAttendanceStatus(tid,pid,status,reason).then(r=>{
+        if(r&&r.error){setState(cur=>({...cur,attendanceConfirm:prevConfirm,attendanceReasons:prevReason}));setDbError(`Échec de l'enregistrement (${r.error.message||"erreur inconnue"}) — la modification a été annulée.`);}
+      }).catch(e=>{setState(cur=>({...cur,attendanceConfirm:prevConfirm,attendanceReasons:prevReason}));setDbError(`Échec de l'enregistrement (${e?.message||"erreur inconnue"}) — la modification a été annulée.`);});
+    },
+    addPlayer:(d)=>{const id=uid("p");patch("players",l=>[...l,{id,...d}],()=>db.addPlayer({...d,id},teamId));},
+    updatePlayer:(p)=>patch("players",l=>l.map(x=>x.id===p.id?p:x),()=>db.updatePlayer(p)),
+    deletePlayer:(id)=>patch("players",l=>l.filter(x=>x.id!==id),()=>db.deletePlayer(id)),
+    setWeeklyGoal:(week,targetKm)=>patch("weeklyGoals",l=>{const i=l.findIndex(g=>g.week===week);if(i>=0){const n=[...l];n[i]={...n[i],targetKm};return n;}return[...l,{week,targetKm}];},()=>db.setWeeklyGoal(week,targetKm,teamId)),
+    addKm:(week,pid,km,proof)=>{
+      patch("kmLogs",logs=>({...logs,[`${week}_${pid}`]:km}));
+      if(proof!==undefined)patch("kmProofs",p=>({...p,[`${week}_${pid}`]:proof}));
+      db.addKm(week,pid,km,proof,teamId).then(r=>{if(r&&r.error)setDbError(`Échec de l'enregistrement (${r.error.message||"erreur inconnue"}).`);}).catch(()=>{});
+    },
+    setCollectiveTarget:(t)=>patch("collectiveGoal",{targetKm:t},()=>db.setCollectiveTarget(t,teamId)),
+    addVacation:(d)=>{const id=uid("v");patch("vacations",l=>[...l,{id,...d}],()=>db.addVacation({...d,id}));},
+    deleteVacation:(id)=>patch("vacations",l=>l.filter(x=>x.id!==id),()=>db.deleteVacation(id)),
+    addSession:(d)=>{const id=uid("s");patch("sessions",l=>[...l,{id,...d}],()=>db.addSession({...d,id},teamId));},
+    updateSession:(s)=>patch("sessions",l=>l.map(x=>x.id===s.id?s:x),()=>db.updateSession(s)),
+    deleteSession:(id)=>patch("sessions",l=>l.filter(x=>x.id!==id),()=>db.deleteSession(id)),
+    addChallenge:(d)=>{const id=uid("c");patch("challenges",l=>[...l,{id,...d}],()=>db.addChallenge({...d,id},teamId));},
+    deleteChallenge:(id)=>{patch("challenges",l=>l.filter(x=>x.id!==id));patch("challengeCompletions",l=>l.filter(x=>x.challengeId!==id),()=>db.deleteChallenge(id));},
+    toggleChallengeCompletion:(cid,pid)=>patch("challengeCompletions",l=>{const e=l.some(c=>c.challengeId===cid&&c.playerId===pid);return e?l.filter(c=>!(c.challengeId===cid&&c.playerId===pid)):[...l,{challengeId:cid,playerId:pid}];},()=>db.toggleChallengeCompletion(cid,pid)),
+    addMatch:(d)=>{const id=uid("m");patch("matches",l=>[...l,{id,...d}],()=>db.addMatch({...d,id},teamId));},
+    updateMatch:(m)=>patch("matches",l=>l.map(x=>x.id===m.id?m:x),()=>db.updateMatch(m)),
+    deleteMatch:(id)=>{patch("matches",l=>l.filter(x=>x.id!==id));patch("matchEvents",l=>l.filter(x=>x.matchId!==id),()=>db.deleteMatch(id));},
+    addMatchEvent:(d)=>{const id=uid("ev");patch("matchEvents",l=>[...l,{id,...d}],()=>db.addMatchEvent({...d,id}));},
+    deleteMatchEvent:(id)=>patch("matchEvents",l=>l.filter(x=>x.id!==id),()=>db.deleteMatchEvent(id)),
+    saveLineup:(matchId,playerIds,formation)=>patch("lineups",l=>({...l,[matchId]:playerIds,[matchId+"_formation"]:formation||"4-4-2"}),()=>db.saveLineup(matchId,playerIds,formation,teamId)),
+    saveConvocation:(matchId,d)=>patch("convocations",c=>({...c,[matchId]:d}),()=>db.saveConvocation(matchId,d,teamId)),
+    addAnnouncement:(d)=>{const id=uid("an");patch("announcements",l=>[{id,...d},...l],()=>db.addAnnouncement({...d,id},teamId));},
+    updateAnnouncement:(a)=>patch("announcements",l=>l.map(x=>x.id===a.id?a:x),()=>db.updateAnnouncement(a)),
+    deleteAnnouncement:(id)=>patch("announcements",l=>l.filter(x=>x.id!==id),()=>db.deleteAnnouncement(id)),
+    addTimeTrial:(playerId,d)=>{const id=uid("tt");patch("timeTrials",l=>[...l,{id,playerId,...d}],()=>db.addTimeTrial({id,playerId,...d},teamId));},
+    deleteTimeTrial:(id)=>patch("timeTrials",l=>l.filter(x=>x.id!==id),()=>db.deleteTimeTrial(id)),
+    approveTimeTrial:(id)=>patch("timeTrials",l=>l.map(x=>x.id===id?{...x,status:"approved"}:x),()=>db.approveTimeTrial(id)),
+    awardBadge:(playerId,badgeKey)=>patch("manualBadges",l=>[...l,{playerId,badgeKey}],()=>db.addManualBadge(playerId,badgeKey,teamId)),
+    revokeBadge:(playerId,badgeKey)=>patch("manualBadges",l=>l.filter(m=>!(m.playerId===playerId&&m.badgeKey===badgeKey)),()=>db.removeManualBadge(playerId,badgeKey)),
+    rejectTimeTrial:(id)=>patch("timeTrials",l=>l.filter(x=>x.id!==id),()=>db.deleteTimeTrial(id)),
+    addObjective:(playerId,targetSeconds)=>{const id=uid("obj");patch("objectiveHistory",l=>[...l,{id,playerId,targetSeconds,setAt:new Date().toISOString(),achievedAt:null,achievedTimeSeconds:null}],()=>db.addObjective({id,playerId,targetSeconds},teamId));},
+    markObjectiveAchieved:(objId,achievedTimeSeconds)=>patch("objectiveHistory",l=>l.map(o=>o.id===objId?{...o,achievedAt:new Date().toISOString(),achievedTimeSeconds}:o),()=>db.markObjectiveAchieved(objId,achievedTimeSeconds)),
+    setAiMessage:(playerId,message,dateStr)=>patch("players",l=>l.map(p=>p.id===playerId?{...p,aiMessage:message,aiMessageDate:dateStr}:p),()=>db.setAiMessage(playerId,message,dateStr)),
+  }),[teamId,session]);
+
+  function handleSwitchTeam(){setSession(null);setTeamId(null);setTeamProfile(null);setPage("dashboard");}
+  async function handleDeleteTeam(){
+    const deletedId=teamId;
+    const remaining=myTeams.filter(t=>t.id!==deletedId);
+    setMyTeams(remaining);
+    if(authUser)saveSelectedTeamId(authUser.id,null);
+    setSession(null);setTeamId(null);setTeamProfile(null);setState(initialState);setPage("dashboard");
+  }
+  async function handleSignOut(){
+    if(isGuest){
+      saveGuestSession(null);
+      setIsGuest(false);setTeamId(null);setTeamProfile(null);setSession(null);setState(initialState);setPage("dashboard");
+      return;
+    }
+    await supabase.auth.signOut().catch(()=>{});
+    setAuthUser(null);setMyTeams([]);setTeamId(null);setTeamProfile(null);setSession(null);setState(initialState);
+  }
+
+  // Recovery de mot de passe : prioritaire sur tout le reste
+  if(passwordRecovery)return(<><GlobalStyles/><ResetPasswordScreen onDone={()=>{setPasswordRecovery(false);setAuthUser(null);setMyTeams([]);setTeamId(null);setTeamProfile(null);setSession(null);setState(initialState);}}/></>);
+
+  // Loading spinner
+  if(!loaded)return(<><GlobalStyles/><div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9"}}><div style={{width:36,height:36,borderRadius:9,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.25)"}}><Shield size={17} color="#4062E4"/></div></div></>);
+
+  // Step 1 : pas connecté et pas invité → connexion staff, code staff, ou espace joueur
+  if(!authUser&&!isGuest){
+    return(<><GlobalStyles/>{entryMode==="invite"
+      ? <InviteEntryScreen onBack={()=>setEntryMode("login")} onStaffAuth={handleStaffInviteAuth} onGuestJoin={handleGuestJoin}/>
+      : entryMode==="player"
+      ? <PlayerLoginEntry onBack={()=>setEntryMode("login")} onGuestJoin={handleGuestJoin}/>
+      : <AuthScreen onAuth={handleAuth} onWantInvite={()=>setEntryMode("invite")} onWantPlayerLogin={()=>setEntryMode("player")}/>
+    }</>);
+  }
+
+  // Step 2 : staff connecté mais aucune équipe choisie → créer / rejoindre
+  if(authUser&&!teamId){
+    return(<><GlobalStyles/><TeamPicker teams={myTeams} authUser={authUser} onSelect={id=>selectTeam(id)} onChanged={handleTeamChanged} onSignOut={handleSignOut}/></>);
+  }
+
+  const myMembership=myTeams.find(t=>t.id===teamId);
+  const isOwner=!isGuest&&myMembership?.role==="owner";
+
+  // Step 3 : abonnement de l'équipe actif (essai ou payant)
+  if(!isSubscriptionActive(teamProfile))return(<><GlobalStyles/><SubscriptionGate isOwner={isOwner} teamId={teamId} team={teamProfile} authUser={authUser} onSignOut={handleSignOut}/></>);
+
+  // Filet de sécurité : évite un plantage (page blanche) si un rendu
+  // transitoire survient avec une équipe chargée mais pas encore de session
+  if(!session)return(<><GlobalStyles/><div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9"}}><div style={{width:36,height:36,borderRadius:9,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.25)"}}><Shield size={17} color="#4062E4"/></div></div></>);
+
+  const currentPlayer=session.role==="player"?state.players.find(p=>p.id===session.playerId):null;
+  const role=session.role;
+
+  const pageMap={
+    settings:role==="coach"?<SettingsPage
+      team={teamProfile}
+      teamId={teamId}
+      isOwner={isOwner}
+      authUser={authUser}
+      memberName={myMembership?.memberName}
+      onTeamUpdate={async(updated)=>{
+        setTeamProfile(updated);
+        setMyTeams(list=>list.map(t=>t.id===teamId?{...t,...updated}:t));
+        if(teamId)await updateTeamProfile(teamId,updated);
+      }}
+      onMemberNameUpdate={async(newName)=>{
+        setMyTeams(list=>list.map(t=>t.id===teamId?{...t,memberName:newName}:t));
+        if(teamId&&authUser)await updateMemberName(teamId,authUser.id,newName);
+      }}
+      onSignOut={handleSignOut}
+      onTeamDeleted={handleDeleteTeam}
+    />:null,
+    dashboard:<DashboardPage role={role} currentPlayer={currentPlayer} state={state} goTo={setPage}/>,
+    matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel}/>,
+    calendar:<CalendarPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
+    announcements:<AnnouncementsPage role={role} state={state} actions={actions}/>,
+    career:role==="coach"?<CareerListPage state={state} actions={actions}/>:<CareerSoloPage currentPlayer={currentPlayer} state={state} actions={actions}/>,
+    physical:<PhysicalPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId}/>,
+    collective:<CollectivePage role={role} state={state} actions={actions}/>,
+    roster:role==="coach"?<RosterPage state={state} actions={actions} teamId={teamId} isOwner={isOwner} authUser={authUser}/>:null,
+    vacations:<VacationsPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
+    attendance:<AttendancePage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
+    sessions:role==="coach"?<SessionsPage state={state} actions={actions}/>:null,
+    challenges:<ChallengesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
+  };
+  const allNav=[...NAV_COACH,...NAV_PLAYER];
+
+  const allNavItems=[...NAV_COACH,...NAV_PLAYER];
+  const activeLabel=allNavItems.find(i=>i.id===page)?.label||"";
+
+  return(
+    <>
+      <GlobalStyles/>
+      <div className="app-shell">
+        <Sidebar role={role} currentPlayer={currentPlayer} page={page}
+          setPage={p=>{setPage(p);setMobileOpen(false);}}
+          onSignOut={handleSignOut} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}
+          clubLogo={clubLogo} onLogoChange={setClubLogo} currentTeam={teamProfile}
+          teamsCount={myTeams.length} onSwitchTeam={handleSwitchTeam}
+          memberName={myMembership?.memberName} memberLabel={myMembership?.label}
+        />
+        <div className="main-panel">
+          <div className="mobile-topbar">
+            <button onClick={()=>setMobileOpen(true)} style={{background:"#f4f4f6",border:"none",borderRadius:9,width:34,height:34,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}><Menu size={15} color="#111"/></button>
+            <p style={{fontWeight:800,fontSize:15,color:"#0D0D0D",flex:1,textAlign:"center",letterSpacing:-0.3}}>{activeLabel}</p>
+            <div style={{width:34}}/>
+          </div>
+          <MainHeader
+            currentTeam={teamProfile} currentPlayer={currentPlayer} role={role}
+            clubLogo={clubLogo} page={page} allNav={allNavItems}
+            onGoSettings={()=>setPage("settings")}
+            onSignOut={handleSignOut}
+            memberFirstName={myMembership?.memberName?.split(" ")[0]}
+          />
+          <main className="main-content">{pageMap[page]||pageMap.dashboard}</main>
+        </div>
+      </div>
+      {dbError&&<div style={{position:"fixed",left:"50%",bottom:22,transform:"translateX(-50%)",background:"#0D0D0D",color:"#fff",padding:"12px 20px",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.3)",fontSize:13,fontWeight:600,zIndex:500,maxWidth:"90vw",display:"flex",alignItems:"center",gap:10}}>
+        <AlertCircle size={16} color="#f87171" style={{flexShrink:0}}/>
+        <span>{dbError}</span>
+        <button onClick={()=>setDbError("")} style={{background:"none",border:"none",color:"#a0a0ab",cursor:"pointer",padding:0,marginLeft:4,flexShrink:0}}><X size={14}/></button>
+      </div>}
+    </>
+  );
+}
+
+export default App;
