@@ -403,7 +403,7 @@ function SectionTitle({title,subtitle,action}){
   return(
     <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",marginBottom:18,flexWrap:"wrap",gap:10}}>
       <div>
-        <h2 style={{fontSize:17,fontWeight:800,margin:0,color:"#0D0D0D",letterSpacing:-0.3}}>{title}</h2>
+        <h2 style={{fontSize:28,fontWeight:800,margin:0,color:"#0D0D0D",letterSpacing:-0.3}}>{title}</h2>
         {subtitle&&<p style={{margin:"3px 0 0",color:"#8e8e99",fontSize:12.5,fontWeight:500}}>{subtitle}</p>}
       </div>
       {action}
@@ -413,12 +413,12 @@ function SectionTitle({title,subtitle,action}){
 
 function Badge({children,tone="default"}){const S={default:{bg:"#f3f3f5",color:"#6b6b7a"},present:{bg:"#dcfce7",color:"#16a34a"},absent:{bg:"#fee2e2",color:"#dc2626"},waiting:{bg:"#fef9c3",color:"#92400e"},excused:{bg:"#fef9c3",color:"#92400e"},accent:{bg:"rgba(64,98,228,0.12)",color:"#1C22A8"},blue:{bg:"#dbeafe",color:"#1d4ed8"},dark:{bg:"#0D0D0D",color:"#4062E4"}};const s=S[tone]||S.default;return<span style={{background:s.bg,color:s.color,fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:6,display:"inline-flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>{children}</span>;}
 function Card({children,style,onClick,dark=false,accent=false}){
-  const base={borderRadius:16,padding:"18px 20px",cursor:onClick?"pointer":"default",transition:"all 0.15s",position:"relative",overflow:"hidden"};
+  const base={borderRadius:22,padding:"18px 20px",cursor:onClick?"pointer":"default",transition:"all 0.15s",position:"relative",overflow:"hidden"};
   const theme=dark
     ?{background:"#0D0D0D",color:"#fff",boxShadow:"0 4px 20px rgba(0,0,0,0.15)"}
     :accent
     ?{background:"#4062E4",color:"#0D0D0D",boxShadow:"0 4px 16px rgba(64,98,228,0.3)"}
-    :{background:"#fff",border:"1px solid #ececef",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"};
+    :{background:"#fff",boxShadow:"0 2px 10px rgba(13,13,13,.06)"};
   return<div onClick={onClick} style={{...base,...theme,...style}}>{children}</div>;
 }
 
@@ -1247,133 +1247,50 @@ function DashboardPage({role,currentPlayer,state,goTo}){
   const challengesDone=currentPlayer?weekChallenges.filter(c=>challengeCompletions.some(cc=>cc.challengeId===c.id&&cc.playerId===currentPlayer.id)).length:0;
   const upcomingAnnouncements=useMemo(()=>[...announcements].filter(a=>(a.endDate||a.date)>=isoToday()).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).slice(0,3),[announcements]);
 
-  return(
-    <div style={{display:"flex",flexDirection:"column",gap:10}}>
-
-      <div className="cards">
-        {(role==="coach"?NAV_COACH:NAV_PLAYER).filter(n=>n.id!=="dashboard").map(({id,label,icon:Icon})=>{
-          const info={matches:`${wins} V, ${draws} N, ${losses} D`,announcements:`${upcomingAnnouncements.length} à venir`,calendar:upcoming?`${confirmCounts.p} présences`:"Rien de prévu",roster:`${players.length} joueurs`}[id];
-          return<button key={id} className="tile menu" onClick={()=>goTo(id)}><Icon size={22}/><b>{label}</b><small>{info||"Ouvrir"}</small></button>;
-        })}
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  const iso=d=>`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  const lead=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+  const day=d=>d?new Date(d+"T00:00:00").toLocaleDateString("fr-BE",{weekday:"short",day:"numeric",month:"short"}):"";
+  const news=upcomingAnnouncements[0];
+  const answered=players.length?Math.round(confirmCounts.p/players.length*100):0;
+  const T=({c="",to,label,children})=><button className={`tile b ${c}`} onClick={()=>goTo(to)}><span className="b-label">{label}</span>{children}</button>;
+  return<div className="bento">
+    <T c="w2 dark" to="matches" label="Prochain match">
+      <b className="b-title">{nextMatch?nextMatch.opponent:"Aucun match prévu"}</b>
+      <div className="b-row"><span><small>Date</small><b>{day(nextMatch?.date)||"—"}</b></span><span><small>Heure</small><b>{nextMatch?.time||"—"}</b></span></div>
+    </T>
+    <T to="calendar" label="Entraînement">
+      <b className="b-big">{upcoming?upcoming.time:"—"}</b>
+      <small>{upcoming?day(upcoming.date):"Rien de prévu"}{role==="player"&&myStatus?`, ${myStatus==="present"?"présente":"absente"}`:""}</small>
+    </T>
+    <T to="calendar" label="Présences">
+      <CircleGauge pct={answered} size={76} stroke={7} color="#4062E4"><b>{confirmCounts.p}</b></CircleGauge>
+      <small>sur {players.length}</small>
+    </T>
+    <T c="w2 h2 dark" to="calendar" label={now.toLocaleDateString("fr-BE",{month:"long",year:"numeric"})}>
+      <div className="cal">
+        {Array.from({length:lead},(_,k)=><i key={"v"+k} style={{background:"none"}}/>)}
+        {Array.from({length:days},(_,k)=>{const d=iso(k+1);const match=matches.some(x=>x.date===d),train=trainings.some(x=>x.date===d);
+          return<i key={d} style={{background:match?"#4062E4":train?"#1C22A8":"#222",outline:d===isoToday()?"2px solid #fff":"none"}}>{k+1}</i>;})}
       </div>
-
-      {/* ── BILAN SAISON — tuile noire large (maquette) ── */}
-      <div onClick={()=>goTo("matches")} style={{background:"#0D0D0D",borderRadius:18,padding:"26px 28px",cursor:"pointer",position:"relative",overflow:"hidden"}}>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1px 1fr 1px 1fr",gap:0,marginBottom:16}}>
-          {[{v:wins,l:"VICTOIRE",c:"#4062E4"},{v:draws,l:"NUL",c:"#fbbf24"},{v:losses,l:"DÉFAITE",c:"#f87171"}].map((s,i)=>(
-            <React.Fragment key={i}>
-              <div style={{textAlign:"center",padding:"4px 0"}}>
-                <p style={{fontSize:56,fontWeight:900,margin:"0 0 6px",color:s.c,lineHeight:1,fontVariantNumeric:"tabular-nums"}}>{s.v}</p>
-                <p style={{fontSize:10.5,color:"rgba(255,255,255,0.3)",margin:0,fontWeight:800,letterSpacing:1.2}}>{s.l}</p>
-              </div>
-              {i<2&&<div style={{background:"rgba(255,255,255,0.08)",margin:"0 16px"}}/>}
-            </React.Fragment>
-          ))}
-        </div>
-        <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:14,display:"flex",gap:20}}>
-          <span style={{fontSize:13,color:"rgba(255,255,255,0.4)",fontWeight:600}}><span style={{color:"#4062E4",fontWeight:800}}>{gf}</span> buts marqués</span>
-          <span style={{fontSize:13,color:"rgba(255,255,255,0.4)",fontWeight:600}}><span style={{color:"#f87171",fontWeight:800}}>{ga}</span> buts encaissés</span>
-        </div>
-      </div>
-
-      {/* ── ROW 2: Entraînement (blanc) + Match (vert vif) — maquette ── */}
-      <div className="grid-2">
-        {/* Entraînement — blanc */}
-        <div onClick={()=>goTo("calendar")} style={{background:"#fff",borderRadius:16,padding:"18px 20px",cursor:"pointer",border:"1px solid #ececef",boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
-          <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:10}}>
-            <div style={{width:30,height:30,borderRadius:9,background:"#f0f0f2",display:"flex",alignItems:"center",justifyContent:"center"}}><CalendarDays size={15} color="#8e8e99"/></div>
-            <span style={{fontSize:10,fontWeight:800,color:"#8e8e99",textTransform:"uppercase",letterSpacing:0.9}}>Prochain entraînement</span>
-          </div>
-          {upcoming?(
-            <>
-              <p style={{fontSize:14.5,fontWeight:800,margin:"0 0 3px",color:"#0D0D0D",letterSpacing:-0.2,textTransform:"capitalize"}}>{fmtDateLong(upcoming.date)}</p>
-              <p style={{color:"#8e8e99",fontSize:12,margin:"0 0 10px",display:"flex",alignItems:"center",gap:4}}><Clock size={10}/>{upcoming.time}{upcoming.field&&` · ${upcoming.field}`}</p>
-              {role==="coach"&&<div style={{display:"flex",gap:5}}>
-                {[{bg:"#dcfce7",c:"#16a34a",I:CheckCircle2,v:confirmCounts.p},{bg:"#fee2e2",c:"#dc2626",I:XCircle,v:confirmCounts.a},{bg:"#f3f3f5",c:"#6b6b7a",I:MinusCircle,v:confirmCounts.w}].map(({bg,c,I,v},i)=>(
-                  <span key={i} style={{background:bg,color:c,fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:999,display:"inline-flex",alignItems:"center",gap:3}}><I size={9}/> {v}</span>
-                ))}
-              </div>}
-              {role==="player"&&myStatus&&<span style={{background:myStatus==="present"?"#dcfce7":"#fee2e2",color:myStatus==="present"?"#16a34a":"#dc2626",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:999}}>{myStatus==="present"?"Confirmé":"Absent"}</span>}
-            </>
-          ):<p style={{color:"#b0b0bc",fontSize:13,margin:0}}>Aucun planifié</p>}
-        </div>
-
-        {/* Prochain match — vert vif (maquette) */}
-        <div onClick={()=>goTo("matches")} style={{background:"#4062E4",borderRadius:16,padding:"18px 20px",cursor:"pointer"}}>
-          <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:10}}>
-            <div style={{width:30,height:30,borderRadius:9,background:"rgba(0,0,0,0.1)",display:"flex",alignItems:"center",justifyContent:"center"}}><Swords size={15} color="#0D0D0D"/></div>
-            <span style={{fontSize:10,fontWeight:800,color:"rgba(0,0,0,0.5)",textTransform:"uppercase",letterSpacing:0.9}}>Prochain match</span>
-          </div>
-          {nextMatch?(
-            <>
-              <p style={{fontSize:14.5,fontWeight:800,margin:"0 0 3px",color:"#0D0D0D",letterSpacing:-0.2}}>vs {nextMatch.opponent}</p>
-              <p style={{color:"rgba(0,0,0,0.5)",fontSize:12,margin:"0 0 9px"}}>{fmtDateShort(nextMatch.date)}{nextMatch.time?` · ${nextMatch.time}`:""} · {nextMatch.venue}</p>
-              <span style={{background:"rgba(0,0,0,0.12)",color:"#0D0D0D",fontSize:10.5,fontWeight:700,padding:"3px 9px",borderRadius:999}}>{matchTypeLabel(nextMatch.type)}</span>
-            </>
-          ):<p style={{color:"rgba(0,0,0,0.45)",fontSize:13,margin:0}}>Aucun planifié</p>}
-        </div>
-      </div>
-
-      {/* ── OBJECTIF COLLECTIF — blanc avec barre verte (maquette) ── */}
-      <div onClick={()=>goTo("collective")} style={{background:"#fff",borderRadius:16,padding:"18px 20px",cursor:"pointer",border:"1px solid #ececef",boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
-        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
-          <div style={{width:30,height:30,borderRadius:9,background:"rgba(64,98,228,0.12)",display:"flex",alignItems:"center",justifyContent:"center"}}><Target size={15} color="#1C22A8"/></div>
-          <span style={{fontSize:10,fontWeight:800,color:"#8e8e99",textTransform:"uppercase",letterSpacing:0.9}}>Objectif collectif</span>
-        </div>
-        <p style={{fontSize:32,fontWeight:900,margin:"0 0 10px",color:"#0D0D0D",letterSpacing:-1,lineHeight:1}}>
-          {Math.round(collectiveTotal)}<span style={{fontSize:16,fontWeight:600,color:"#8e8e99"}}> / {collectiveGoal.targetKm} km</span>
-        </p>
-        <div style={{background:"#f0f0f2",borderRadius:999,height:5,overflow:"hidden"}}>
-          <div style={{width:`${collPct}%`,height:"100%",background:"#4062E4",borderRadius:999,transition:"width 0.6s ease"}}/>
-        </div>
-        {role==="player"&&goal&&<p style={{fontSize:11.5,color:"#8e8e99",margin:"8px 0 0"}}>Ma contribution : <span style={{color:"#1C22A8",fontWeight:700}}>{myKm} km</span></p>}
-      </div>
-
-      {/* ── ANNONCES — reprend le style de la page Annonces ── */}
-      {upcomingAnnouncements.length>0&&<div>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:9}}>
-          <span style={{fontSize:10,fontWeight:800,color:"#8e8e99",textTransform:"uppercase",letterSpacing:0.9,display:"flex",alignItems:"center",gap:6}}><Megaphone size={12}/> Annonces</span>
-          <button onClick={()=>goTo("announcements")} style={{background:"none",border:"none",color:"#1C22A8",fontSize:11.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Tout voir</button>
-        </div>
-        <div style={{display:"flex",flexDirection:"column",gap:8}}>
-          {upcomingAnnouncements.map((a,i)=>{
-            const c=ANNOUNCE_COLORS[i%ANNOUNCE_COLORS.length];const{small,big}=fmtAnnounceBadge(a);
-            return<div key={a.id} onClick={()=>goTo("announcements")} style={{background:"#fff",border:"1px solid #ececef",borderRadius:14,padding:11,display:"flex",gap:12,alignItems:"center",cursor:"pointer",boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
-              <div style={{background:c.bg,borderRadius:10,minWidth:58,padding:"7px 6px",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                <span style={{fontSize:8,fontWeight:800,color:c.text,textTransform:"uppercase",letterSpacing:0.3,textAlign:"center",lineHeight:1.2}}>{small}</span>
-                <span style={{fontSize:14.5,fontWeight:900,color:c.text,marginTop:2}}>{big}</span>
-              </div>
-              <div style={{flex:1,minWidth:0}}>
-                <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{a.title}</p>
-                {a.location&&<p style={{margin:"2px 0 0",fontSize:11,color:"#a0a0ab",display:"flex",alignItems:"center",gap:3}}><MapPin size={9}/>{a.location}</p>}
-              </div>
-              <ChevronRight size={15} color="#c0c0cc" style={{flexShrink:0}}/>
-            </div>;
-          })}
-        </div>
-      </div>}
-
-      {/* ── QUICK ACTIONS — pills (maquette) ── */}
-      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-        {role==="coach"?(
-          [{label:"Effectif",id:"roster",icon:Users},{label:"Présences",id:"attendance",icon:ClipboardCheck},{label:"Bibliothèque",id:"sessions",icon:BookOpen}].map(({label,id,icon:Icon})=>(
-            <button key={id} onClick={()=>goTo(id)} style={{display:"flex",alignItems:"center",gap:7,padding:"9px 18px",borderRadius:999,border:"1.5px solid #e8e8ec",background:"#fff",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:700,color:"#3c3c43",boxShadow:"0 1px 3px rgba(0,0,0,0.04)",transition:"all 0.12s"}}>
-              <Icon size={14} color="#1C22A8" strokeWidth={2}/>{label}
-            </button>
-          ))
-        ):weekChallenges.length>0&&(
-          <div onClick={()=>goTo("challenges")} style={{display:"flex",alignItems:"center",gap:12,padding:"14px 18px",borderRadius:16,border:"1px solid #ececef",background:"#fff",cursor:"pointer",boxShadow:"0 1px 4px rgba(0,0,0,0.04)",width:"100%"}}>
-            <div style={{width:34,height:34,borderRadius:10,background:"#fefce8",border:"1px solid #fef08a",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Flame size={16} color="#ca8a04"/></div>
-            <div style={{flex:1}}>
-              <p style={{margin:0,fontWeight:800,fontSize:14,color:"#0D0D0D",letterSpacing:-0.2}}>{weekChallenges.length} défi{weekChallenges.length>1?"s":""} cette semaine</p>
-              <p style={{margin:"2px 0 0",fontSize:11.5,color:"#8e8e99"}}>{challengesDone}/{weekChallenges.length} terminés</p>
-            </div>
-            <ChevronRight size={16} color="#c0c0cc"/>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+      <small>Bleu clair : match. Bleu foncé : entraînement.</small>
+    </T>
+    <T c="w2" to="matches" label="Saison">
+      <div className="b-row">{[[wins,"Victoires"],[draws,"Nuls"],[losses,"Défaites"],[`${gf}-${ga}`,"Buts"]].map(([v,l])=><span key={l}><small>{l}</small><b className="b-title">{v}</b></span>)}</div>
+      <div className="b-bar">{[[wins,"#4062E4"],[draws,"#b9c4f5"],[losses,"#0D0D0D"]].map(([v,c])=><i key={c} style={{flex:v,background:c}}/>)}</div>
+    </T>
+    <T c="w2 blue" to="collective" label="Objectif collectif">
+      <b className="b-big">{collPct}%</b>
+      <div className="b-bar"><i style={{width:`${collPct}%`,background:"#fff"}}/></div>
+      <small>{Math.round(collectiveTotal)} sur {collectiveGoal.targetKm||0} km</small>
+    </T>
+    <T c="w2" to="announcements" label="À la une">
+      <b className="b-title">{news?news.title:"Aucune annonce"}</b>
+      <small>{news?day(news.date):""}</small>
+    </T>
+    <T to="career" label="Carrière"><b className="b-title">Mes chronos</b></T>
+    <T to="challenges" label="Défis"><b className="b-big">{currentPlayer?`${challengesDone}/${weekChallenges.length}`:weekChallenges.length}</b><small>cette semaine</small></T>
+  </div>;
 }
 
 /* MATCHES MODULE */
@@ -2214,8 +2131,8 @@ function AnnouncementCard({a,role,idx,onEdit,onDelete}){
     {a.image&&<img src={a.image} alt="" onClick={()=>setLightbox(true)} style={{width:"100%",height:open?"auto":180,objectFit:"cover",display:"block",cursor:"pointer"}}/>}
     <div style={{padding:20}}>
       <p style={{margin:0,fontSize:12,color:"#1C22A8",fontWeight:700}}>{small.toLowerCase()}{a.time?`, ${a.time}`:""}{a.location?`, ${a.location}`:""}</p>
-      <h3 style={{fontFamily:"Georgia,serif",fontSize:24,lineHeight:1.2,margin:"8px 0",borderBottom:"2px solid #0D0D0D",paddingBottom:10}}>{a.title}</h3>
-      {a.description&&<p style={{fontFamily:"Georgia,serif",fontSize:15,lineHeight:1.65,margin:0,whiteSpace:"pre-line",...(open?{}:{overflow:"hidden",display:"-webkit-box",WebkitLineClamp:3,WebkitBoxOrient:"vertical"})}}>{a.description}</p>}
+      <h3 style={{fontSize:20,fontWeight:800,letterSpacing:-0.4,lineHeight:1.25,margin:"6px 0 8px"}}>{a.title}</h3>
+      {a.description&&<p style={{fontSize:14,color:"#55555f",lineHeight:1.6,margin:0,whiteSpace:"pre-line",...(open?{}:{overflow:"hidden",display:"-webkit-box",WebkitLineClamp:3,WebkitBoxOrient:"vertical"})}}>{a.description}</p>}
       <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}>
         {long&&<Btn size="sm" variant="accent" onClick={()=>setOpen(!open)}>{open?"Réduire":"Lire la suite"}</Btn>}
         {role==="coach"&&(!confirmDel?<><Btn size="sm" variant="ghost" onClick={()=>onEdit(a)}>Modifier</Btn><Btn size="sm" variant="danger" onClick={()=>setConfirmDel(true)}>Supprimer</Btn></>
@@ -2520,7 +2437,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
     {/* Mes records / évolution du chrono */}
     <Card style={{marginBottom:16}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
-        <h2 style={{fontSize:17,fontWeight:800,color:"#111113",margin:0}}>Mes records</h2>
+        <h2 style={{fontSize:28,fontWeight:800,color:"#111113",margin:0}}>Mes records</h2>
         {role==="coach"&&onAddTrial&&<Btn size="sm" variant="ghost" onClick={onAddTrial}><Plus size={12}/> Chrono</Btn>}
         {role==="player"&&onAddTrial&&<Btn size="sm" variant="ghost" onClick={onAddTrial}><Plus size={12}/> Proposer un chrono</Btn>}
       </div>
@@ -3496,6 +3413,20 @@ const GlobalStyles=()=>(
     .player-stats{display:flex;justify-content:space-between;gap:6px;font-size:10px}
     .player-stats b{display:block;font-size:12px}
     .run{background:#0D0D0D;color:#fff;border-radius:22px;padding:20px;margin:12px 0 16px}
+
+    .bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:12px}
+    .bento .b{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:10px;padding:18px;cursor:pointer}
+    .bento .w2{grid-column:span 2}.bento .h2{grid-row:span 2}
+    .bento .dark{background:#0D0D0D;color:#fff}.bento .blue{background:#1C22A8;color:#fff}
+    .bento small{font-size:11px;opacity:.65;display:block}
+    .b-label{font-size:12px;font-weight:600;text-transform:capitalize}
+    .b-title{font-size:21px;font-weight:800;letter-spacing:-.4px;display:block}
+    .b-big{font-size:40px;font-weight:800;letter-spacing:-1.5px}
+    .b-row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+    .b-bar{display:flex;height:8px;border-radius:9px;overflow:hidden;background:rgba(128,128,128,.2)}
+    .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;justify-items:center}
+    .cal i{font-style:normal;font-size:11px;width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center}
+    @media(max-width:800px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
     /* ── MODAL ── en-tête collant + défilement interne fiable sur mobile */
     .modal-panel{max-height:min(88vh,88dvh);}
