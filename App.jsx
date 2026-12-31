@@ -487,8 +487,33 @@ function Avatar({player,size=36}){
 }
 
 /* NAV */
-const NAV_COACH=[{id:"dashboard",label:"Accueil",icon:Home},{id:"profile",label:"Mon profil",icon:Users},{id:"matches",label:"Centre de match",icon:Swords},{id:"calendar",label:"Planning",icon:CalendarDays},{id:"announcements",label:"Actualités",icon:Megaphone},{id:"career",label:"Progression",icon:Trophy},{id:"physical",label:"Préparation physique",icon:Activity},{id:"collective",label:"Projet collectif",icon:Target},{id:"roster",label:"Joueurs",icon:Users},{id:"attendance",label:"Disponibilités",icon:ClipboardCheck},{id:"vacations",label:"Absences",icon:Plane},{id:"sessions",label:"Séances & exercices",icon:BookOpen},{id:"challenges",label:"Objectifs",icon:Flame},{id:"settings",label:"Paramètres",icon:Settings}];
-const NAV_PLAYER=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"vacations",label:"Vacances",icon:Plane},{id:"challenges",label:"Défis",icon:Flame}];
+const NAV_COACH=[
+ {id:"dashboard",label:"Accueil",icon:Home},
+ {id:"matches",label:"Matchs",icon:Swords},
+ {id:"calendar",label:"Calendrier",icon:CalendarDays},
+ {id:"roster",label:"Effectif",icon:Users},
+ {id:"attendance",label:"Présences",icon:ClipboardCheck},
+ {id:"profile",label:"Mon profil",icon:UserCircle},
+ {id:"career",label:"Statistiques",icon:Trophy},
+ {id:"sessions",label:"Séances",icon:BookOpen},
+ {id:"physical",label:"Préparation physique",icon:Activity},
+ {id:"challenges",label:"Défis",icon:Flame},
+ {id:"announcements",label:"Actualités",icon:Megaphone},
+ {id:"collective",label:"Objectif collectif",icon:Target},
+ {id:"vacations",label:"Absences",icon:Plane},
+ {id:"settings",label:"Paramètres",icon:Settings}
+];
+const NAV_PLAYER=[
+ {id:"dashboard",label:"Accueil",icon:Home},
+ {id:"matches",label:"Matchs",icon:Swords},
+ {id:"calendar",label:"Calendrier",icon:CalendarDays},
+ {id:"career",label:"Ma progression",icon:Trophy},
+ {id:"physical",label:"Préparation physique",icon:Activity},
+ {id:"challenges",label:"Défis",icon:Flame},
+ {id:"announcements",label:"Actualités",icon:Megaphone},
+ {id:"collective",label:"Objectif collectif",icon:Target},
+ {id:"vacations",label:"Mes disponibilités",icon:Plane}
+];
 
 // Logo géré dynamiquement — stocké en localStorage
 function useClubLogo(teamProfile, teamId, onProfileUpdate){
@@ -504,22 +529,26 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 
 
 const NAV_SECTIONS_COACH=[
-  {section:"PILOTER",items:["dashboard","matches","calendar"]},
-  {section:"GÉRER L'ÉQUIPE",items:["roster","attendance","profile","career"]},
-  {section:"FAIRE PROGRESSER",items:["sessions","physical","challenges"]},
-  {section:"FAIRE VIVRE LE CLUB",items:["announcements","collective","vacations"]},
-  {section:"CONFIGURATION",items:["settings"]},
+ {id:"home",section:"ACCUEIL",items:["dashboard"]},
+ {id:"matchday",section:"PRÉPARER & SUIVRE",items:["matches","calendar"]},
+ {id:"squad",section:"GÉRER L'EFFECTIF",items:["roster","attendance","profile"]},
+ {id:"performance",section:"FAIRE PROGRESSER",items:["career","sessions","physical","challenges"]},
+ {id:"club",section:"VIE DU GROUPE",items:["announcements","collective","vacations"]},
+ {id:"admin",section:"ESPACE CLUB",items:["settings"]}
 ];
 const NAV_SECTIONS_PLAYER=[
-  {section:"MON QUOTIDIEN",items:["dashboard","matches","calendar"]},
-  {section:"MON ÉQUIPE",items:["career","announcements","collective"]},
-  {section:"MA PROGRESSION",items:["physical","challenges"]},
-  {section:"MES DISPONIBILITÉS",items:["vacations"]},
+ {id:"home",section:"ACCUEIL",items:["dashboard"]},
+ {id:"matchday",section:"MATCHS & RENDEZ-VOUS",items:["matches","calendar"]},
+ {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]},
+ {id:"club",section:"VIE DU GROUPE",items:["announcements","collective","vacations"]}
 ];
 
 function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel}){
   const allNav=role==="coach"?NAV_COACH:NAV_PLAYER;
   const sections=role==="coach"?NAV_SECTIONS_COACH:NAV_SECTIONS_PLAYER;
+  const activeSection=sections.find(g=>g.items.includes(page))?.id||"home";
+  const [expanded,setExpanded]=useState(activeSection);
+  useEffect(()=>{setExpanded(activeSection);},[activeSection]);
   return(
     <>
       {mobileOpen&&<div className="mobile-overlay" onClick={()=>setMobileOpen(false)} style={{position:"fixed",inset:0,background:"rgba(16,36,58,0.42)",zIndex:199,backdropFilter:"blur(4px)"}}/>}
@@ -541,23 +570,26 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
 
         {/* Nav */}
         <nav className="sidebar-nav">
-          {sections.map(({section,items},si)=>{
-            const navItems=allNav.filter(n=>items.includes(n.id));
-            if(!navItems.length) return null;
-            return(
-              <div key={si}>
-                {section&&<div className="sidebar-section-label">{section}</div>}
-                {navItems.map(it=>{
-                  const Icon=it.icon;const active=page===it.id;
-                  return(
-                    <button key={it.id} onClick={()=>setPage(it.id)} className={`snav-item${active?" active":""}`}>
-                      <Icon size={17} strokeWidth={active?2.2:1.8} style={{flexShrink:0}}/>
-                      <span>{it.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            );
+          {sections.map(group=>{
+            const navItems=allNav.filter(n=>group.items.includes(n.id));
+            if(!navItems.length)return null;
+            const open=expanded===group.id;
+            const active=group.items.includes(page);
+            const GroupIcon=({home:Home,matchday:CalendarDays,squad:Users,performance:ChartNoAxesCombined,club:MessagesSquare,admin:Settings})[group.id]||Layers;
+            if(group.id==="home"){
+              const item=navItems[0],Icon=item.icon;
+              return <button key={group.id} onClick={()=>setPage(item.id)} className={`snav-item nav-home${page===item.id?" active":""}`}><Icon size={17}/><span>{item.label}</span></button>;
+            }
+            return <div key={group.id} className={`sidebar-group${open?" is-open":""}`}>
+              <button type="button" className={`sidebar-group-trigger${active?" has-active":""}`} aria-expanded={open} onClick={()=>setExpanded(open?"":group.id)}>
+                <GroupIcon size={16}/><span>{group.section}</span><ChevronDown size={14} className="sidebar-group-chevron"/>
+                {active&&<i className="sidebar-group-dot"/>}
+              </button>
+              {open&&<div className="sidebar-group-items">{navItems.map(it=>{
+                const Icon=it.icon,isActive=page===it.id;
+                return <button key={it.id} onClick={()=>setPage(it.id)} className={`snav-item${isActive?" active":""}`}><Icon size={16} strokeWidth={isActive?2.2:1.8}/><span>{it.label}</span></button>;
+              })}</div>}
+            </div>;
           })}
         </nav>
 
