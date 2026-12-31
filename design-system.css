@@ -295,3 +295,87 @@ button, input, select, textarea { font-family:'DM Sans',Inter,system-ui,sans-ser
  .lineup-savebar,.convocation-savebar {align-items:stretch;flex-direction:column;}
  .lineup-savebar button,.convocation-savebar button {width:100%;}
 }
+
+
+/* Product architecture pass — compact rhythm, blue-slate surfaces, tactical workspace */
+:root {
+ --midnight:#10243A;
+ --deep-surface:#19334C;
+ --canvas:#EEF2F7;
+ --surface:#FFFFFF;
+ --text-primary:#172B40;
+ --text-secondary:#526579;
+ --muted:#8192A5;
+ --line:#E2E9F1;
+ --accent:#00A9E8;
+}
+html,body,#root {background:var(--canvas);color:var(--text-primary);}
+.sidebar {background:#E8EEF4 !important;border-right:1px solid #D9E3EC !important;}
+.sidebar-logo-area {background:transparent !important;border-bottom:1px solid #D9E3EC !important;}
+.sidebar-logo-area p {color:var(--text-primary) !important;}
+.sidebar .snav-item {color:#526579 !important;border-radius:11px !important;}
+.sidebar .snav-item:hover {background:#DCE8F0 !important;color:#173B56 !important;}
+.sidebar .snav-item.active {background:#D6F1FB !important;color:#0876A7 !important;box-shadow:inset 3px 0 #00A9E8 !important;}
+.sidebar-section-label {color:#8192A5 !important;}
+.sidebar-footer {border-top:1px solid #D9E3EC !important;}
+.mobile-overlay {background:rgba(16,36,58,.38) !important;}
+.mobile-topbar,.main-header {background:rgba(255,255,255,.92) !important;border-color:#E2E9F1 !important;}
+.mobile-topbar p,.main-header h1 {color:#172B40 !important;}
+.main-content {background:#EEF2F7 !important;}
+.main-content .tile,.main-content .card,.main-content .modal,.main-content .panel {box-shadow:0 4px 18px rgba(16,36,58,.055) !important;}
+.main-content button:focus-visible,.sidebar button:focus-visible {outline:3px solid rgba(0,169,232,.35) !important;outline-offset:2px;}
+/* No pure black surfaces or black text in the active application shell. */
+.sidebar,.sidebar *,.main-header,.mobile-topbar,.main-content {--ink:#172B40;}
+.sidebar-logo-area > div:first-child > div:not(:has(img)) {background:#19334C !important;}
+.main-header button[style*="background: rgb(13, 13, 13)"],
+.main-header button[style*="background:#0D0D0D"] {background:#19334C !important;}
+/* Compact calendar: less height, tighter cells, lighter markers. */
+.shared-calendar {padding:12px;border-radius:15px;}
+.shared-calendar-head {margin-bottom:9px;}
+.shared-calendar-head strong {font-size:14px;}
+.shared-calendar-grid {gap:3px;}
+.shared-calendar-weekday {font-size:9px;padding:2px 0;}
+.shared-calendar-day {aspect-ratio:1.35;min-height:27px;border-radius:7px;gap:1px;font-size:10px;}
+.shared-calendar-day.is-selected {background:#DDF4FC;color:#075D80;border-color:#8ED7F0;}
+.shared-calendar-day.is-today {border-color:#00A9E8;color:#0876A7;}
+.calendar-markers {height:3px;}
+.calendar-markers b,.shared-calendar-legend i {width:4px;height:4px;}
+.shared-calendar-legend {margin-top:8px;font-size:9px;}
+.dashboard-calendar-tile .shared-calendar {padding:7px;}
+.dashboard-calendar-tile .shared-calendar-day {min-height:22px;aspect-ratio:1.55;font-size:9px;}
+/* Tactical composition becomes a wide coach workspace rather than a narrow modal form. */
+.lineup-editor {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);align-items:start;gap:12px;}
+.lineup-editor > .lineup-toolbar,.lineup-editor > .lineup-summary,.lineup-editor > .lineup-savebar {grid-column:1/-1;}
+.lineup-editor > .pitch,.lineup-editor > .lineup-readonly {grid-column:1;grid-row:auto;}
+.lineup-editor > .lineup-slot-panel,.lineup-editor > .lineup-bench {grid-column:2;}
+.lineup-editor > .pitch {grid-row:3 / span 2;max-width:none;min-height:540px;}
+.lineup-editor > .lineup-slot-panel {grid-row:3;}
+.lineup-editor > .lineup-bench {grid-row:4;}
+.lineup-editor .lineup-player-options {grid-template-columns:1fr;max-height:380px;}
+.lineup-editor .lineup-player-options > button {padding:9px 10px;}
+.lineup-editor .lineup-summary {background:#F5F8FB;}
+.main-content .pitch {background:repeating-linear-gradient(0deg,#1B7056 0 10%,#207B5E 10% 20%) !important;}
+.main-content .pitch .spot i {width:40px;height:40px;background:#F7FAFC;color:#173B56;}
+.main-content .pitch .spot.on i {background:#DDF4FC;color:#075D80;outline-color:#65CFF2;}
+.main-content .pitch .spot span {background:#173B56;color:#fff;}
+.lineup-slot-panel,.lineup-bench {box-shadow:0 4px 16px rgba(16,36,58,.045);}
+.formation-picker button.is-active {background:#DDF4FC;color:#075D80;border-color:#8ED7F0;}
+.lineup-player-options > button.is-picked {background:#EFFAFF;border-color:#8ED7F0;}
+.lineup-savebar,.convocation-savebar {background:rgba(247,250,252,.97);border-color:#DDE6EE;}
+.convocation-summary {background:#F3F7FA;}
+.convocation-filters button.is-active {background:#DDF4FC;color:#075D80;border-color:#8ED7F0;}
+.convocation-player-grid > button.is-selected {background:#EFFAFF;border-color:#8ED7F0;box-shadow:inset 3px 0 #00A9E8;}
+.convocation-upload label {background:#19334C;}
+@media(max-width:850px) {
+ .lineup-editor {grid-template-columns:1fr;}
+ .lineup-editor > .lineup-toolbar,.lineup-editor > .lineup-summary,.lineup-editor > .lineup-savebar,
+ .lineup-editor > .pitch,.lineup-editor > .lineup-slot-panel,.lineup-editor > .lineup-bench {grid-column:1;grid-row:auto;}
+ .lineup-editor > .pitch {min-height:440px;}
+ .lineup-editor .lineup-player-options {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:520px) {
+ .shared-calendar-day {min-height:24px;aspect-ratio:1.2;}
+ .shared-calendar-legend {gap:9px;}
+ .lineup-editor > .pitch {min-height:390px;}
+ .lineup-editor .lineup-player-options {grid-template-columns:1fr;}
+}
