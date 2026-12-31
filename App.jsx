@@ -125,9 +125,29 @@ function mapTeamRow(t,role,label,name){
   };
 }
 async function fetchMyTeams(userId){
-  const{data,error}=await supabase.from("team_members").select("role,label,name,teams(*)").eq("user_id",userId);
-  if(error||!data)return[];
-  return data.filter(r=>r.teams).map(r=>mapTeamRow(r.teams,r.role,r.label,r.name));
+  // Les comptes T1 historiques peuvent avoir owner_id sur teams sans ligne
+  // correspondante dans team_members. On récupère les deux sources afin
+  // qu'un propriétaire retrouve son équipe sans passer par un code d'invitation.
+  const [membersResult, ownedResult] = await Promise.all([
+    supabase.from("team_members").select("role,label,name,teams(*)").eq("user_id",userId),
+    supabase.from("teams").select("*").eq("owner_id",userId),
+  ]);
+
+  const byId = new Map();
+  for(const row of membersResult.data||[]){
+    if(!row.teams) continue;
+    byId.set(row.teams.id,mapTeamRow(row.teams,row.role,row.label,row.name));
+  }
+  for(const team of ownedResult.data||[]){
+    if(!byId.has(team.id)){
+      byId.set(team.id,mapTeamRow(team,"owner","Entraîneur principal (T1)"));
+    }
+  }
+  if(membersResult.error && ownedResult.error){
+    console.error("fetchMyTeams:",membersResult.error,ownedResult.error);
+    return [];
+  }
+  return [...byId.values()];
 }
 async function createTeam(userId,email,personName,{name,category}){
   const id=uid("team");
