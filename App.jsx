@@ -258,13 +258,13 @@ function trialDaysLeft(team){
 const POSITIONS=["Gardien","Défenseur","Milieu","Attaquant"];
 const POSITION_COLORS={
   "Gardien":{bg:"#fff1e0",text:"#c2650a",ring:"#f59e0b"},
-  "Défenseur":{bg:"#e3f0ff",text:"#1d5fd6",ring:"#3b82f6"},
+  "Défenseur":{bg:"#E5F7FD",text:"#0876A7",ring:"#00A9E8"},
   "Milieu":{bg:"#e6faec",text:"#16803c",ring:"#22c55e"},
   "Attaquant":{bg:"#ffe7e7",text:"#c0281f",ring:"#ef4444"},
 };
 function positionColor(pos){return POSITION_COLORS[pos]||{bg:"#f3f3f5",text:"#6b6b7a",ring:"#a0a0ab"};}
 const THEMES_SEANCE=["Conservation","Pressing","Finition","Transitions","Jeu de tête","Physique"];
-const EVENT_TYPES=[{id:"goal",label:"But",color:"#16a34a"},{id:"penalty",label:"But (pen.)",color:"#16a34a"},{id:"assist",label:"Passe déc.",color:"#2563eb"},{id:"yellow",label:"Carton jaune",color:"#ca8a04"},{id:"red",label:"Carton rouge",color:"#dc2626"}];
+const EVENT_TYPES=[{id:"goal",label:"But",color:"#16a34a"},{id:"penalty",label:"But (pen.)",color:"#16a34a"},{id:"assist",label:"Passe déc.",color:"#0876A7"},{id:"yellow",label:"Carton jaune",color:"#ca8a04"},{id:"red",label:"Carton rouge",color:"#dc2626"}];
 
 function toLocalISODate(d){const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,"0");const day=String(d.getDate()).padStart(2,"0");return`${y}-${m}-${day}`;}
 function isoToday(){return toLocalISODate(new Date());}
@@ -397,7 +397,7 @@ function computeCareerStats(player,{trainings,attendanceConfirm,kmLogs,timeTrial
 /* UI PRIMITIVES */
 const YC=()=><span style={{display:"inline-block",width:10,height:14,background:"#f59e0b",borderRadius:2,flexShrink:0}}/>;
 const RC=()=><span style={{display:"inline-block",width:10,height:14,background:"#ef4444",borderRadius:2,flexShrink:0}}/>;
-function EventIcon({type}){if(type==="goal")return<CircleDot size={13} color="#111113"/>;if(type==="penalty")return<CircleDot size={13} color="#111113"/>;if(type==="assist")return<Target size={12} color="#2563eb"/>;if(type==="yellow")return<YC/>;if(type==="red")return<RC/>;return null;}
+function EventIcon({type}){if(type==="goal")return<CircleDot size={13} color="#111113"/>;if(type==="penalty")return<CircleDot size={13} color="#111113"/>;if(type==="assist")return<Target size={12} color="#0876A7"/>;if(type==="yellow")return<YC/>;if(type==="red")return<RC/>;return null;}
 function ProgressBar({value,max,height=5,color="#e02020"}){const pct=max>0?Math.min(100,Math.round((value/max)*100)):0;return<div style={{width:"100%",background:"#f0f0f2",borderRadius:999,height,overflow:"hidden"}}><div style={{width:`${pct}%`,height:"100%",background:color,borderRadius:999,transition:"width 0.5s ease"}}/></div>;}
 function SectionTitle({title,subtitle,action}){
   return(
@@ -411,7 +411,7 @@ function SectionTitle({title,subtitle,action}){
   );
 }
 
-function Badge({children,tone="default"}){const S={default:{bg:"#f3f3f5",color:"#6b6b7a"},present:{bg:"#dcfce7",color:"#16a34a"},absent:{bg:"#fee2e2",color:"#dc2626"},waiting:{bg:"#fef9c3",color:"#92400e"},excused:{bg:"#fef9c3",color:"#92400e"},accent:{bg:"rgba(64,98,228,0.12)",color:"#10243A"},blue:{bg:"#dbeafe",color:"#1d4ed8"},dark:{bg:"#0D0D0D",color:"#00A9E8"}};const s=S[tone]||S.default;return<span style={{background:s.bg,color:s.color,fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:6,display:"inline-flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>{children}</span>;}
+function Badge({children,tone="default"}){const S={default:{bg:"#f3f3f5",color:"#6b6b7a"},present:{bg:"#dcfce7",color:"#16a34a"},absent:{bg:"#fee2e2",color:"#dc2626"},waiting:{bg:"#fef9c3",color:"#92400e"},excused:{bg:"#fef9c3",color:"#92400e"},accent:{bg:"rgba(0,169,232,0.12)",color:"#10243A"},blue:{bg:"#E5F7FD",color:"#0876A7"},dark:{bg:"#0D0D0D",color:"#00A9E8"}};const s=S[tone]||S.default;return<span style={{background:s.bg,color:s.color,fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:6,display:"inline-flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>{children}</span>;}
 function Card({children,style,onClick,dark=false,accent=false}){
   const base={borderRadius:22,padding:"18px 20px",cursor:onClick?"pointer":"default",transition:"all 0.15s",position:"relative",overflow:"hidden"};
   const theme=dark
@@ -1182,7 +1182,7 @@ function LoginScreen({players,onLogin,clubLogo,team}){
         </div>
 
         {step==="choose"&&<div style={{display:"flex",flexDirection:"column",gap:9}}>
-          {[{id:"coach",label:"Espace coach",sub:"Gestion complète",icon:Shield,c:"#00A9E8",bg:"#0D0D0D"},{id:"player",label:"Espace joueur",sub:"Mon profil et suivi",icon:Footprints,c:"#2563eb",bg:"#eff6ff"}].map(it=>(
+          {[{id:"coach",label:"Espace coach",sub:"Gestion complète",icon:Shield,c:"#00A9E8",bg:"#0D0D0D"},{id:"player",label:"Espace joueur",sub:"Mon profil et suivi",icon:Footprints,c:"#0876A7",bg:"#EFFAFF"}].map(it=>(
             <button key={it.id} onClick={()=>setStep(it.id==="coach"?"coach-pin":"player-select")} style={{display:"flex",alignItems:"center",gap:13,padding:"13px 15px",borderRadius:12,border:"1px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
               <div style={{width:36,height:36,borderRadius:9,background:it.bg,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><it.icon size={17} color={it.c}/></div>
               <div style={{flex:1}}><p style={{margin:0,fontWeight:700,fontSize:13.5,color:"#111113"}}>{it.label}</p><p style={{margin:0,fontSize:11.5,color:"#8e8e99"}}>{it.sub}</p></div>
@@ -1233,7 +1233,7 @@ function SharedMonthCalendar({trainings=[],matches=[],selectedDate=isoToday(),on
   const count=new Date(year,month+1,0).getDate();
   const pad=n=>String(n).padStart(2,"0");
   const toIso=d=>`${year}-${pad(month+1)}-${pad(d)}`;
-  const shift=n=>setVisibleMonth(new Date(year,month+n,1));
+  const shift=n=>{const next=new Date(year,month+n,1);setVisibleMonth(next);onSelect?.(`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,"0")}-01`);};
   const trainingDates=new Set(trainings.map(t=>t.date));
   const matchDates=new Set(matches.map(m=>m.date));
   return <section className={`shared-calendar ${compact?"is-compact":""}`} aria-label="Calendrier mensuel">
@@ -1305,7 +1305,7 @@ function DashboardPage({role,currentPlayer,state,goTo}){
     </div>
     <T c="w2" to="matches" label="Saison">
       <div className="b-row">{[[wins,"Victoires"],[draws,"Nuls"],[losses,"Défaites"],[`${gf}-${ga}`,"Buts"]].map(([v,l])=><span key={l}><small>{l}</small><b className="b-title">{v}</b></span>)}</div>
-      <div className="b-bar">{[[wins,"#00A9E8"],[draws,"#b9c4f5"],[losses,"#0D0D0D"]].map(([v,c])=><i key={c} style={{flex:v,background:c}}/>)}</div>
+      <div className="b-bar">{[[wins,"#00A9E8"],[draws,"#B8DCEB"],[losses,"#0D0D0D"]].map(([v,c])=><i key={c} style={{flex:v,background:c}}/>)}</div>
     </T>
     <T c="w2 blue" to="collective" label="Objectif collectif">
       <b className="b-big">{collPct}%</b>
@@ -1590,7 +1590,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
           <div style={{flex:1}}><p style={{margin:0,fontSize:13,fontWeight:700}}>{p.firstName} {p.lastName}</p><p style={{margin:0,fontSize:10.5,color:"#a0a0ab"}}>{p.position}</p></div>
           <div style={{display:"flex",gap:8,alignItems:"center"}}>
             {g>0&&<span style={{display:"flex",alignItems:"center",gap:2,fontSize:12.5,fontWeight:700,color:"#16a34a"}}><CircleDot size={11}/>{g}</span>}
-            {a>0&&<span style={{display:"flex",alignItems:"center",gap:2,fontSize:12.5,fontWeight:700,color:"#2563eb"}}><Target size={11}/>{a}</span>}
+            {a>0&&<span style={{display:"flex",alignItems:"center",gap:2,fontSize:12.5,fontWeight:700,color:"#0876A7"}}><Target size={11}/>{a}</span>}
             {y>0&&<span style={{display:"flex",alignItems:"center",gap:2}}><YC/><span style={{fontSize:11,fontWeight:700,color:"#ca8a04"}}>{y}</span></span>}
             {r>0&&<span style={{display:"flex",alignItems:"center",gap:2}}><RC/><span style={{fontSize:11,fontWeight:700,color:"#dc2626"}}>{r}</span></span>}
             {g===0&&a===0&&y===0&&r===0&&<span style={{fontSize:10.5,color:"#c0c0cc"}}>Titulaire</span>}
@@ -1790,7 +1790,7 @@ function MatchesPage({state,actions,role,teamId,clubLogo,teamName,seasonLabel}){
       </Card>;
       return<div>
         <div className="grid-2">
-          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><CircleDot size={12}/> Buteurs</span>} rows={topScorers.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#111113",minWidth:20,textAlign:"right"}}>{s.goals}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>buts</span>{s.assists>0&&<span style={{display:"inline-flex",alignItems:"center",gap:2,fontSize:11,color:"#2563eb",marginLeft:8}}><Target size={10}/>{s.assists}</span>}</>}/>
+          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><CircleDot size={12}/> Buteurs</span>} rows={topScorers.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#111113",minWidth:20,textAlign:"right"}}>{s.goals}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>buts</span>{s.assists>0&&<span style={{display:"inline-flex",alignItems:"center",gap:2,fontSize:11,color:"#0876A7",marginLeft:8}}><Target size={10}/>{s.assists}</span>}</>}/>
           <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><Target size={12}/> Passeurs</span>} rows={topAssists.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#111113",minWidth:20,textAlign:"right"}}>{s.assists}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>passes</span></>}/>
         </div>
         {role==="coach"&&<Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><Timer size={12}/> Temps de jeu & victoires</span>} rows={topTime.slice(0,8)} cols={s=><div style={{textAlign:"right"}}>
@@ -2648,7 +2648,7 @@ function PhysicalPage({role,currentPlayer,state,actions,teamId}){
             </div>}
             <div style={isImg?{padding:"14px 16px"}:undefined}>
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
-                <span style={{background:"rgba(64,98,228,0.12)",color:"#10243A",fontSize:11,fontWeight:700,padding:"2px 7px",borderRadius:5}}>Physique</span>
+                <span style={{background:"rgba(0,169,232,0.12)",color:"#10243A",fontSize:11,fontWeight:700,padding:"2px 7px",borderRadius:5}}>Physique</span>
                 {s.duration&&<span style={{fontSize:11,color:"#a0a0ab"}}>{s.duration} min</span>}
               </div>
               <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 4px",color:"#111113"}}>{s.title}</p>
@@ -3397,7 +3397,7 @@ const GlobalStyles=()=>(
     .dots button{background:none;border:0;padding:0;width:40px;font:600 9px inherit;color:#6b6b7a;cursor:pointer}
     .dots button:disabled{cursor:default}
     .dots i{display:flex;width:32px;height:32px;margin:0 auto 3px;border-radius:50%;background:#eee;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800}
-    .dots .present i{background:#00A9E8;color:#fff}.dots .absent i{background:#0D0D0D;color:#fff}.dots .excused i{background:#b9c4f5}
+    .dots .present i{background:#00A9E8;color:#fff}.dots .absent i{background:#0D0D0D;color:#fff}.dots .excused i{background:#B8DCEB}
     .photo-pick{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px;font-size:13px;font-weight:700;color:#10243A;cursor:pointer}
     .photo-pick img{width:56px;height:56px;border-radius:50%;object-fit:cover}
     .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
@@ -3438,7 +3438,7 @@ const GlobalStyles=()=>(
     .match-foot b{background:#00A9E8;color:#fff;font-size:18px}
     .match-foot span{background:#E8EAF4;color:#10243A}
     .match-foot .w{background:#10243A;color:#fff}.match-foot .l{background:#0D0D0D;color:#fff}
-    .pitch{position:relative;width:100%;max-width:400px;aspect-ratio:2/3;margin:0 auto 14px;background:repeating-linear-gradient(#10243A 0 10%,#232ab8 10% 20%);border-radius:22px;overflow:hidden}
+    .pitch{position:relative;width:100%;max-width:400px;aspect-ratio:2/3;margin:0 auto 14px;background:repeating-linear-gradient(#10243A 0 10%,#1B7658 10% 20%);border-radius:22px;overflow:hidden}
     .pitch svg{position:absolute;inset:0;width:100%;height:100%}
     .spot{position:absolute;transform:translate(-50%,-50%);width:19%;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit}
     .spot:disabled{cursor:default}
