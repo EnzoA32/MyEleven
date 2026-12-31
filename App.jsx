@@ -397,7 +397,7 @@ function computeCareerStats(player,{trainings,attendanceConfirm,kmLogs,timeTrial
 /* UI PRIMITIVES */
 const YC=()=><span style={{display:"inline-block",width:10,height:14,background:"#f59e0b",borderRadius:2,flexShrink:0}}/>;
 const RC=()=><span style={{display:"inline-block",width:10,height:14,background:"#ef4444",borderRadius:2,flexShrink:0}}/>;
-function EventIcon({type}){if(type==="goal")return<CircleDot size={13} color="#111113"/>;if(type==="penalty")return<CircleDot size={13} color="#111113"/>;if(type==="assist")return<Target size={12} color="#0876A7"/>;if(type==="yellow")return<YC/>;if(type==="red")return<RC/>;return null;}
+function EventIcon({type}){if(type==="goal")return<CircleDot size={13} color="#172B40"/>;if(type==="penalty")return<CircleDot size={13} color="#172B40"/>;if(type==="assist")return<Target size={12} color="#0876A7"/>;if(type==="yellow")return<YC/>;if(type==="red")return<RC/>;return null;}
 function ProgressBar({value,max,height=5,color="#e02020"}){const pct=max>0?Math.min(100,Math.round((value/max)*100)):0;return<div style={{width:"100%",background:"#f0f0f2",borderRadius:999,height,overflow:"hidden"}}><div style={{width:`${pct}%`,height:"100%",background:color,borderRadius:999,transition:"width 0.5s ease"}}/></div>;}
 function SectionTitle({title,subtitle,action}){
   return(
@@ -411,13 +411,13 @@ function SectionTitle({title,subtitle,action}){
   );
 }
 
-function Badge({children,tone="default"}){const S={default:{bg:"#f3f3f5",color:"#6b6b7a"},present:{bg:"#dcfce7",color:"#16a34a"},absent:{bg:"#fee2e2",color:"#dc2626"},waiting:{bg:"#fef9c3",color:"#92400e"},excused:{bg:"#fef9c3",color:"#92400e"},accent:{bg:"rgba(0,169,232,0.12)",color:"#10243A"},blue:{bg:"#E5F7FD",color:"#0876A7"},dark:{bg:"#0D0D0D",color:"#00A9E8"}};const s=S[tone]||S.default;return<span style={{background:s.bg,color:s.color,fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:6,display:"inline-flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>{children}</span>;}
+function Badge({children,tone="default"}){const S={default:{bg:"#f3f3f5",color:"#6b6b7a"},present:{bg:"#dcfce7",color:"#16a34a"},absent:{bg:"#fee2e2",color:"#dc2626"},waiting:{bg:"#fef9c3",color:"#92400e"},excused:{bg:"#fef9c3",color:"#92400e"},accent:{bg:"rgba(0,169,232,0.12)",color:"#10243A"},blue:{bg:"#E5F7FD",color:"#0876A7"},dark:{bg:"#19334C",color:"#00A9E8"}};const s=S[tone]||S.default;return<span style={{background:s.bg,color:s.color,fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:6,display:"inline-flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>{children}</span>;}
 function Card({children,style,onClick,dark=false,accent=false}){
   const base={borderRadius:22,padding:"18px 20px",cursor:onClick?"pointer":"default",transition:"all 0.15s",position:"relative",overflow:"hidden"};
   const theme=dark
     ?{background:"#10243A",color:"#fff",boxShadow:"0 4px 20px rgba(0,0,0,0.15)"}
     :accent
-    ?{background:"#00A9E8",color:"#0D0D0D",boxShadow:"0 4px 16px rgba(64,98,228,0.3)"}
+    ?{background:"#00A9E8",color:"#19334C",boxShadow:"0 4px 16px rgba(64,98,228,0.3)"}
     :{background:"#fff",boxShadow:"0 2px 10px rgba(13,13,13,.06)"};
   return<div onClick={onClick} style={{...base,...theme,...style}}>{children}</div>;
 }
@@ -427,9 +427,9 @@ function Btn({children,onClick,variant="primary",size="md",style,type="button",d
   const base={fontFamily:"inherit",fontWeight:700,border:"none",cursor:disabled?"not-allowed":"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:6,transition:"all 0.12s",opacity:disabled?0.4:1,whiteSpace:"nowrap"};
   const sizes={sm:{padding:"7px 15px",fontSize:12.5,borderRadius:999},md:{padding:"10px 20px",fontSize:14,borderRadius:999},lg:{padding:"13px 26px",fontSize:15,borderRadius:999}};
   const variants={
-    primary:{background:"#0D0D0D",color:"#fff"},
+    primary:{background:"#19334C",color:"#fff"},
     accent:{background:"#00A9E8",color:"#fff"},
-    ghost:{background:"transparent",color:"#0D0D0D",border:"1.5px solid #e0e0e5"},
+    ghost:{background:"transparent",color:"#19334C",border:"1.5px solid #e0e0e5"},
     danger:{background:"#fff0f0",color:"#dc2626",border:"1.5px solid #fecaca"},
     subtle:{background:"#f4f4f6",color:"#3c3c43"},
     green:{background:"rgba(0,169,232,0.12)",color:"#10243A",border:"1.5px solid rgba(64,98,228,0.25)"},
@@ -463,7 +463,7 @@ function ImageLightbox({src,alt,fileName,onClose}){
   </div>;
 }
 function Field({label,children}){return<div style={{marginBottom:13}}><label style={{display:"block",fontSize:11,color:"#8e8e99",marginBottom:5,fontWeight:700,textTransform:"uppercase",letterSpacing:0.6}}>{label}</label>{children}</div>;}
-const iS={width:"100%",background:"#f7f7f9",border:"1px solid #e8e8ec",borderRadius:9,padding:"9px 12px",color:"#111113",fontSize:13.5,fontFamily:"inherit",outline:"none",boxSizing:"border-box"};
+const iS={width:"100%",background:"#f7f7f9",border:"1px solid #e8e8ec",borderRadius:9,padding:"9px 12px",color:"#172B40",fontSize:13.5,fontFamily:"inherit",outline:"none",boxSizing:"border-box"};
 function Input(props){return<input {...props} style={{...iS,...(props.style||{})}}/>;}
 function PasswordInput({style,...props}){
   const[show,setShow]=useState(false);
@@ -476,7 +476,7 @@ function PasswordInput({style,...props}){
 }
 function Select(props){return<select {...props} style={{...iS,...(props.style||{})}}/>;}
 function TextArea(props){return<textarea {...props} style={{...iS,resize:"vertical",minHeight:72,...(props.style||{})}}/>;}
-function EmptyState({icon:Icon,title,body}){return<div style={{textAlign:"center",padding:"48px 20px"}}><div style={{width:52,height:52,borderRadius:13,background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px"}}><Icon size={22} color="#c0c0cc"/></div><p style={{fontWeight:700,color:"#111113",margin:"0 0 4px",fontSize:15}}>{title}</p><p style={{fontSize:13,margin:0,color:"#8e8e99"}}>{body}</p></div>;}
+function EmptyState({icon:Icon,title,body}){return<div style={{textAlign:"center",padding:"48px 20px"}}><div style={{width:52,height:52,borderRadius:13,background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px"}}><Icon size={22} color="#c0c0cc"/></div><p style={{fontWeight:700,color:"#172B40",margin:"0 0 4px",fontSize:15}}>{title}</p><p style={{fontSize:13,margin:0,color:"#8e8e99"}}>{body}</p></div>;}
 function Avatar({player,size=36}){
   const i=`${player.firstName?.[0]||""}${player.lastName?.[0]||""}`.toUpperCase();
   if(player.photo)return<img src={player.photo} alt="" style={{width:size,height:size,borderRadius:"50%",objectFit:"cover",flexShrink:0}}/>;
@@ -531,12 +531,12 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
           <div style={{position:"relative",flexShrink:0}}>
             {clubLogo
               ? <img src={clubLogo} alt="Logo" style={{width:40,height:40,borderRadius:11,objectFit:"cover"}}/>
-              : <div style={{width:40,height:40,borderRadius:11,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={19} color="#00A9E8" strokeWidth={2}/></div>
+              : <div style={{width:40,height:40,borderRadius:11,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={19} color="#00A9E8" strokeWidth={2}/></div>
             }
             {role==="coach"&&<input type="file" accept="image/*" title="Changer le logo" onChange={e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>onLogoChange(ev.target.result);r.readAsDataURL(f);}} style={{position:"absolute",inset:0,opacity:0,cursor:"pointer",width:"100%",height:"100%"}}/>}
           </div>
           <div>
-            <p style={{fontWeight:800,fontSize:14,color:"#0D0D0D",letterSpacing:-0.3,lineHeight:1.2}}>{currentTeam?.name||"Mon équipe"}</p>
+            <p style={{fontWeight:800,fontSize:14,color:"#19334C",letterSpacing:-0.3,lineHeight:1.2}}>{currentTeam?.name||"Mon équipe"}</p>
             <p style={{fontSize:11,color:"#8e8e99",fontWeight:500,marginTop:1}}>{currentTeam?.category||"U14"}</p>
           </div>
         </div>
@@ -566,7 +566,7 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
         {/* Footer */}
         <div className="sidebar-footer">
           {role==="coach"&&memberName&&<div style={{padding:"6px 10px 10px"}}>
-            <p style={{margin:0,fontSize:12.5,fontWeight:800,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{memberName}</p>
+            <p style={{margin:0,fontSize:12.5,fontWeight:800,color:"#172B40",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{memberName}</p>
             <p style={{margin:0,fontSize:10.5,color:"#00A9E8",fontWeight:700}}>{memberLabel}</p>
           </div>}
           {role==="coach"&&<button onClick={onSwitchTeam} className="snav-item" style={{color:"#8e8e99"}}>
@@ -587,7 +587,7 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
 function MobileTopbar({title,onMenuClick}){
   return<div className="mobile-topbar">
     <button onClick={onMenuClick} style={{background:"rgba(64,98,228,0.1)",border:"none",borderRadius:9,width:35,height:35,display:"flex",alignItems:"center",justifyContent:"center",color:"#10243A",cursor:"pointer"}}><Menu size={16}/></button>
-    <p style={{color:"#111113",fontWeight:800,fontSize:15,margin:0,flex:1,textAlign:"center",letterSpacing:-0.3}}>{title}</p>
+    <p style={{color:"#172B40",fontWeight:800,fontSize:15,margin:0,flex:1,textAlign:"center",letterSpacing:-0.3}}>{title}</p>
     <div style={{width:35}}/>
   </div>;
 }
@@ -602,11 +602,11 @@ function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSet
     <div className="main-header">
       <div>
         <p style={{fontSize:13,color:"#00A9E8",fontWeight:700,margin:"0 0 3px",letterSpacing:0.2}}>{todayCap}</p>
-        <h1 style={{fontSize:28,fontWeight:900,color:"#0D0D0D",letterSpacing:-0.6,lineHeight:1}}>{label}</h1>
+        <h1 style={{fontSize:28,fontWeight:900,color:"#19334C",letterSpacing:-0.6,lineHeight:1}}>{label}</h1>
       </div>
       <div style={{display:"flex",alignItems:"center",gap:9}}>
         {/* Team chip → settings */}
-        <button onClick={onGoSettings} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
+        <button onClick={onGoSettings} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#19334C",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
           <span style={{width:20,height:20,borderRadius:6,overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
             {clubLogo
               ? <img src={clubLogo} alt="" style={{width:20,height:20,objectFit:"cover"}}/>
@@ -620,19 +620,19 @@ function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSet
           <button onClick={()=>setShowMenu(m=>!m)} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#00A9E8",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
             <span style={{width:20,height:20,borderRadius:role==="coach"?6:"50%",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
               {role==="coach"
-                ? <Shield size={14} color="#0D0D0D"/>
+                ? <Shield size={14} color="#19334C"/>
                 : currentPlayer?<Avatar player={currentPlayer} size={20}/>:null
               }
             </span>
             {role==="coach"
-              ? <span style={{fontSize:14,fontWeight:700,color:"#0D0D0D",lineHeight:1,whiteSpace:"nowrap"}}>{memberFirstName||"Coach"}</span>
-              : currentPlayer?<span style={{fontSize:14,fontWeight:700,color:"#0D0D0D",lineHeight:1,whiteSpace:"nowrap"}}>{currentPlayer.firstName} {currentPlayer.lastName[0]}.</span>:null
+              ? <span style={{fontSize:14,fontWeight:700,color:"#19334C",lineHeight:1,whiteSpace:"nowrap"}}>{memberFirstName||"Coach"}</span>
+              : currentPlayer?<span style={{fontSize:14,fontWeight:700,color:"#19334C",lineHeight:1,whiteSpace:"nowrap"}}>{currentPlayer.firstName} {currentPlayer.lastName[0]}.</span>:null
             }
           </button>
           {showMenu&&<>
             <div onClick={()=>setShowMenu(false)} style={{position:"fixed",inset:0,zIndex:49}}/>
             <div style={{position:"absolute",right:0,top:"calc(100% + 8px)",background:"#fff",borderRadius:16,boxShadow:"0 8px 40px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.05)",padding:"6px",minWidth:210,zIndex:50}}>
-              {role==="coach"&&<button onClick={()=>{setShowMenu(false);onGoSettings();}} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"10px 12px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:600,color:"#111",textAlign:"left"}}>
+              {role==="coach"&&<button onClick={()=>{setShowMenu(false);onGoSettings();}} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"10px 12px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:600,color:"#172B40",textAlign:"left"}}>
                 <Settings size={15} color="#8e8e99"/>Paramètres équipe
               </button>}
               <div style={{height:1,background:"#f0f0f2",margin:"4px 0"}}/>
@@ -665,8 +665,8 @@ function ResetPasswordScreen({onDone}){
     <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
       <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
         <div style={{textAlign:"center",marginBottom:24}}>
-          <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><Key size={22} color="#00A9E8"/></div>
-          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113"}}>Nouveau mot de passe</h1>
+          <div style={{width:54,height:54,borderRadius:14,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><Key size={22} color="#00A9E8"/></div>
+          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#172B40"}}>Nouveau mot de passe</h1>
           <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Choisis un nouveau mot de passe pour ton compte</p>
         </div>
         <Field label="Nouveau mot de passe"><PasswordInput value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimum 6 caractères"/></Field>
@@ -732,22 +732,22 @@ function AuthScreen({onAuth,onWantInvite,onWantPlayerLogin}){
     <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9",padding:20}}>
       <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
         <div style={{textAlign:"center",marginBottom:26}}>
-          <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}><Shield size={24} color="#00A9E8"/></div>
-          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#111113",letterSpacing:-0.4}}>Portail équipes</h1>
+          <div style={{width:54,height:54,borderRadius:14,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}><Shield size={24} color="#00A9E8"/></div>
+          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#172B40",letterSpacing:-0.4}}>Portail équipes</h1>
           <p style={{color:"#8e8e99",fontSize:12.5,margin:0}}>Tu es ici en tant que...</p>
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:10}}>
           <button onClick={()=>setScreen("auth")} style={{display:"flex",alignItems:"center",gap:13,padding:"15px 16px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
             <div style={{width:38,height:38,borderRadius:10,background:"#eefaf1",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={17} color="#10243A"/></div>
-            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>Coach principal (T1)</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>Je gère le club — compte email requis</p></div>
+            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#172B40"}}>Coach principal (T1)</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>Je gère le club — compte email requis</p></div>
           </button>
           <button onClick={onWantInvite} style={{display:"flex",alignItems:"center",gap:13,padding:"15px 16px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
             <div style={{width:38,height:38,borderRadius:10,background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Ticket size={17} color="#6b6b7a"/></div>
-            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>Staff (coach adjoint, délégué·e)</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>J'ai un code du club</p></div>
+            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#172B40"}}>Staff (coach adjoint, délégué·e)</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>J'ai un code du club</p></div>
           </button>
           <button onClick={onWantPlayerLogin} style={{display:"flex",alignItems:"center",gap:13,padding:"15px 16px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
             <div style={{width:38,height:38,borderRadius:10,background:"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><CircleDot size={17} color="#6b6b7a"/></div>
-            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>Joueur / joueuse</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>J'ai un code du club — pas d'email</p></div>
+            <div><p style={{margin:0,fontSize:14,fontWeight:800,color:"#172B40"}}>Joueur / joueuse</p><p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>J'ai un code du club — pas d'email</p></div>
           </button>
         </div>
       </div>
@@ -759,7 +759,7 @@ function AuthScreen({onAuth,onWantInvite,onWantPlayerLogin}){
       <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
         <button onClick={()=>{setMode("login");setError("");setSuccess("");}} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
         <div style={{textAlign:"center",marginBottom:24}}>
-          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113"}}>Mot de passe oublié</h1>
+          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#172B40"}}>Mot de passe oublié</h1>
           <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>On t'envoie un lien de réinitialisation par email</p>
         </div>
         {error&&<div style={{background:"#fff0f0",border:"1px solid #fecaca",borderRadius:9,padding:"10px 14px",marginBottom:14,fontSize:12.5,color:"#dc2626",fontWeight:600}}>{error}</div>}
@@ -775,8 +775,8 @@ function AuthScreen({onAuth,onWantInvite,onWantPlayerLogin}){
       <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
         <button onClick={()=>{setScreen("select");setError("");setSuccess("");}} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
         <div style={{textAlign:"center",marginBottom:26}}>
-          <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}><Shield size={24} color="#00A9E8"/></div>
-          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#111113",letterSpacing:-0.4}}>Espace coach principal</h1>
+          <div style={{width:54,height:54,borderRadius:14,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}><Shield size={24} color="#00A9E8"/></div>
+          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#172B40",letterSpacing:-0.4}}>Espace coach principal</h1>
           <p style={{color:"#8e8e99",fontSize:12.5,margin:0}}>{mode==="login"?"Connexion à ton espace":"Créer ton compte gérant"}</p>
         </div>
 
@@ -841,17 +841,17 @@ function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
     <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#E4E5E7",padding:20}}>
       <div style={{background:"#fff",borderRadius:20,padding:32,maxWidth:420,width:"100%",boxShadow:"0 8px 32px rgba(0,0,0,0.10)"}}>
         {mode==="list"&&<>
-          <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 4px",color:"#0D0D0D",textAlign:"center"}}>Choisis ton équipe</h2>
+          <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 4px",color:"#19334C",textAlign:"center"}}>Choisis ton équipe</h2>
           <p style={{fontSize:12.5,color:"#8e8e99",margin:"0 0 20px",textAlign:"center"}}>{authUser.email}</p>
           <div style={{display:"flex",flexDirection:"column",gap:9,marginBottom:16}}>
             {teams.map(t=>(
               <button key={t.id} onClick={()=>onSelect(t.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
                 {t.logoUrl
                   ? <img src={t.logoUrl} alt="" style={{width:38,height:38,borderRadius:10,objectFit:"cover",flexShrink:0}}/>
-                  : <div style={{width:38,height:38,borderRadius:10,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={17} color="#00A9E8"/></div>
+                  : <div style={{width:38,height:38,borderRadius:10,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={17} color="#00A9E8"/></div>
                 }
                 <div style={{flex:1,minWidth:0}}>
-                  <p style={{margin:0,fontSize:14,fontWeight:800,color:"#111113"}}>{t.name}</p>
+                  <p style={{margin:0,fontSize:14,fontWeight:800,color:"#172B40"}}>{t.name}</p>
                   <p style={{margin:0,fontSize:11.5,color:"#a0a0ab"}}>{t.category} · {t.label||"Entraîneur adjoint (T2)"}</p>
                 </div>
                 <ChevronRight size={16} color="#c0c0cc"/>
@@ -861,10 +861,10 @@ function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
           <Btn variant="ghost" style={{width:"100%"}} onClick={()=>{setMode("create");setError("");}}><Plus size={14}/> Ajouter une équipe</Btn>
         </>}
         {mode!=="list"&&<>
-          <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 18px",color:"#0D0D0D",textAlign:"center"}}>{mode==="create"?"Nouvelle équipe":"Rejoindre une équipe"}</h2>
+          <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 18px",color:"#19334C",textAlign:"center"}}>{mode==="create"?"Nouvelle équipe":"Rejoindre une équipe"}</h2>
           <div style={{display:"flex",gap:3,background:"#f3f3f5",padding:3,borderRadius:21,marginBottom:18}}>
-            <button onClick={()=>{setMode("create");setError("");}} style={{flex:1,padding:"8px",borderRadius:18,border:"none",fontSize:12.5,fontWeight:700,cursor:"pointer",background:mode==="create"?"#0D0D0D":"transparent",color:mode==="create"?"#00A9E8":"#8e8e99",fontFamily:"inherit"}}>Créer</button>
-            <button onClick={()=>{setMode("join");setError("");}} style={{flex:1,padding:"8px",borderRadius:18,border:"none",fontSize:12.5,fontWeight:700,cursor:"pointer",background:mode==="join"?"#0D0D0D":"transparent",color:mode==="join"?"#00A9E8":"#8e8e99",fontFamily:"inherit"}}>J'ai un code</button>
+            <button onClick={()=>{setMode("create");setError("");}} style={{flex:1,padding:"8px",borderRadius:18,border:"none",fontSize:12.5,fontWeight:700,cursor:"pointer",background:mode==="create"?"#19334C":"transparent",color:mode==="create"?"#00A9E8":"#8e8e99",fontFamily:"inherit"}}>Créer</button>
+            <button onClick={()=>{setMode("join");setError("");}} style={{flex:1,padding:"8px",borderRadius:18,border:"none",fontSize:12.5,fontWeight:700,cursor:"pointer",background:mode==="join"?"#19334C":"transparent",color:mode==="join"?"#00A9E8":"#8e8e99",fontFamily:"inherit"}}>J'ai un code</button>
           </div>
           <Field label="Ton prénom et nom"><Input value={personName} onChange={e=>setPersonName(e.target.value)} placeholder="Ex: Enzo Martin"/></Field>
           {mode==="create"?<>
@@ -876,7 +876,7 @@ function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
             <Field label="Ta fonction">
               <div style={{display:"flex",gap:8}}>
                 {[{id:"coach",l:"Coach adjoint (T2)"},{id:"delegue",l:"Délégué(e)"}].map(o=>(
-                  <button key={o.id} onClick={()=>setJoinFn(o.id)} style={{flex:1,padding:"9px 10px",borderRadius:10,border:`1.5px solid ${joinFn===o.id?"#00A9E8":"#ebebed"}`,background:joinFn===o.id?"#f0fdf4":"#fff",color:"#111113",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{o.l}</button>
+                  <button key={o.id} onClick={()=>setJoinFn(o.id)} style={{flex:1,padding:"9px 10px",borderRadius:10,border:`1.5px solid ${joinFn===o.id?"#00A9E8":"#ebebed"}`,background:joinFn===o.id?"#f0fdf4":"#fff",color:"#172B40",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{o.l}</button>
                 ))}
               </div>
             </Field>
@@ -985,8 +985,8 @@ function PlayerLoginEntry({onBack,onGuestJoin}){
         {!team?<>
           <button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
           <div style={{textAlign:"center",marginBottom:22}}>
-            <div style={{width:52,height:52,borderRadius:13,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><CircleDot size={22} color="#00A9E8"/></div>
-            <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113"}}>Espace joueur / joueuse</h1>
+            <div style={{width:52,height:52,borderRadius:13,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><CircleDot size={22} color="#00A9E8"/></div>
+            <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#172B40"}}>Espace joueur / joueuse</h1>
             <p style={{fontSize:12.5,color:"#8e8e99",margin:0}}>Entre le code de ton équipe (donné par ton coach)</p>
           </div>
           <Field label="Code de l'équipe"><Input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Ex: A3F9K2Q" style={{textAlign:"center",letterSpacing:3,fontWeight:700}}/></Field>
@@ -997,9 +997,9 @@ function PlayerLoginEntry({onBack,onGuestJoin}){
           <div style={{textAlign:"center",marginBottom:22}}>
             {team.logoUrl
               ? <img src={team.logoUrl} alt="" style={{width:52,height:52,borderRadius:13,objectFit:"cover",margin:"0 auto 10px"}}/>
-              : <div style={{width:52,height:52,borderRadius:13,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px"}}><Shield size={22} color="#00A9E8"/></div>
+              : <div style={{width:52,height:52,borderRadius:13,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px"}}><Shield size={22} color="#00A9E8"/></div>
             }
-            <p style={{fontSize:16,fontWeight:800,margin:"0 0 2px",color:"#111113"}}>{team.name}</p>
+            <p style={{fontSize:16,fontWeight:800,margin:"0 0 2px",color:"#172B40"}}>{team.name}</p>
             <p style={{fontSize:12,color:"#8e8e99",margin:0}}>{team.category}</p>
           </div>
           <PlayerJoinFlow team={team} onBack={()=>setTeam(null)} onJoined={pid=>onGuestJoin(team.id,{role:"player",playerId:pid})}/>
@@ -1077,7 +1077,7 @@ function InviteEntryScreen({onBack,onStaffAuth,onGuestJoin}){
       <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
         {!invite?<>
           <button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
-          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#111113",textAlign:"center"}}>Code d'invitation</h1>
+          <h1 style={{fontSize:19,fontWeight:800,margin:"0 0 4px",color:"#172B40",textAlign:"center"}}>Code d'invitation</h1>
           <p style={{fontSize:12.5,color:"#8e8e99",margin:"0 0 20px",textAlign:"center"}}>Entre le code donné par ton club</p>
           <Field label="Code"><Input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="Ex: A3F9K2Q" style={{textAlign:"center",letterSpacing:3,fontWeight:700}}/></Field>
           {error&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{error}</p>}
@@ -1087,22 +1087,22 @@ function InviteEntryScreen({onBack,onStaffAuth,onGuestJoin}){
           <div style={{textAlign:"center",marginBottom:22}}>
             {invite.team.logoUrl
               ? <img src={invite.team.logoUrl} alt="" style={{width:52,height:52,borderRadius:13,objectFit:"cover",margin:"0 auto 10px"}}/>
-              : <div style={{width:52,height:52,borderRadius:13,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px"}}><Shield size={22} color="#00A9E8"/></div>
+              : <div style={{width:52,height:52,borderRadius:13,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px"}}><Shield size={22} color="#00A9E8"/></div>
             }
-            <p style={{fontSize:16,fontWeight:800,margin:"0 0 2px",color:"#111113"}}>{invite.team.name}</p>
+            <p style={{fontSize:16,fontWeight:800,margin:"0 0 2px",color:"#172B40"}}>{invite.team.name}</p>
             <p style={{fontSize:12,color:"#8e8e99",margin:0}}>{invite.team.category}</p>
           </div>
           <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 12px",fontWeight:700,textAlign:"center"}}>Quelle est ta fonction ?</p>
           <div style={{display:"flex",flexDirection:"column",gap:8}}>
-            <button onClick={()=>setFn("player")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#111113",display:"flex",alignItems:"center",gap:9}}><CircleDot size={15} color="#8e8e99"/> Joueur / joueuse</button>
-            <button onClick={()=>setFn("delegue")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#111113",display:"flex",alignItems:"center",gap:9}}><Clipboard size={15} color="#8e8e99"/> Délégué(e)</button>
-            <button onClick={()=>setFn("coach")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#111113",display:"flex",alignItems:"center",gap:9}}><Shield size={15} color="#8e8e99"/> Entraîneur adjoint (T2)</button>
+            <button onClick={()=>setFn("player")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#172B40",display:"flex",alignItems:"center",gap:9}}><CircleDot size={15} color="#8e8e99"/> Joueur / joueuse</button>
+            <button onClick={()=>setFn("delegue")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#172B40",display:"flex",alignItems:"center",gap:9}}><Clipboard size={15} color="#8e8e99"/> Délégué(e)</button>
+            <button onClick={()=>setFn("coach")} style={{padding:"12px 14px",borderRadius:12,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit",fontSize:13.5,fontWeight:700,color:"#172B40",display:"flex",alignItems:"center",gap:9}}><Shield size={15} color="#8e8e99"/> Entraîneur adjoint (T2)</button>
           </div>
         </>:fn==="player"?
           <PlayerJoinFlow team={invite.team} onBack={()=>setFn(null)} onJoined={pid=>onGuestJoin(invite.team.id,{role:"player",playerId:pid})}/>
         :<>
           <button onClick={()=>setFn(null)} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit"}}>← Retour</button>
-          <h1 style={{fontSize:18,fontWeight:800,margin:"0 0 4px",color:"#111113",textAlign:"center"}}>{fnLabel[fn]}</h1>
+          <h1 style={{fontSize:18,fontWeight:800,margin:"0 0 4px",color:"#172B40",textAlign:"center"}}>{fnLabel[fn]}</h1>
           <p style={{fontSize:12,color:"#8e8e99",margin:"0 0 20px",textAlign:"center"}}>{invite.team.name}</p>
           <Field label="Prénom et nom"><Input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex: Julie Dupont"/></Field>
           <Field label="Email"><Input type="email" value={email} onChange={e=>setEmail(e.target.value)}/></Field>
@@ -1135,18 +1135,18 @@ function PinPad({onConfirm,onBack,error,name}){
   return(
     <div>
       <button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 16px",fontFamily:"inherit",display:"flex",alignItems:"center",gap:4}}>← Retour</button>
-      <p style={{textAlign:"center",fontWeight:700,fontSize:15,color:"#111113",margin:"0 0 6px"}}>{name}</p>
+      <p style={{textAlign:"center",fontWeight:700,fontSize:15,color:"#172B40",margin:"0 0 6px"}}>{name}</p>
       <p style={{textAlign:"center",fontSize:12,color:"#8e8e99",margin:"0 0 20px"}}>Entre ton code PIN</p>
       {/* PIN dots */}
       <div style={{display:"flex",justifyContent:"center",gap:14,marginBottom:8}}>
-        {[0,1,2,3].map(i=><div key={i} style={{width:14,height:14,borderRadius:"50%",background:i<pin.length?"#0D0D0D":"#e0e0e5",transition:"background 0.12s"}}/>)}
+        {[0,1,2,3].map(i=><div key={i} style={{width:14,height:14,borderRadius:"50%",background:i<pin.length?"#19334C":"#e0e0e5",transition:"background 0.12s"}}/>)}
       </div>
       {error&&<p style={{textAlign:"center",fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 12px"}}>{error}</p>}
       {/* Numpad */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginTop:16}}>
         {[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map((v,i)=>(
           <button key={i} onClick={()=>v==="⌫"?del():v!==""?press(String(v)):null}
-            style={{height:52,borderRadius:11,border:"1px solid #e8e8ec",background:v===""?"transparent":"#fff",fontSize:v==="⌫"?18:20,fontWeight:700,color:"#111113",cursor:v===""?"default":"pointer",fontFamily:"inherit",transition:"background 0.08s",opacity:v===""?0:1}}>
+            style={{height:52,borderRadius:11,border:"1px solid #e8e8ec",background:v===""?"transparent":"#fff",fontSize:v==="⌫"?18:20,fontWeight:700,color:"#172B40",cursor:v===""?"default":"pointer",fontFamily:"inherit",transition:"background 0.08s",opacity:v===""?0:1}}>
             {v}
           </button>
         ))}
@@ -1181,17 +1181,17 @@ function LoginScreen({players,onLogin,clubLogo,team}){
         <div style={{textAlign:"center",marginBottom:26}}>
           {clubLogo
             ? <img src={clubLogo} alt="Logo" style={{width:60,height:60,borderRadius:14,objectFit:"cover",margin:"0 auto 12px",display:"block",boxShadow:"0 8px 24px rgba(0,0,0,0.12)"}}/>
-            : <div style={{width:54,height:54,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)"}}><Shield size={24} color="#00A9E8"/></div>
+            : <div style={{width:54,height:54,borderRadius:14,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)"}}><Shield size={24} color="#00A9E8"/></div>
           }
-          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#111113",letterSpacing:-0.4}}>{team?.name||"FC Jeunesse"}</h1>
+          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#172B40",letterSpacing:-0.4}}>{team?.name||"FC Jeunesse"}</h1>
           <p style={{color:"#8e8e99",fontSize:12.5,margin:0}}>{team?.category||"U14"} · Saison {team?.seasonLabel||defaultSeasonLabel()}</p>
         </div>
 
         {step==="choose"&&<div style={{display:"flex",flexDirection:"column",gap:9}}>
-          {[{id:"coach",label:"Espace coach",sub:"Gestion complète",icon:Shield,c:"#00A9E8",bg:"#0D0D0D"},{id:"player",label:"Espace joueur",sub:"Mon profil et suivi",icon:Footprints,c:"#0876A7",bg:"#EFFAFF"}].map(it=>(
+          {[{id:"coach",label:"Espace coach",sub:"Gestion complète",icon:Shield,c:"#00A9E8",bg:"#19334C"},{id:"player",label:"Espace joueur",sub:"Mon profil et suivi",icon:Footprints,c:"#0876A7",bg:"#EFFAFF"}].map(it=>(
             <button key={it.id} onClick={()=>setStep(it.id==="coach"?"coach-pin":"player-select")} style={{display:"flex",alignItems:"center",gap:13,padding:"13px 15px",borderRadius:12,border:"1px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
               <div style={{width:36,height:36,borderRadius:9,background:it.bg,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><it.icon size={17} color={it.c}/></div>
-              <div style={{flex:1}}><p style={{margin:0,fontWeight:700,fontSize:13.5,color:"#111113"}}>{it.label}</p><p style={{margin:0,fontSize:11.5,color:"#8e8e99"}}>{it.sub}</p></div>
+              <div style={{flex:1}}><p style={{margin:0,fontWeight:700,fontSize:13.5,color:"#172B40"}}>{it.label}</p><p style={{margin:0,fontSize:11.5,color:"#8e8e99"}}>{it.sub}</p></div>
               <ChevronRight size={15} color="#c0c0cc"/>
             </button>
           ))}
@@ -1311,7 +1311,7 @@ function DashboardPage({role,currentPlayer,state,goTo}){
     </div>
     <T c="w2" to="matches" label="Saison">
       <div className="b-row">{[[wins,"Victoires"],[draws,"Nuls"],[losses,"Défaites"],[`${gf}-${ga}`,"Buts"]].map(([v,l])=><span key={l}><small>{l}</small><b className="b-title">{v}</b></span>)}</div>
-      <div className="b-bar">{[[wins,"#00A9E8"],[draws,"#B8DCEB"],[losses,"#0D0D0D"]].map(([v,c])=><i key={c} style={{flex:v,background:c}}/>)}</div>
+      <div className="b-bar">{[[wins,"#00A9E8"],[draws,"#B8DCEB"],[losses,"#19334C"]].map(([v,c])=><i key={c} style={{flex:v,background:c}}/>)}</div>
     </T>
     <T c="w2 blue" to="collective" label="Objectif collectif">
       <b className="b-big">{collPct}%</b>
@@ -1457,7 +1457,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
     return{id:ev.id,scorer,assist,minute:ev.minute,isPen:ev.type==="penalty"};
   }).filter(Boolean);
 
-  const Pill=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"6px 14px",borderRadius:20,border:"none",fontSize:12,fontWeight:600,cursor:"pointer",background:tab===id?"#0D0D0D":"transparent",color:tab===id?"#00A9E8":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
+  const Pill=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"6px 14px",borderRadius:20,border:"none",fontSize:12,fontWeight:600,cursor:"pointer",background:tab===id?"#19334C":"transparent",color:tab===id?"#00A9E8":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
 
   return<Modal title="" onClose={onClose} width={940}>
     {/* HEADER */}
@@ -1467,10 +1467,10 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
         <Badge>{match.venue}</Badge>
       </div>
       <p style={{fontSize:11,color:"#a0a0ab",margin:"0 0 5px",fontWeight:500,textTransform:"capitalize"}}>{fmtDateLong(match.date)}{match.time?` · ${match.time}`:""}</p>
-      <p style={{fontSize:17,fontWeight:800,margin:"0 0 14px",color:"#111113",letterSpacing:-0.3}}>{match.venue==="Extérieur"?<>{match.opponent} <span style={{color:"#c0c0cc",fontWeight:400,fontSize:13}}>vs</span> {teamName||"Notre équipe"}</>:<>{teamName||"Notre équipe"} <span style={{color:"#c0c0cc",fontWeight:400,fontSize:13}}>vs</span> {match.opponent}</>}</p>
+      <p style={{fontSize:17,fontWeight:800,margin:"0 0 14px",color:"#172B40",letterSpacing:-0.3}}>{match.venue==="Extérieur"?<>{match.opponent} <span style={{color:"#c0c0cc",fontWeight:400,fontSize:13}}>vs</span> {teamName||"Notre équipe"}</>:<>{teamName||"Notre équipe"} <span style={{color:"#c0c0cc",fontWeight:400,fontSize:13}}>vs</span> {match.opponent}</>}</p>
       {match.address&&<p style={{fontSize:11.5,color:"#a0a0ab",margin:"4px 0 14px",display:"flex",alignItems:"flex-start",justifyContent:"center",gap:4,flexWrap:"wrap",lineHeight:1.4,padding:"0 8px"}}><MapPin size={11} style={{marginTop:2,flexShrink:0}}/><span>{match.address}</span></p>}
       {played?<div>
-        <div style={{display:"inline-flex",alignItems:"center",gap:14,padding:"11px 28px",background:"#0D0D0D",borderRadius:13}}>
+        <div style={{display:"inline-flex",alignItems:"center",gap:14,padding:"11px 28px",background:"#19334C",borderRadius:13}}>
           <span style={{fontSize:44,fontWeight:900,lineHeight:1,color:"#fff"}}>{match.scoreUs}</span>
           <span style={{fontSize:15,color:"rgba(255,255,255,0.25)",fontWeight:300}}>—</span>
           <span style={{fontSize:44,fontWeight:900,lineHeight:1,color:"rgba(255,255,255,0.35)"}}>{match.scoreThem}</span>
@@ -1482,8 +1482,8 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
         {goalLines.length>0&&<div style={{marginTop:12,textAlign:"left",display:"inline-block",minWidth:260}}>
           {goalLines.map((gl,i)=><div key={gl.id} style={{display:"flex",alignItems:"center",gap:7,marginBottom:4}}>
             <span style={{fontSize:11,color:"#a0a0ab",minWidth:22,textAlign:"right",fontWeight:600}}>{gl.minute?`${gl.minute}'`:""}</span>
-            <CircleDot size={13} color="#111113"/>
-            <span style={{fontSize:13,fontWeight:700,color:"#111113"}}>{gl.scorer.firstName} {gl.scorer.lastName}</span>
+            <CircleDot size={13} color="#172B40"/>
+            <span style={{fontSize:13,fontWeight:700,color:"#172B40"}}>{gl.scorer.firstName} {gl.scorer.lastName}</span>
             {gl.isPen&&<span style={{fontSize:11,color:"#6b6b7a",fontStyle:"italic"}}>pen.</span>}
             {gl.assist&&<span style={{fontSize:11.5,color:"#6b6b7a"}}>({gl.assist.firstName} {gl.assist.lastName[0].toUpperCase()}.</span>}
             {gl.assist&&<span style={{fontSize:11.5,color:"#6b6b7a"}}>)</span>}
@@ -1524,7 +1524,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
               <span style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,minWidth:26,textAlign:"right"}}>{ev.minute?`${ev.minute}'`:""}</span>
               <EventIcon type={ev.type}/>
               <div style={{flex:1}}>
-                <span style={{fontSize:13,fontWeight:700,color:"#111113"}}>{pl?`${pl.firstName} ${pl.lastName}`:""}</span>
+                <span style={{fontSize:13,fontWeight:700,color:"#172B40"}}>{pl?`${pl.firstName} ${pl.lastName}`:""}</span>
                 {isPen&&<span style={{fontSize:11,color:"#6b6b7a",marginLeft:5,fontStyle:"italic"}}>pen.</span>}
                 {assistPl&&<span style={{fontSize:11.5,color:"#6b6b7a",marginLeft:5}}>({assistPl.firstName} {assistPl.lastName[0]}. — passe déc.)</span>}
                 {!isPen&&ev.type!=="goal"&&ev.type!=="assist"&&<span style={{fontSize:11,color:"#a0a0ab",marginLeft:5}}>{cfg?.label}</span>}
@@ -1678,7 +1678,7 @@ function PlayerUsageCard({player,matches,matchEvents,lineups}){
     <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:11}}>
       <Avatar player={player} size={36}/>
       <div style={{flex:1,minWidth:0}}>
-        <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#111113"}}>{player.firstName} {player.lastName}</p>
+        <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#172B40"}}>{player.firstName} {player.lastName}</p>
         <p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>{player.position} · #{player.number}</p>
       </div>
       <div style={{textAlign:"right"}}>
@@ -1691,7 +1691,7 @@ function PlayerUsageCard({player,matches,matchEvents,lineups}){
     <div style={{display:"flex",borderTop:"1px solid #f3f3f5",paddingTop:9}}>
       {[{v:goals,l:"Buts"},{v:assists,l:"Passes"},{v:wins,l:"Victoires",c:"#16a34a"},{v:yellows,l:"Jaunes"},{v:reds,l:"Rouges"}].map((s,i)=>(
         <div key={i} style={{flex:1,textAlign:"center"}}>
-          <p style={{margin:"0 0 1px",fontSize:15,fontWeight:800,color:s.c||"#111113"}}>{s.v}</p>
+          <p style={{margin:"0 0 1px",fontSize:15,fontWeight:800,color:s.c||"#172B40"}}>{s.v}</p>
           <p style={{margin:0,fontSize:9.5,color:"#a0a0ab",fontWeight:600,textTransform:"uppercase",letterSpacing:0.3}}>{s.l}</p>
         </div>
       ))}
@@ -1723,13 +1723,13 @@ function MatchesPage({state,actions,role,teamId,clubLogo,teamName,seasonLabel}){
   const champ=played.filter(m=>m.type==="championship");
   const cup=played.filter(m=>m.type==="cup");
   const friendly=played.filter(m=>m.type==="friendly");
-  const TabBtn=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"7px 17px",borderRadius:20,border:"none",fontSize:12.5,fontWeight:600,cursor:"pointer",background:tab===id?"#0D0D0D":"transparent",color:tab===id?"#00A9E8":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
-  const TypeBtn=({id,l})=><button onClick={()=>setTypeFilter(id)} style={{padding:"5px 12px",borderRadius:20,border:`1.5px solid ${typeFilter===id?"#111113":"#ebebed"}`,fontSize:12,fontWeight:600,cursor:"pointer",background:typeFilter===id?"#0D0D0D":"transparent",color:typeFilter===id?"#00A9E8":"#6b6b7a",fontFamily:"inherit"}}>{l}</button>;
+  const TabBtn=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"7px 17px",borderRadius:20,border:"none",fontSize:12.5,fontWeight:600,cursor:"pointer",background:tab===id?"#19334C":"transparent",color:tab===id?"#00A9E8":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
+  const TypeBtn=({id,l})=><button onClick={()=>setTypeFilter(id)} style={{padding:"5px 12px",borderRadius:20,border:`1.5px solid ${typeFilter===id?"#172B40":"#ebebed"}`,fontSize:12,fontWeight:600,cursor:"pointer",background:typeFilter===id?"#19334C":"transparent",color:typeFilter===id?"#00A9E8":"#6b6b7a",fontFamily:"inherit"}}>{l}</button>;
   return<div>
     <SectionTitle title="Matchs" subtitle={`Saison ${seasonLabel||defaultSeasonLabel()} · ${played.length} joué${played.length!==1?"s":""}`}
       action={role==="coach"&&<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn>}
     />
-    {played.length>0&&<div style={{background:"#0D0D0D",borderRadius:14,padding:"18px 22px",marginBottom:14,color:"#fff"}}>
+    {played.length>0&&<div style={{background:"#19334C",borderRadius:14,padding:"18px 22px",marginBottom:14,color:"#fff"}}>
       <p style={{fontSize:10,fontWeight:700,color:"rgba(255,255,255,0.4)",textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 13px"}}>Bilan saison</p>
       <div style={{display:"flex",gap:0,marginBottom:14}}>
         {[{v:wins,l:"Victoires",c:"#4ade80"},{v:draws,l:"Nuls",c:"#fbbf24"},{v:losses,l:"Défaites",c:"#f87171"}].map((s,i)=>(
@@ -1796,8 +1796,8 @@ function MatchesPage({state,actions,role,teamId,clubLogo,teamName,seasonLabel}){
       </Card>;
       return<div>
         <div className="grid-2">
-          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><CircleDot size={12}/> Buteurs</span>} rows={topScorers.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#111113",minWidth:20,textAlign:"right"}}>{s.goals}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>buts</span>{s.assists>0&&<span style={{display:"inline-flex",alignItems:"center",gap:2,fontSize:11,color:"#0876A7",marginLeft:8}}><Target size={10}/>{s.assists}</span>}</>}/>
-          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><Target size={12}/> Passeurs</span>} rows={topAssists.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#111113",minWidth:20,textAlign:"right"}}>{s.assists}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>passes</span></>}/>
+          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><CircleDot size={12}/> Buteurs</span>} rows={topScorers.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#172B40",minWidth:20,textAlign:"right"}}>{s.goals}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>buts</span>{s.assists>0&&<span style={{display:"inline-flex",alignItems:"center",gap:2,fontSize:11,color:"#0876A7",marginLeft:8}}><Target size={10}/>{s.assists}</span>}</>}/>
+          <Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><Target size={12}/> Passeurs</span>} rows={topAssists.slice(0,5)} cols={s=><><span style={{fontSize:18,fontWeight:900,color:"#172B40",minWidth:20,textAlign:"right"}}>{s.assists}</span><span style={{fontSize:11,color:"#a0a0ab",marginLeft:3}}>passes</span></>}/>
         </div>
         {role==="coach"&&<Rank title={<span style={{display:"flex",alignItems:"center",gap:5}}><Timer size={12}/> Temps de jeu & victoires</span>} rows={topTime.slice(0,8)} cols={s=><div style={{textAlign:"right"}}>
           <p style={{margin:0,fontSize:13,fontWeight:800,color:s.pct>=70?"#00A9E8":s.pct>=40?"#fbbf24":"#f87171"}}>{s.pct}%</p>
@@ -1860,7 +1860,7 @@ function TrainingForm({initial,onSave,onCancel}){
     {!initial&&<div style={{marginTop:4,marginBottom:recurring?10:0}}>
       <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",padding:"9px 0"}}>
         <input type="checkbox" checked={recurring} onChange={e=>setRecurring(e.target.checked)} style={{width:16,height:16,accentColor:"#00A9E8",cursor:"pointer"}}/>
-        <span style={{fontSize:13,fontWeight:600,color:"#111113"}}>Entraînement récurrent (chaque semaine)</span>
+        <span style={{fontSize:13,fontWeight:600,color:"#172B40"}}>Entraînement récurrent (chaque semaine)</span>
       </label>
       {recurring&&<Field label="Répéter jusqu'au"><Input type="date" value={recurUntil} min={f.date} onChange={e=>setRecurUntil(e.target.value)}/></Field>}
     </div>}
@@ -1886,7 +1886,7 @@ function TrainingCard({training,role,currentPlayer,players,attendanceConfirm,att
           {fmtDateLong(training.date)}
           {training.recurringId&&<span style={{display:"inline-flex",alignItems:"center",gap:3,background:"#eef9f1",color:"#10243A",fontWeight:700,fontSize:9.5,padding:"2px 7px",borderRadius:999,textTransform:"none"}}><Repeat size={9}/> Récurrent</span>}
         </p>
-        <p style={{fontSize:15,fontWeight:700,margin:"0 0 2px",color:"#111113",display:"flex",alignItems:"center",gap:5}}><Clock size={12} color="#00A9E8"/>{training.time}{training.field&&<> · {training.field}</>}</p>
+        <p style={{fontSize:15,fontWeight:700,margin:"0 0 2px",color:"#172B40",display:"flex",alignItems:"center",gap:5}}><Clock size={12} color="#00A9E8"/>{training.time}{training.field&&<> · {training.field}</>}</p>
         {training.address&&<p style={{fontSize:11.5,color:"#a0a0ab",margin:0,display:"flex",alignItems:"center",gap:3}}><MapPin size={10}/>{training.address}</p>}
       </div>
       {role==="coach"&&!isPast&&!confirmSeries&&<div style={{display:"flex",gap:4}}>
@@ -1944,7 +1944,7 @@ function AttendanceEditModal({training,players,attendanceConfirm,attendanceReaso
         return<button key={p.id} onClick={()=>{const order=[undefined,"present","absent","excused"];const i=order.indexOf(v);onSetStatus(training.id,p.id,order[(i+1)%order.length]);}}
           style={{display:"flex",alignItems:"center",gap:10,padding:"9px 10px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
           <Avatar player={p} size={30}/>
-          <span style={{flex:1,fontSize:13,fontWeight:600,color:"#111113"}}>{p.firstName} {p.lastName}{v==="absent"&&reason&&<span style={{display:"block",fontSize:10.5,color:"#a0a0ab",fontWeight:500}}>{reason}</span>}</span>
+          <span style={{flex:1,fontSize:13,fontWeight:600,color:"#172B40"}}>{p.firstName} {p.lastName}{v==="absent"&&reason&&<span style={{display:"block",fontSize:10.5,color:"#a0a0ab",fontWeight:500}}>{reason}</span>}</span>
           {c?<Badge tone={c.tone}><c.icon size={10}/> {c.label}</Badge>:<Badge tone="waiting"><MinusCircle size={10}/> —</Badge>}
         </button>;
       })}
@@ -2271,14 +2271,14 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
     {onBack&&<button onClick={onBack} style={{background:"none",border:"none",color:"#8e8e99",fontSize:12.5,cursor:"pointer",padding:"0 0 14px",fontFamily:"inherit",display:"flex",alignItems:"center",gap:4}}><ChevronRight size={13} style={{transform:"rotate(180deg)"}}/> Retour à l'effectif</button>}
 
     <p style={{fontSize:13,color:"#00A9E8",fontWeight:700,margin:"0 0 3px"}}>{player.firstName} {player.lastName}</p>
-    <h1 style={{fontSize:28,fontWeight:900,color:"#0D0D0D",letterSpacing:-0.6,margin:"0 0 16px"}}>Ma carrière</h1>
+    <h1 style={{fontSize:28,fontWeight:900,color:"#19334C",letterSpacing:-0.6,margin:"0 0 16px"}}>Ma carrière</h1>
 
     {/* Carte héros : niveau / rang / avatar / xp */}
     <Card style={{marginBottom:16,padding:"22px 22px 20px"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:6}}>
         <div>
           <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 2px"}}>Niveau</p>
-          <p style={{fontSize:32,fontWeight:900,color:"#111113",margin:0,letterSpacing:-1}}>{String(stats.level).padStart(2,"0")}</p>
+          <p style={{fontSize:32,fontWeight:900,color:"#172B40",margin:0,letterSpacing:-1}}>{String(stats.level).padStart(2,"0")}</p>
         </div>
         <div style={{textAlign:"right"}}>
           <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 6px"}}>Rang</p>
@@ -2301,15 +2301,15 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
 
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",background:"#f7f7f9",borderRadius:14,overflow:"hidden"}}>
         <div style={{padding:"12px 8px",textAlign:"center",borderRight:"1px solid #ebebed"}}>
-          <p style={{fontSize:20,fontWeight:900,color:"#111113",margin:"0 0 2px"}}>{stats.xp}</p>
+          <p style={{fontSize:20,fontWeight:900,color:"#172B40",margin:"0 0 2px"}}>{stats.xp}</p>
           <p style={{fontSize:9,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:0}}>XP obtenus</p>
         </div>
         <div style={{padding:"12px 8px",textAlign:"center",borderRight:"1px solid #ebebed"}}>
-          <p style={{fontSize:20,fontWeight:900,color:"#111113",margin:"0 0 2px"}}>{stats.badges.length}</p>
+          <p style={{fontSize:20,fontWeight:900,color:"#172B40",margin:"0 0 2px"}}>{stats.badges.length}</p>
           <p style={{fontSize:9,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:0}}>Badge{stats.badges.length!==1?"s":""} validé{stats.badges.length!==1?"s":""}</p>
         </div>
         <div style={{padding:"12px 8px",textAlign:"center"}}>
-          <p style={{fontSize:20,fontWeight:900,color:"#111113",margin:"0 0 2px"}}>{stats.objectivesReached}</p>
+          <p style={{fontSize:20,fontWeight:900,color:"#172B40",margin:"0 0 2px"}}>{stats.objectivesReached}</p>
           <p style={{fontSize:9,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:0}}>Objectifs atteints</p>
         </div>
       </div>
@@ -2324,7 +2324,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
         <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px",display:"flex",alignItems:"center",gap:5}}><Flame size={12}/>Série d'entraînements</p>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
           <div style={{width:38,height:38,borderRadius:11,background:"#fff7ed",display:"flex",alignItems:"center",justifyContent:"center"}}><Flame size={18} color="#fb923c"/></div>
-          <div><span style={{fontSize:22,fontWeight:900,color:"#111113"}}>{stats.streak.current}</span><span style={{fontSize:12,color:"#a0a0ab",marginLeft:5}}>semaine{stats.streak.current!==1?"s":""}</span></div>
+          <div><span style={{fontSize:22,fontWeight:900,color:"#172B40"}}>{stats.streak.current}</span><span style={{fontSize:12,color:"#a0a0ab",marginLeft:5}}>semaine{stats.streak.current!==1?"s":""}</span></div>
         </div>
         <p style={{fontSize:11.5,color:"#a0a0ab",margin:0}}>Record perso : {stats.streak.longest} semaine{stats.streak.longest!==1?"s":""}</p>
       </Card>
@@ -2334,7 +2334,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
           <div style={{width:38,height:38,borderRadius:999,border:`2px solid ${nr?nr.color:stats.rank.color}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,opacity:nr?1:0.4}}>
             {nr?<nr.icon size={16} color={nr.color}/>:<stats.rank.icon size={16} color={stats.rank.color}/>}
           </div>
-          <p style={{fontSize:11.5,color:"#a0a0ab",margin:0,lineHeight:1.5}}>{nr?<>Encore <strong style={{color:"#111113"}}>{Math.max(0,(nr.min-stats.progressPct)).toFixed(1)}%</strong> de progression pour atteindre <strong style={{color:"#111113"}}>{nr.label}</strong></>:"Rang maximum atteint — bravo !"}</p>
+          <p style={{fontSize:11.5,color:"#a0a0ab",margin:0,lineHeight:1.5}}>{nr?<>Encore <strong style={{color:"#172B40"}}>{Math.max(0,(nr.min-stats.progressPct)).toFixed(1)}%</strong> de progression pour atteindre <strong style={{color:"#172B40"}}>{nr.label}</strong></>:"Rang maximum atteint — bravo !"}</p>
         </div>
       </Card>
     </div>
@@ -2344,7 +2344,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
       <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 12px",display:"flex",alignItems:"center",gap:5}}><Target size={12}/>Objectif actuel</p>
       {stats.currentObjective?<>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:9}}>
-          <span style={{fontSize:24,fontWeight:900,color:"#111113"}}>{fmtMinSec(stats.currentObjective.targetSeconds)}</span>
+          <span style={{fontSize:24,fontWeight:900,color:"#172B40"}}>{fmtMinSec(stats.currentObjective.targetSeconds)}</span>
           <span style={{fontSize:12,color:"#a0a0ab"}}>actuel : {fmtMinSec(stats.currentTime)}</span>
         </div>
         <ProgressBar value={stats.firstTime?Math.max(0,stats.firstTime-(stats.currentTime||stats.firstTime)):0} max={stats.firstTime?Math.max(1,stats.firstTime-stats.currentObjective.targetSeconds):1} height={8} color="#00A9E8"/>
@@ -2355,14 +2355,14 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
     {/* Mes records / évolution du chrono */}
     <Card style={{marginBottom:16}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
-        <h2 style={{fontSize:28,fontWeight:800,color:"#111113",margin:0}}>Mes records</h2>
+        <h2 style={{fontSize:28,fontWeight:800,color:"#172B40",margin:0}}>Mes records</h2>
         {role==="coach"&&onAddTrial&&<Btn size="sm" variant="ghost" onClick={onAddTrial}><Plus size={12}/> Chrono</Btn>}
         {role==="player"&&onAddTrial&&<Btn size="sm" variant="ghost" onClick={onAddTrial}><Plus size={12}/> Proposer un chrono</Btn>}
       </div>
       <div className="grid-2" style={{margin:"12px 0"}}>
         <div style={{background:"#f7f7f9",borderRadius:12,padding:"12px 14px"}}>
           <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:"0 0 4px"}}>Chrono actuel</p>
-          <p style={{fontSize:19,fontWeight:900,margin:0,color:"#111113"}}>{fmtMinSec(stats.currentTime)}</p>
+          <p style={{fontSize:19,fontWeight:900,margin:0,color:"#172B40"}}>{fmtMinSec(stats.currentTime)}</p>
         </div>
         <div style={{background:"#eefaf1",borderRadius:12,padding:"12px 14px"}}>
           <p style={{fontSize:10,color:"#10243A",fontWeight:700,textTransform:"uppercase",letterSpacing:0.4,margin:"0 0 4px"}}>Meilleur chrono</p>
@@ -2383,7 +2383,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
         {[...stats.trials].reverse().slice(0,6).map(t=>(
           <div key={t.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"7px 0",borderBottom:"1px solid #f3f3f5"}}>
             <span style={{fontSize:12,color:"#8e8e99"}}>{fmtDateShort(t.date)}</span>
-            <span style={{fontSize:13,fontWeight:700,color:"#111113"}}>{fmtMinSec(t.timeSeconds)}</span>
+            <span style={{fontSize:13,fontWeight:700,color:"#172B40"}}>{fmtMinSec(t.timeSeconds)}</span>
             {t.isPb&&<Badge tone="accent"><Rocket size={10}/> Record</Badge>}
           </div>
         ))}
@@ -2396,7 +2396,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
       <div style={{display:"flex",flexDirection:"column",gap:6}}>
         {[...stats.objectives].reverse().map(o=>(
           <div key={o.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"7px 0",borderBottom:"1px solid #f3f3f5"}}>
-            <span style={{fontSize:12.5,color:"#111113",fontWeight:600}}>Objectif : {fmtMinSec(o.targetSeconds)}</span>
+            <span style={{fontSize:12.5,color:"#172B40",fontWeight:600}}>Objectif : {fmtMinSec(o.targetSeconds)}</span>
             {o.achievedAt?<Badge tone="present"><Check size={10}/> Atteint</Badge>:<Badge tone="waiting">En cours</Badge>}
           </div>
         ))}
@@ -2404,7 +2404,7 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
     </Card>}
 
     {/* Badges */}
-    <h2 style={{fontSize:19,fontWeight:900,color:"#111113",margin:"0 0 12px",letterSpacing:-0.3}}>Badges</h2>
+    <h2 style={{fontSize:19,fontWeight:900,color:"#172B40",margin:"0 0 12px",letterSpacing:-0.3}}>Badges</h2>
     <Card>
       <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 4px"}}>{stats.badges.length}/{BADGE_DEFS.length} débloqués{role==="coach"&&" · clique pour attribuer/retirer manuellement"}</p>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(96px,1fr))",gap:10,marginTop:12}}>
@@ -2417,9 +2417,9 @@ function CareerPage({player,role,state,actions,onBack,onAddTrial}){
           return<div key={b.key} title={b.label+(isManual?" (attribué manuellement)":"")}
             onClick={clickable?()=>(unlocked?actions.revokeBadge(player.id,b.key):actions.awardBadge(player.id,b.key)):undefined}
             style={{position:"relative",display:"flex",flexDirection:"column",alignItems:"center",gap:7,padding:"14px 8px",borderRadius:14,background:unlocked?"#00A9E8":"#f7f7f9",cursor:clickable?"pointer":"default",border:isManual?"2px dashed #10243A":"2px solid transparent"}}>
-            <BIcon size={22} color={unlocked?"#0D0D0D":"#c0c0cc"}/>
-            <span style={{fontSize:9.5,fontWeight:700,textAlign:"center",color:unlocked?"#0D0D0D":"#a0a0ab",lineHeight:1.25}}>{b.label}</span>
-            {isManual&&<span style={{position:"absolute",top:5,right:5,width:6,height:6,borderRadius:"50%",background:"#0D0D0D"}}/>}
+            <BIcon size={22} color={unlocked?"#19334C":"#c0c0cc"}/>
+            <span style={{fontSize:9.5,fontWeight:700,textAlign:"center",color:unlocked?"#19334C":"#a0a0ab",lineHeight:1.25}}>{b.label}</span>
+            {isManual&&<span style={{position:"absolute",top:5,right:5,width:6,height:6,borderRadius:"50%",background:"#19334C"}}/>}
           </div>;
         })}
       </div>
@@ -2449,7 +2449,7 @@ function PendingTrialsCard({state,actions}){
         return<div key={t.id} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 0",borderBottom:"1px solid #fde3c4"}}>
           <Avatar player={p} size={30}/>
           <div style={{flex:1,minWidth:0}}>
-            <p style={{margin:0,fontSize:13,fontWeight:700,color:"#111113"}}>{p.firstName} {p.lastName}</p>
+            <p style={{margin:0,fontSize:13,fontWeight:700,color:"#172B40"}}>{p.firstName} {p.lastName}</p>
             <p style={{margin:0,fontSize:11.5,color:"#8a5a1a"}}>{fmtDateShort(t.date)} · <strong>{fmtMinSec(t.timeSeconds)}</strong>{t.note?` · ${t.note}`:""}</p>
           </div>
           <div style={{display:"flex",gap:6,flexShrink:0}}>
@@ -2491,10 +2491,10 @@ function CareerListPage({state,actions}){
             <div style={{display:"flex",alignItems:"center",gap:11,marginBottom:10}}>
               <div style={{position:"relative",flexShrink:0}}>
                 <Avatar player={p} size={42}/>
-                <div style={{position:"absolute",bottom:-3,right:-3,background:"#0D0D0D",color:"#00A9E8",fontSize:9.5,fontWeight:900,borderRadius:999,padding:"1px 5px",border:"2px solid #fff"}}>{stats.level}</div>
+                <div style={{position:"absolute",bottom:-3,right:-3,background:"#19334C",color:"#00A9E8",fontSize:9.5,fontWeight:900,borderRadius:999,padding:"1px 5px",border:"2px solid #fff"}}>{stats.level}</div>
               </div>
               <div style={{flex:1,minWidth:0}}>
-                <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#111113",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.firstName} {p.lastName}</p>
+                <p style={{margin:0,fontSize:13.5,fontWeight:700,color:"#172B40",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.firstName} {p.lastName}</p>
                 <p style={{margin:0,fontSize:11.5,color:"#a0a0ab",display:"flex",alignItems:"center",gap:4}}><RankIcon size={11} color={stats.rank.color}/>{stats.rank.label}</p>
               </div>
               {hasPending&&<span title="Chrono en attente de validation" style={{width:9,height:9,borderRadius:"50%",background:"#f59e0b",flexShrink:0}}/>}
@@ -2622,7 +2622,7 @@ function PhysicalPage({role,currentPlayer,state,actions,teamId}){
     </Card>}
     {role==="player"&&currentPlayer&&<Card style={{marginBottom:12}}>
       <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 9px"}}>Ma progression</p>
-      {goal?<><div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:7}}><span style={{fontSize:27,fontWeight:900,color:"#111113"}}>{myKm} km</span><span style={{color:"#a0a0ab",fontSize:13.5}}>/ {goal.targetKm} km</span></div>
+      {goal?<><div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:7}}><span style={{fontSize:27,fontWeight:900,color:"#172B40"}}>{myKm} km</span><span style={{color:"#a0a0ab",fontSize:13.5}}>/ {goal.targetKm} km</span></div>
         <ProgressBar value={myKm} max={goal.targetKm} height={7}/>
         <div style={{display:"flex",gap:9,marginTop:11}}><Input type="number" placeholder="Ajouter km" value={kmInput} onChange={e=>setKmInput(e.target.value)} style={{flex:1}}/><Btn variant="primary" disabled={!kmInput} onClick={()=>{actions.addKm(wk,currentPlayer.id,parseFloat(kmInput),kmProofFile!==null?kmProofFile:undefined);setKmInput("");setKmProofFile(null);}}>Encoder</Btn></div>
         <div style={{marginTop:9}}>
@@ -2657,7 +2657,7 @@ function PhysicalPage({role,currentPlayer,state,actions,teamId}){
                 <span style={{background:"rgba(0,169,232,0.12)",color:"#10243A",fontSize:11,fontWeight:700,padding:"2px 7px",borderRadius:5}}>Physique</span>
                 {s.duration&&<span style={{fontSize:11,color:"#a0a0ab"}}>{s.duration} min</span>}
               </div>
-              <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 4px",color:"#111113"}}>{s.title}</p>
+              <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 4px",color:"#172B40"}}>{s.title}</p>
               {s.fileData&&<p style={{fontSize:11,color:"#00A9E8",margin:0,display:"flex",alignItems:"center",gap:4}}>{s.fileType?.includes("pdf")?<FileText size={11}/>:<ImageIcon size={11}/>}{s.fileName}</p>}
               {!s.fileData&&s.description&&<p style={{fontSize:11.5,color:"#a0a0ab",margin:0,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{s.description}</p>}
             </div>
@@ -2673,7 +2673,7 @@ function PhysicalPage({role,currentPlayer,state,actions,teamId}){
           <span style={{width:18,fontSize:11.5,fontWeight:700,color:i<3?"#00A9E8":"#c0c0cc",textAlign:"center"}}>{i+1}</span>
           <Avatar player={r.player} size={29}/>
           <div style={{flex:1,minWidth:0}}>
-            <p style={{margin:"0 0 3px",fontSize:13,fontWeight:600,color:"#111113"}}>{r.player.firstName} {r.player.lastName}</p>
+            <p style={{margin:"0 0 3px",fontSize:13,fontWeight:600,color:"#172B40"}}>{r.player.firstName} {r.player.lastName}</p>
             {goal&&<ProgressBar value={r.km} max={goal.targetKm} height={4} color={i===0?"#00A9E8":"#e8e8ec"}/>}
           </div>
           {r.proof&&<button onClick={()=>setLightbox({fileData:r.proof,title:`Justificatif · ${r.player.firstName}`,fileName:"justificatif.jpg"})} title="Voir le justificatif" style={{background:"#f7f7f9",border:"none",borderRadius:8,width:26,height:26,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#6b6b7a",flexShrink:0}}><ImageIcon size={12}/></button>}
@@ -2689,7 +2689,7 @@ function PhysicalPage({role,currentPlayer,state,actions,teamId}){
       {viewingPhys.fileData&&<div style={{marginBottom:12}}>
         <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 7px"}}>Fichier joint</p>
         {viewingPhys.fileType?.includes("pdf")
-          ? <a href={viewingPhys.fileData} download={viewingPhys.fileName} style={{display:"flex",alignItems:"center",gap:9,padding:"10px 13px",background:"#f7f7f9",borderRadius:9,textDecoration:"none",color:"#111113"}}>
+          ? <a href={viewingPhys.fileData} download={viewingPhys.fileName} style={{display:"flex",alignItems:"center",gap:9,padding:"10px 13px",background:"#f7f7f9",borderRadius:9,textDecoration:"none",color:"#172B40"}}>
               <FileText size={20} color="#8e8e99"/>
               <div style={{flex:1,minWidth:0}}><p style={{margin:0,fontSize:13,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{viewingPhys.fileName}</p><p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>Cliquer pour télécharger</p></div>
             </a>
@@ -2718,7 +2718,7 @@ function CollectivePage({state,actions,role}){
   const rows=useMemo(()=>state.players.map(p=>({player:p,km:state.kmLogs[`${wk}_${p.id}`]||0})).sort((a,b)=>b.km-a.km),[state.players,state.kmLogs,wk]);
   return<div>
     <SectionTitle title="Objectif collectif" subtitle="Tous ensemble"/>
-    <div style={{background:"#0D0D0D",borderRadius:14,padding:"22px",marginBottom:12,color:"#fff",textAlign:"center"}}>
+    <div style={{background:"#19334C",borderRadius:14,padding:"22px",marginBottom:12,color:"#fff",textAlign:"center"}}>
       <p style={{fontSize:10,fontWeight:700,color:"rgba(255,255,255,0.4)",textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 7px"}}>Total semaine</p>
       <div style={{display:"flex",alignItems:"baseline",gap:9,justifyContent:"center",margin:"0 0 14px"}}>
         <span style={{fontSize:50,fontWeight:900,color:"#fff",lineHeight:1}}>{Math.round(total)}</span>
@@ -2739,7 +2739,7 @@ function CollectivePage({state,actions,role}){
         <span style={{width:18,fontSize:11,fontWeight:700,color:i===0?"#e02020":"#c0c0cc",textAlign:"center"}}>{i+1}</span>
         <Avatar player={r.player} size={28}/>
         <div style={{flex:1,minWidth:0}}>
-          <p style={{margin:"0 0 3px",fontSize:13,fontWeight:600,color:"#111113"}}>{r.player.firstName} {r.player.lastName}</p>
+          <p style={{margin:"0 0 3px",fontSize:13,fontWeight:600,color:"#172B40"}}>{r.player.firstName} {r.player.lastName}</p>
           <ProgressBar value={r.km} max={state.collectiveGoal.targetKm} height={4} color={i===0?"#e02020":"#e8e8ec"}/>
         </div>
         <span style={{fontSize:13,fontWeight:700,color:i===0?"#e02020":"#6b6b7a",minWidth:42,textAlign:"right"}}>{r.km} km</span>
@@ -2793,7 +2793,7 @@ function StaffModal({teamId,isOwner,authUser,onClose}){
           <div key={c.userId} style={{display:"flex",alignItems:"center",gap:11,padding:"11px 0",borderBottom:"1px solid #f3f3f5"}}>
             <div style={{width:36,height:36,borderRadius:"50%",background:c.role==="owner"?"#eefaf1":"#f3f3f5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={15} color={c.role==="owner"?"#10243A":"#8e8e99"}/></div>
             <div style={{flex:1,minWidth:0}}>
-              <p style={{margin:0,fontSize:13,fontWeight:700,color:"#111113"}}>{c.name||"Sans nom"}</p>
+              <p style={{margin:0,fontSize:13,fontWeight:700,color:"#172B40"}}>{c.name||"Sans nom"}</p>
               <p style={{margin:0,fontSize:11,color:c.role==="owner"?"#10243A":"#00A9E8",fontWeight:700}}>{c.label}</p>
               {c.email&&<p style={{margin:0,fontSize:11,color:"#a0a0ab",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.email}</p>}
             </div>
@@ -2872,7 +2872,7 @@ function RosterPage({state,actions,teamId,isOwner,authUser}){
     <SectionTitle title="Effectif" subtitle={`${state.players.length} joueurs`} action={<div style={{display:"flex",gap:8}}><Btn variant="ghost" onClick={()=>setShowStaff(true)}><Shield size={13}/> Staff</Btn><Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn></div>}/>
     <div style={{position:"relative",marginBottom:11}}><Search size={13} color="#a0a0ab" style={{position:"absolute",left:11,top:"50%",transform:"translateY(-50%)"}}/><Input placeholder="Rechercher..." value={q} onChange={e=>setQ(e.target.value)} style={{paddingLeft:32}}/></div>
     <div style={{display:"flex",gap:6,marginBottom:16,flexWrap:"wrap"}}>
-      <button onClick={()=>setPosFilter("")} style={{padding:"6px 13px",borderRadius:999,border:`1.5px solid ${!posFilter?"#0D0D0D":"#ebebed"}`,background:!posFilter?"#0D0D0D":"#fff",color:!posFilter?"#fff":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Tous ({state.players.length})</button>
+      <button onClick={()=>setPosFilter("")} style={{padding:"6px 13px",borderRadius:999,border:`1.5px solid ${!posFilter?"#19334C":"#ebebed"}`,background:!posFilter?"#19334C":"#fff",color:!posFilter?"#fff":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Tous ({state.players.length})</button>
       {POSITIONS.map(pos=>{
         const pc=positionColor(pos);const count=state.players.filter(p=>p.position===pos).length;const active=posFilter===pos;
         return<button key={pos} onClick={()=>setPosFilter(active?"":pos)} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 13px",borderRadius:999,border:`1.5px solid ${active?pc.ring:"#ebebed"}`,background:active?pc.bg:"#fff",color:active?pc.text:"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
@@ -2899,7 +2899,7 @@ function RosterPage({state,actions,teamId,isOwner,authUser}){
     {viewing&&<Modal title="" onClose={()=>setViewing(null)}>
       <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:18}}>
         <Avatar player={viewing} size={52}/>
-        <div><p style={{fontSize:19,fontWeight:800,margin:"0 0 5px",color:"#111113",letterSpacing:-0.3}}>{viewing.firstName} {viewing.lastName}</p>
+        <div><p style={{fontSize:19,fontWeight:800,margin:"0 0 5px",color:"#172B40",letterSpacing:-0.3}}>{viewing.firstName} {viewing.lastName}</p>
           <div style={{display:"flex",gap:4,flexWrap:"wrap"}}><Badge tone="accent">#{viewing.number}</Badge><span style={{display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:700,color:positionColor(viewing.position).text,background:positionColor(viewing.position).bg,padding:"3px 8px",borderRadius:6}}>{viewing.position}</span><Badge>Né {viewing.birthYear}</Badge></div>
         </div>
       </div>
@@ -2926,7 +2926,7 @@ function VacationsPage({role,currentPlayer,state,actions}){
     <SectionTitle title="Mes vacances" subtitle="Tes périodes d'absence" action={<Btn variant="primary" onClick={()=>setShowForm(true)}><Plus size={14}/> Ajouter</Btn>}/>
     {myVac.length===0?<EmptyState icon={Plane} title="Aucune absence déclarée" body="Ajoute tes prochaines vacances."/>:
       <div className="grid-3">{myVac.sort((a,b)=>a.startDate.localeCompare(b.startDate)).map(v=><Card key={v.id}>
-        <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 2px",color:"#111113"}}>{fmtDateShort(v.startDate)} → {fmtDateShort(v.endDate)}</p>
+        <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 2px",color:"#172B40"}}>{fmtDateShort(v.startDate)} → {fmtDateShort(v.endDate)}</p>
         <p style={{fontSize:11.5,color:"#a0a0ab",margin:"0 0 9px"}}>{Math.round((new Date(v.endDate)-new Date(v.startDate))/86400000)+1} jours</p>
         <button onClick={()=>actions.deleteVacation(v.id)} style={{background:"#fff0f0",border:"none",borderRadius:7,padding:"4px 9px",fontSize:11.5,color:"#dc2626",cursor:"pointer",fontFamily:"inherit",fontWeight:600,display:"flex",alignItems:"center",gap:4}}><Trash2 size={10}/> Supprimer</button>
       </Card>)}</div>
@@ -2941,7 +2941,7 @@ function VacationsPage({role,currentPlayer,state,actions}){
     <SectionTitle title="Vacances" subtitle="Disponibilités de l'équipe"/>
     <div className="grid-2" style={{marginBottom:18}}>
       {weeks.map(wk=>{const abs=state.players.filter(p=>state.vacations.some(v=>v.playerId===p.id&&v.startDate<=wk.e&&v.endDate>=wk.s));return<Card key={wk.s}>
-        <p style={{fontSize:13,fontWeight:700,margin:"0 0 7px",color:"#111113"}}>{wk.label}</p>
+        <p style={{fontSize:13,fontWeight:700,margin:"0 0 7px",color:"#172B40"}}>{wk.label}</p>
         <div style={{display:"flex",gap:4,marginBottom:abs.length?7:0}}><Badge tone="present">{state.players.length-abs.length} dispo</Badge>{abs.length>0&&<Badge tone="absent">{abs.length} absent{abs.length>1?"s":""}</Badge>}</div>
         {abs.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:4}}>{abs.map(p=><span key={p.id} style={{fontSize:11,color:"#6b6b7a",background:"#f3f3f5",borderRadius:999,padding:"2px 7px"}}>{p.firstName} {p.lastName[0]}.</span>)}</div>}
       </Card>;})}
@@ -3016,7 +3016,7 @@ function SessionForm({initial,onSave,onCancel}){
         <input id="session-file-input" type="file" accept=".pdf,image/*" style={{display:"none"}} onChange={handleFile}/>
         {f.fileName?<div style={{display:"flex",alignItems:"center",gap:8}}>
           {f.fileType?.includes("pdf")?<FileText size={17} color="#8e8e99"/>:<ImageIcon size={17} color="#8e8e99"/>}
-          <span style={{fontSize:12.5,fontWeight:600,color:"#111113",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.fileName}</span>
+          <span style={{fontSize:12.5,fontWeight:600,color:"#172B40",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.fileName}</span>
           <button onClick={e=>{e.stopPropagation();s("fileData",null);s("fileName",null);s("fileType",null);}} style={{background:"#fee2e2",border:"none",borderRadius:6,width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#dc2626",flexShrink:0}}><X size={10}/></button>
         </div>:<div style={{textAlign:"center"}}>
           <p style={{margin:0,fontSize:12.5,color:"#a0a0ab",fontWeight:500}}>Clique pour ajouter un PDF ou une image</p>
@@ -3048,7 +3048,7 @@ function SessionsPage({state,actions}){
           </div>}
           <div style={isImg?{padding:"14px 16px"}:undefined}>
             <div style={{display:"flex",justifyContent:"space-between",marginBottom:7}}><Badge tone="accent">{s.theme}</Badge><span style={{fontSize:11,color:"#a0a0ab"}}>{s.duration} min</span></div>
-            <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 4px",color:"#111113"}}>{s.title}</p>
+            <p style={{fontSize:13.5,fontWeight:700,margin:"0 0 4px",color:"#172B40"}}>{s.title}</p>
             <p style={{fontSize:11.5,color:"#a0a0ab",margin:0,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{s.description||"Aucune description."}</p>
           </div>
         </Card>;
@@ -3062,7 +3062,7 @@ function SessionsPage({state,actions}){
       {viewing.fileData&&<div style={{marginBottom:13}}>
         <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 8px"}}>Fichier joint</p>
         {viewing.fileType?.includes("pdf")
-          ? <a href={viewing.fileData} download={viewing.fileName} style={{display:"flex",alignItems:"center",gap:9,padding:"10px 14px",background:"#f7f7f9",borderRadius:9,textDecoration:"none",color:"#111113"}}>
+          ? <a href={viewing.fileData} download={viewing.fileName} style={{display:"flex",alignItems:"center",gap:9,padding:"10px 14px",background:"#f7f7f9",borderRadius:9,textDecoration:"none",color:"#172B40"}}>
               <FileText size={22} color="#8e8e99"/>
               <div style={{flex:1,minWidth:0}}><p style={{margin:0,fontSize:13,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{viewing.fileName}</p><p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>PDF · Cliquer pour télécharger</p></div>
             </a>
@@ -3100,7 +3100,7 @@ function ChallengesPage({role,currentPlayer,state,actions}){
         {weekCh.map(c=>{const mine=currentPlayer&&isDone(c.id,currentPlayer.id);const count=countDone(c.id);return<Card key={c.id}>
           <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
             <div style={{width:30,height:30,borderRadius:8,background:"#fefce8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Flame size={14} color="#ca8a04"/></div>
-            <p style={{fontSize:13.5,fontWeight:700,margin:0,color:"#111113"}}>{c.title}</p>
+            <p style={{fontSize:13.5,fontWeight:700,margin:0,color:"#172B40"}}>{c.title}</p>
           </div>
           {c.description&&<p style={{fontSize:11.5,color:"#6b6b7a",margin:"0 0 9px",lineHeight:1.5}}>{c.description}</p>}
           {role==="player"?<button onClick={()=>actions.toggleChallengeCompletion(c.id,currentPlayer.id)} style={{width:"100%",padding:"7px",borderRadius:8,border:`1.5px solid ${mine?"#16a34a":"#ebebed"}`,background:mine?"#f0fdf4":"transparent",color:mine?"#16a34a":"#6b6b7a",fontWeight:700,fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:5,fontFamily:"inherit"}}>
@@ -3148,7 +3148,7 @@ function PlayerAccessCard({team,teamId,isOwner,onTeamUpdate}){
     <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><CircleDot size={13}/> Accès joueurs / joueuses</p>
     <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 14px",lineHeight:1.5}}>Ce code ne change jamais (sauf si tu le régénères). Donne-le à tes joueuses : depuis l'écran de connexion, elles cliquent sur "Se connecter en tant que joueur", entrent ce code, puis leur prénom et leur PIN personnel — à chaque fois, sur n'importe quel appareil.</p>
     <div style={{display:"flex",alignItems:"center",gap:10}}>
-      <div style={{flex:1,background:"#f7f7f9",borderRadius:10,padding:"11px 14px",fontSize:19,fontWeight:800,letterSpacing:4,textAlign:"center",color:"#111113"}}>{team.playerAccessCode||"—"}</div>
+      <div style={{flex:1,background:"#f7f7f9",borderRadius:10,padding:"11px 14px",fontSize:19,fontWeight:800,letterSpacing:4,textAlign:"center",color:"#172B40"}}>{team.playerAccessCode||"—"}</div>
       <Btn variant="ghost" onClick={copy}>{copied?"Copié !":"Copier"}</Btn>
     </div>
     {isOwner&&<Btn variant="ghost" size="sm" style={{marginTop:10}} onClick={regenerate} disabled={loading}>{loading?"...":"Régénérer le code (invalide l'ancien)"}</Btn>}
@@ -3182,7 +3182,7 @@ function InviteCard({teamId,isOwner}){
     <p style={{fontSize:12.5,color:"#6b6b7a",margin:"0 0 14px",lineHeight:1.5}}>Ce code est réservé au staff de ton équipe (entraîneur adjoint, T2...). La personne qui le saisit rejoint cette équipe précise, sans payer un nouvel abonnement. Tu restes le seul à gérer la facturation, et tu peux retirer son accès à tout moment ci-dessous.</p>
     {!loaded?null:invite?<>
       <div style={{display:"flex",alignItems:"center",gap:10}}>
-        <div style={{flex:1,background:"#f7f7f9",borderRadius:10,padding:"11px 14px",fontSize:19,fontWeight:800,letterSpacing:4,textAlign:"center",color:"#111113"}}>{invite.code}</div>
+        <div style={{flex:1,background:"#f7f7f9",borderRadius:10,padding:"11px 14px",fontSize:19,fontWeight:800,letterSpacing:4,textAlign:"center",color:"#172B40"}}>{invite.code}</div>
         <Btn variant="ghost" onClick={copy}>{copied?"Copié !":"Copier"}</Btn>
       </div>
       <Btn variant="ghost" size="sm" style={{marginTop:10}} onClick={generate} disabled={loading}>{loading?"...":"Générer un nouveau code"}</Btn>
@@ -3212,7 +3212,7 @@ function CoachesCard({teamId,isOwner,authUser}){
       {coaches.map(c=>(
         <div key={c.userId} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"9px 0",borderBottom:"1px solid #f3f3f5"}}>
           <div style={{minWidth:0}}>
-            <p style={{margin:0,fontSize:13,fontWeight:700,color:"#111113"}}>{c.name||c.label}</p>
+            <p style={{margin:0,fontSize:13,fontWeight:700,color:"#172B40"}}>{c.name||c.label}</p>
             {c.name&&<p style={{margin:0,fontSize:11,color:"#00A9E8",fontWeight:700}}>{c.label}</p>}
             <p style={{margin:0,fontSize:11.5,color:"#a0a0ab",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.email||"—"}</p>
           </div>
@@ -3246,7 +3246,7 @@ function DeleteTeamCard({team,teamId,onDeleted}){
       <Btn variant="danger" onClick={()=>{setConfirming(true);setConfirmText("");setError("");}}><Trash2 size={13}/> Supprimer cette équipe</Btn>
     </>:<>
       <p style={{fontSize:12.5,color:"#dc2626",margin:"0 0 10px",fontWeight:600,lineHeight:1.5}}>Action irréversible. Pour confirmer, tape le nom exact de l'équipe :</p>
-      <p style={{fontSize:13,fontWeight:800,color:"#111113",margin:"0 0 10px",background:"#f7f7f9",borderRadius:8,padding:"7px 11px",display:"inline-block"}}>{expected}</p>
+      <p style={{fontSize:13,fontWeight:800,color:"#172B40",margin:"0 0 10px",background:"#f7f7f9",borderRadius:8,padding:"7px 11px",display:"inline-block"}}>{expected}</p>
       <Input value={confirmText} onChange={e=>setConfirmText(e.target.value)} placeholder={expected} style={{marginBottom:10}}/>
       {error&&<p style={{fontSize:12,color:"#dc2626",fontWeight:600,margin:"0 0 10px"}}>{error}</p>}
       <div style={{display:"flex",gap:10}}>
@@ -3310,7 +3310,7 @@ function SettingsPage({team,teamId,isOwner,authUser,memberName:initialMemberName
       <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><CreditCard size={13}/> Abonnement</p>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12,marginBottom:14}}>
         <div>
-          <p style={{margin:"0 0 3px",fontSize:14,fontWeight:800,color:"#111113"}}>
+          <p style={{margin:"0 0 3px",fontSize:14,fontWeight:800,color:"#172B40"}}>
             {trialing&&active?`Essai gratuit — ${daysLeft} jour${daysLeft!==1?"s":""} restant${daysLeft!==1?"s":""}`:active?"Abonnement actif":"Abonnement inactif"}
           </p>
           <p style={{margin:0,fontSize:12,color:"#a0a0ab"}}>15€ / mois · sans engagement</p>
@@ -3371,7 +3371,7 @@ function SettingsPage({team,teamId,isOwner,authUser,memberName:initialMemberName
 const GlobalStyles=()=>(
   <style>{`
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    .tile{background:#fff;border:0;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px rgba(13,13,13,.06);font-family:inherit;color:#0D0D0D;text-align:left;padding:0}
+    .tile{background:#fff;border:0;border-radius:22px;overflow:hidden;box-shadow:0 2px 10px rgba(13,13,13,.06);font-family:inherit;color:#19334C;text-align:left;padding:0}
     .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
     .menu{display:flex;flex-direction:column;gap:6px;padding:16px;cursor:pointer}
     .menu:first-child{background:#10243A;color:#fff}
@@ -3381,12 +3381,12 @@ const GlobalStyles=()=>(
     .player-num{position:absolute;left:12px;top:6px;color:#fff;font-size:30px;font-weight:900}
     .player-stats{display:flex;justify-content:space-between;gap:6px;font-size:10px}
     .player-stats b{display:block;font-size:12px}
-    .run{background:#0D0D0D;color:#fff;border-radius:22px;padding:20px;margin:12px 0 16px}
+    .run{background:#19334C;color:#fff;border-radius:22px;padding:20px;margin:12px 0 16px}
 
     .bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:12px}
     .bento .b{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:10px;padding:18px;cursor:pointer}
     .bento .w2{grid-column:span 2}.bento .h2{grid-row:span 2}
-    .bento .dark{background:#0D0D0D;color:#fff}.bento .blue{background:#10243A;color:#fff}
+    .bento .dark{background:#19334C;color:#fff}.bento .blue{background:#10243A;color:#fff}
     .bento small{font-size:11px;opacity:.65;display:block}
     .b-label{font-size:12px;font-weight:600;text-transform:capitalize}
     .b-title{font-size:21px;font-weight:800;letter-spacing:-.4px;display:block}
@@ -3403,7 +3403,7 @@ const GlobalStyles=()=>(
     .dots button{background:none;border:0;padding:0;width:40px;font:600 9px inherit;color:#6b6b7a;cursor:pointer}
     .dots button:disabled{cursor:default}
     .dots i{display:flex;width:32px;height:32px;margin:0 auto 3px;border-radius:50%;background:#eee;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800}
-    .dots .present i{background:#00A9E8;color:#fff}.dots .absent i{background:#0D0D0D;color:#fff}.dots .excused i{background:#B8DCEB}
+    .dots .present i{background:#00A9E8;color:#fff}.dots .absent i{background:#19334C;color:#fff}.dots .excused i{background:#B8DCEB}
     .photo-pick{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px;font-size:13px;font-weight:700;color:#10243A;cursor:pointer}
     .photo-pick img{width:56px;height:56px;border-radius:50%;object-fit:cover}
     .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
@@ -3416,12 +3416,12 @@ const GlobalStyles=()=>(
     .vs>b{font-size:38px;letter-spacing:-1px}
     .week-nav{display:flex;justify-content:space-between;margin-bottom:8px}
     .week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:16px}
-    .week button{border:0;background:#fff;border-radius:16px;padding:9px 0;font:600 11px inherit;color:#0D0D0D;cursor:pointer}
+    .week button{border:0;background:#fff;border-radius:16px;padding:9px 0;font:600 11px inherit;color:#19334C;cursor:pointer}
     .week b{display:block;font-size:18px}.week i{display:block;width:6px;height:6px;border-radius:50%;background:#00A9E8;margin:4px auto 0}
     .week .on{background:#10243A;color:#fff}
     .tabbar{display:none}
     @media(max-width:768px){
-      .tabbar{display:flex;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#0D0D0D;border-radius:22px;padding:6px;z-index:40}
+      .tabbar{display:flex;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#19334C;border-radius:22px;padding:6px;z-index:40}
       .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#aaa;font:600 10px inherit;padding:6px 0;cursor:pointer}
       .tabbar [aria-current]{background:#10243A;color:#fff;border-radius:16px}
       .main-content{padding-bottom:96px!important}
@@ -3443,25 +3443,25 @@ const GlobalStyles=()=>(
     .match-foot>*{border-radius:12px;padding:11px 0;font-weight:800;font-size:14px}
     .match-foot b{background:#00A9E8;color:#fff;font-size:18px}
     .match-foot span{background:#E8EAF4;color:#10243A}
-    .match-foot .w{background:#10243A;color:#fff}.match-foot .l{background:#0D0D0D;color:#fff}
+    .match-foot .w{background:#10243A;color:#fff}.match-foot .l{background:#19334C;color:#fff}
     .pitch{position:relative;width:100%;max-width:400px;aspect-ratio:2/3;margin:0 auto 14px;background:repeating-linear-gradient(#10243A 0 10%,#1B7658 10% 20%);border-radius:22px;overflow:hidden}
     .pitch svg{position:absolute;inset:0;width:100%;height:100%}
     .spot{position:absolute;transform:translate(-50%,-50%);width:19%;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit}
     .spot:disabled{cursor:default}
     .spot i{width:42px;height:42px;border-radius:50%;background:#fff;color:#10243A;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;overflow:hidden}
     .spot img{width:100%;height:100%;object-fit:cover}
-    .spot.on i{outline:3px solid #fff;background:#0D0D0D;color:#fff}
-    .spot span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0D0D0D;color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:2px 7px}
+    .spot.on i{outline:3px solid #fff;background:#19334C;color:#fff}
+    .spot span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#19334C;color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:2px 7px}
     .chooser{background:#fff;border-radius:18px;padding:14px;margin-bottom:14px}
     .chooser>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:10px 0;max-height:220px;overflow-y:auto}
     .chooser>div button{display:flex;align-items:center;gap:7px;border:0;background:#E8EAF4;border-radius:12px;padding:7px;font:600 12px inherit;cursor:pointer;text-align:left}
     .chooser>div .used{opacity:.45}
-    .month{background:#0D0D0D;color:#fff;border-radius:22px;padding:16px;margin-bottom:14px}
+    .month{background:#19334C;color:#fff;border-radius:22px;padding:16px;margin-bottom:14px}
     .month-head{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize;margin-bottom:12px}
-    .month-head button{background:#222;color:#fff;border:0;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer}
+    .month-head button{background:#19334C;color:#fff;border:0;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer}
     .month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
     .month-grid em{font-style:normal;font-size:11px;opacity:.6}
-    .month-grid button{background:#1b1b1b;color:#fff;border:0;border-radius:12px;min-height:48px;font:700 13px inherit;cursor:pointer}
+    .month-grid button{background:#19334C;color:#fff;border:0;border-radius:12px;min-height:48px;font:700 13px inherit;cursor:pointer}
     .month-grid small{display:block;font-size:9px}
     .month-grid .has{background:#00A9E8}.month-grid .on{outline:2px solid #fff}
     .photo-pick{flex-direction:column}
@@ -3516,11 +3516,11 @@ const GlobalStyles=()=>(
     :root{
       --bg:#E4E5E7;
       --white:#ffffff;
-      --black:#0D0D0D;
+      --black:#19334C;
       --accent:#00A9E8;
       --accent-dark:#10243A;
       --line:#e8e8ec;
-      --text-1:#0D0D0D;
+      --text-1:#19334C;
       --text-2:#3c3c43;
       --text-3:#8e8e99;
       --shadow-sm:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
@@ -3655,8 +3655,8 @@ function SubscriptionGate({isOwner,teamId,team,authUser,onSignOut}){
   }
   return<div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#E4E5E7",padding:20}}>
     <div style={{background:"#fff",borderRadius:20,padding:34,maxWidth:420,width:"100%",textAlign:"center",boxShadow:"0 8px 32px rgba(0,0,0,0.10)"}}>
-      <div style={{width:52,height:52,borderRadius:14,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 18px"}}><CreditCard size={24} color="#00A9E8"/></div>
-      <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 8px",color:"#0D0D0D"}}>{trialExpired?"Ton essai gratuit est terminé":"Abonnement inactif"}</h2>
+      <div style={{width:52,height:52,borderRadius:14,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 18px"}}><CreditCard size={24} color="#00A9E8"/></div>
+      <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 8px",color:"#19334C"}}>{trialExpired?"Ton essai gratuit est terminé":"Abonnement inactif"}</h2>
       {isOwner?<>
         <p style={{fontSize:13.5,color:"#6b6b7a",margin:"0 0 22px",lineHeight:1.6}}>Active l'abonnement du club pour continuer à utiliser l'application — 15€/mois, sans engagement, résiliable à tout moment.</p>
         {error&&<p style={{fontSize:12.5,color:"#dc2626",margin:"0 0 12px"}}>{error}</p>}
@@ -3927,7 +3927,7 @@ function App(){
   if(passwordRecovery)return(<><GlobalStyles/><ResetPasswordScreen onDone={()=>{setPasswordRecovery(false);setAuthUser(null);setMyTeams([]);setTeamId(null);setTeamProfile(null);setSession(null);setState(initialState);}}/></>);
 
   // Loading spinner
-  if(!loaded)return(<><GlobalStyles/><div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9"}}><div style={{width:36,height:36,borderRadius:9,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.25)"}}><Shield size={17} color="#00A9E8"/></div></div></>);
+  if(!loaded)return(<><GlobalStyles/><div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9"}}><div style={{width:36,height:36,borderRadius:9,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.25)"}}><Shield size={17} color="#00A9E8"/></div></div></>);
 
   // Step 1 : pas connecté et pas invité → connexion staff, code staff, ou espace joueur
   if(!authUser&&!isGuest){
@@ -3952,7 +3952,7 @@ function App(){
 
   // Filet de sécurité : évite un plantage (page blanche) si un rendu
   // transitoire survient avec une équipe chargée mais pas encore de session
-  if(!session)return(<><GlobalStyles/><div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9"}}><div style={{width:36,height:36,borderRadius:9,background:"#0D0D0D",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.25)"}}><Shield size={17} color="#00A9E8"/></div></div></>);
+  if(!session)return(<><GlobalStyles/><div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9"}}><div style={{width:36,height:36,borderRadius:9,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.25)"}}><Shield size={17} color="#00A9E8"/></div></div></>);
 
   const currentPlayer=session.role==="player"?state.players.find(p=>p.id===session.playerId):null;
   const role=session.role;
@@ -4008,8 +4008,8 @@ function App(){
         />
         <div className="main-panel">
           <div className="mobile-topbar">
-            <button onClick={()=>setMobileOpen(true)} style={{background:"#f4f4f6",border:"none",borderRadius:9,width:34,height:34,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}><Menu size={15} color="#111"/></button>
-            <p style={{fontWeight:800,fontSize:15,color:"#0D0D0D",flex:1,textAlign:"center",letterSpacing:-0.3}}>{activeLabel}</p>
+            <button onClick={()=>setMobileOpen(true)} style={{background:"#f4f4f6",border:"none",borderRadius:9,width:34,height:34,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}><Menu size={15} color="#172B40"/></button>
+            <p style={{fontWeight:800,fontSize:15,color:"#19334C",flex:1,textAlign:"center",letterSpacing:-0.3}}>{activeLabel}</p>
             <div style={{width:34}}/>
           </div>
           <MainHeader
@@ -4027,7 +4027,7 @@ function App(){
           </nav>
         </div>
       </div>
-      {dbError&&<div style={{position:"fixed",left:"50%",bottom:22,transform:"translateX(-50%)",background:"#0D0D0D",color:"#fff",padding:"12px 20px",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.3)",fontSize:13,fontWeight:600,zIndex:500,maxWidth:"90vw",display:"flex",alignItems:"center",gap:10}}>
+      {dbError&&<div style={{position:"fixed",left:"50%",bottom:22,transform:"translateX(-50%)",background:"#19334C",color:"#fff",padding:"12px 20px",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.3)",fontSize:13,fontWeight:600,zIndex:500,maxWidth:"90vw",display:"flex",alignItems:"center",gap:10}}>
         <AlertCircle size={16} color="#f87171" style={{flexShrink:0}}/>
         <span>{dbError}</span>
         <button onClick={()=>setDbError("")} style={{background:"none",border:"none",color:"#a0a0ab",cursor:"pointer",padding:0,marginLeft:4,flexShrink:0}}><X size={14}/></button>
