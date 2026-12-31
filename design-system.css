@@ -379,3 +379,16 @@ html,body,#root {background:var(--canvas);color:var(--text-primary);}
  .lineup-editor > .pitch {min-height:390px;}
  .lineup-editor .lineup-player-options {grid-template-columns:1fr;}
 }
+
+
+/* Restore the original deep navy sidebar — the app's visual anchor. */
+.sidebar {background:#10243A !important;border-right:1px solid #203B55 !important;color:#F4F8FC !important;}
+.sidebar-logo-area {background:#10243A !important;border-bottom:1px solid #29445D !important;}
+.sidebar-logo-area p {color:#F4F8FC !important;}
+.sidebar .snav-item {color:#B4C4D3 !important;background:transparent !important;}
+.sidebar .snav-item:hover {background:#1B3852 !important;color:#FFFFFF !important;}
+.sidebar .snav-item.active {background:#204660 !important;color:#FFFFFF !important;box-shadow:inset 3px 0 #00A9E8 !important;}
+.sidebar-section-label {color:#7F9AAF !important;letter-spacing:1.15px !important;font-size:9px !important;font-weight:800 !important;}
+.sidebar-footer {border-top:1px solid #29445D !important;}
+.sidebar-footer .snav-item {color:#A8BACB !important;}
+.sidebar-footer .snav-item:hover {background:#1B3852 !important;color:#fff !important;}
