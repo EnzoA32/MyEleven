@@ -487,7 +487,7 @@ function Avatar({player,size=36}){
 }
 
 /* NAV */
-const NAV_COACH=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"profile",label:"Mon profil",icon:Users},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"roster",label:"Effectif",icon:Users},{id:"attendance",label:"Présences",icon:ClipboardCheck},{id:"vacations",label:"Vacances",icon:Plane},{id:"sessions",label:"Bibliothèque",icon:BookOpen},{id:"challenges",label:"Défis",icon:Flame},{id:"settings",label:"Paramètres",icon:Settings}];
+const NAV_COACH=[{id:"dashboard",label:"Accueil",icon:Home},{id:"profile",label:"Mon profil",icon:Users},{id:"matches",label:"Centre de match",icon:Swords},{id:"calendar",label:"Planning",icon:CalendarDays},{id:"announcements",label:"Actualités",icon:Megaphone},{id:"career",label:"Progression",icon:Trophy},{id:"physical",label:"Préparation physique",icon:Activity},{id:"collective",label:"Projet collectif",icon:Target},{id:"roster",label:"Joueurs",icon:Users},{id:"attendance",label:"Disponibilités",icon:ClipboardCheck},{id:"vacations",label:"Absences",icon:Plane},{id:"sessions",label:"Séances & exercices",icon:BookOpen},{id:"challenges",label:"Objectifs",icon:Flame},{id:"settings",label:"Paramètres",icon:Settings}];
 const NAV_PLAYER=[{id:"dashboard",label:"Tableau de bord",icon:Home},{id:"matches",label:"Matchs",icon:Swords},{id:"calendar",label:"Entraînements",icon:CalendarDays},{id:"announcements",label:"Annonces",icon:Megaphone},{id:"career",label:"Ma Carrière",icon:Trophy},{id:"physical",label:"Programme physique",icon:Activity},{id:"collective",label:"Objectif collectif",icon:Target},{id:"vacations",label:"Vacances",icon:Plane},{id:"challenges",label:"Défis",icon:Flame}];
 
 // Logo géré dynamiquement — stocké en localStorage
@@ -504,19 +504,17 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 
 
 const NAV_SECTIONS_COACH=[
-  {section:"Vue d'ensemble",items:["dashboard"]},
-  {section:"Jour de match",items:["matches","calendar","attendance"]},
-  {section:"Mon équipe",items:["roster","profile","career"]},
-  {section:"Vie du club",items:["announcements","collective","vacations"]},
-  {section:"Développement",items:["physical","sessions","challenges"]},
-  {section:"Administration",items:["settings"]},
+  {section:"PILOTER",items:["dashboard","matches","calendar"]},
+  {section:"GÉRER L'ÉQUIPE",items:["roster","attendance","profile","career"]},
+  {section:"FAIRE PROGRESSER",items:["sessions","physical","challenges"]},
+  {section:"FAIRE VIVRE LE CLUB",items:["announcements","collective","vacations"]},
+  {section:"CONFIGURATION",items:["settings"]},
 ];
 const NAV_SECTIONS_PLAYER=[
-  {section:"Vue d'ensemble",items:["dashboard"]},
-  {section:"Jour de match",items:["matches","calendar"]},
-  {section:"Mon équipe",items:["career"]},
-  {section:"Vie du club",items:["announcements","collective","vacations"]},
-  {section:"Développement",items:["physical","challenges"]},
+  {section:"MON QUOTIDIEN",items:["dashboard","matches","calendar"]},
+  {section:"MON ÉQUIPE",items:["career","announcements","collective"]},
+  {section:"MA PROGRESSION",items:["physical","challenges"]},
+  {section:"MES DISPONIBILITÉS",items:["vacations"]},
 ];
 
 function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel}){
@@ -536,8 +534,8 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
             {role==="coach"&&<input type="file" accept="image/*" title="Changer le logo" onChange={e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>onLogoChange(ev.target.result);r.readAsDataURL(f);}} style={{position:"absolute",inset:0,opacity:0,cursor:"pointer",width:"100%",height:"100%"}}/>}
           </div>
           <div>
-            <p style={{fontWeight:800,fontSize:14,color:"#19334C",letterSpacing:-0.3,lineHeight:1.2}}>{currentTeam?.name||"Mon équipe"}</p>
-            <p style={{fontSize:11,color:"#8e8e99",fontWeight:500,marginTop:1}}>{currentTeam?.category||"U14"}</p>
+            <p style={{fontWeight:800,fontSize:14,color:"#F4F8FC",letterSpacing:-0.3,lineHeight:1.2}}>{currentTeam?.name||"Mon équipe"}</p>
+            <p style={{fontSize:11,color:"#A8BACB",fontWeight:500,marginTop:1}}>{currentTeam?.category||"U14"}</p>
           </div>
         </div>
 
@@ -566,10 +564,10 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
         {/* Footer */}
         <div className="sidebar-footer">
           {role==="coach"&&memberName&&<div style={{padding:"6px 10px 10px"}}>
-            <p style={{margin:0,fontSize:12.5,fontWeight:800,color:"#172B40",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{memberName}</p>
+            <p style={{margin:0,fontSize:12.5,fontWeight:800,color:"#F4F8FC",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{memberName}</p>
             <p style={{margin:0,fontSize:10.5,color:"#00A9E8",fontWeight:700}}>{memberLabel}</p>
           </div>}
-          {role==="coach"&&<button onClick={onSwitchTeam} className="snav-item" style={{color:"#8e8e99"}}>
+          {role==="coach"&&<button onClick={onSwitchTeam} className="snav-item" style={{color:"#A8BACB"}}>
             <Repeat size={17} style={{flexShrink:0}}/>
             <span>{teamsCount>1?"Changer d'équipe":"Ajouter une équipe"}</span>
           </button>}
