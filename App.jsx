@@ -1205,6 +1205,27 @@ function PinPad({onConfirm,onBack,error,name}){
   );
 }
 
+function StaffPinScreen({team,onUnlock,onSignOut}){
+  const[error,setError]=useState("");
+  function checkPin(entered){
+    const expected=team?.coachPin||getCoachPin();
+    if(entered===expected){onUnlock({role:"coach"});}
+    else{setError("PIN incorrect, réessaie.");setTimeout(()=>setError(""),1800);}
+  }
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#F1F5F9",padding:20}}>
+      <div style={{background:"#FFFFFF",border:"1px solid #DCE7EF",borderRadius:22,padding:30,width:"100%",maxWidth:360,boxShadow:"0 12px 40px rgba(7,31,53,.09)"}}>
+        <div style={{textAlign:"center",marginBottom:20}}>
+          <div style={{width:52,height:52,borderRadius:15,background:"#071F35",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><Shield size={23} color="#00A6E2"/></div>
+          <h1 style={{fontSize:20,fontWeight:800,margin:"0 0 4px",color:"#10263D"}}>{team?.name||"Mon équipe"}</h1>
+          <p style={{fontSize:12.5,color:"#8298AA",margin:0}}>Vérification du code PIN entraîneur</p>
+        </div>
+        <PinPad name="Espace entraîneur" onBack={onSignOut} error={error} onConfirm={checkPin}/>
+      </div>
+    </div>
+  );
+}
+
 function LoginScreen({players,onLogin,clubLogo,team}){
   const[step,setStep]=useState("choose"); // choose | coach-pin | player-select | player-pin
   const[pid,setPid]=useState("");
@@ -3763,7 +3784,10 @@ function App(){
     setTeamId(id);
     setTeamProfile(t);
     if(uidUser)saveSelectedTeamId(uidUser,id);
-    setSession({role:"coach"});
+    // Après l'authentification email/mot de passe, demander le PIN de l'équipe.
+    // Le rattachement à une équipe ne doit jamais nécessiter un code d'invitation
+    // pour un propriétaire déjà reconnu.
+    setSession(null);
     setPage("dashboard");
     await loadTeamData(id);
   }
@@ -4002,7 +4026,7 @@ function App(){
 
   // Filet de sécurité : évite un plantage (page blanche) si un rendu
   // transitoire survient avec une équipe chargée mais pas encore de session
-  if(!session)return(<><GlobalStyles/><div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f7f9"}}><div style={{width:36,height:36,borderRadius:9,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 16px rgba(0,0,0,0.25)"}}><Shield size={17} color="#00A9E8"/></div></div></>);
+  if(!session)return(<><GlobalStyles/><StaffPinScreen team={teamProfile} onUnlock={setSession} onSignOut={handleSignOut}/></>);
 
   const currentPlayer=session.role==="player"?state.players.find(p=>p.id===session.playerId):null;
   const role=session.role;
