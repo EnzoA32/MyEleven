@@ -1537,20 +1537,20 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
           {FORMATIONS.map(f=><button key={f} onClick={()=>setSelFormation(f)} style={{padding:"4px 10px",borderRadius:6,border:`1.5px solid ${selFormation===f?"#4062E4":"#ebebed"}`,background:selFormation===f?"#0D0D0D":"transparent",color:selFormation===f?"#4062E4":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{f}</button>)}
         </div>
         {/* Terrain horizontal — GK à gauche, ATK à droite */}
-        <div style={{background:"#1a5c2a",borderRadius:10,padding:"10px 6px",marginBottom:12,position:"relative",overflow:"visible"}}
+        <div style={{maxWidth:420,marginInline:"auto",background:"#1C22A8",borderRadius:22,padding:"10px 6px",marginBottom:12,position:"relative",overflow:"visible"}}
           onDragOver={e=>e.preventDefault()}
         >
           {/* Lignes terrain */}
           <div style={{position:"absolute",inset:0,border:"2px solid rgba(255,255,255,0.12)",margin:"6px",borderRadius:4,pointerEvents:"none"}}/>
-          <div style={{position:"absolute",top:6,bottom:6,left:"50%",width:1,background:"rgba(255,255,255,0.12)",transform:"translateX(-50%)",pointerEvents:"none"}}/>
+          <div style={{position:"absolute",left:6,right:6,top:"50%",height:1,background:"rgba(255,255,255,0.25)",pointerEvents:"none"}}/>
           {/* Colonnes (gauche=GK, droite=ATK) */}
-          <div style={{display:"flex",alignItems:"stretch",minHeight:200,gap:0}}>
+          <div style={{display:"flex",flexDirection:"column-reverse",height:500,gap:0}}>
             {(()=>{
               const rows=FORMATION_ROWS[selFormation]||[1,4,4,2];
               let slotIdx=0;
               return rows.map((rowCount,colIdx)=>{
                 const colSlots=[];for(let i=0;i<rowCount;i++){colSlots.push(slotIdx);slotIdx++;}
-                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"space-evenly",padding:"4px 2px",position:"relative",zIndex:2}}>
+                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"space-evenly",padding:"2px 4px",position:"relative",zIndex:2}}>
                   {colSlots.map((slot,si)=>{
                     const pid=selP[slot];
                     const pl=pid?players.find(p=>p.id===pid):null;
@@ -1565,7 +1565,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
                       </div>
                       {pl&&<span style={{fontSize:8.5,color:"#fff",fontWeight:700,textAlign:"center",maxWidth:40,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",textShadow:"0 1px 3px rgba(0,0,0,0.9)"}}>{pl.lastName}</span>}
                       {/* Dropdown */}
-                      {isOpen&&<div style={{position:"absolute",top:"100%",left:"50%",transform:"translateX(-50%)",zIndex:100,background:"#fff",borderRadius:10,boxShadow:"0 8px 32px rgba(0,0,0,0.18)",border:"1px solid #ebebed",minWidth:140,maxHeight:160,overflowY:"auto",marginTop:4}}>
+                      {isOpen&&<div style={{position:"absolute",...(colIdx===0?{bottom:"100%"}:{top:"100%"}),left:"50%",transform:"translateX(-50%)",zIndex:100,background:"#fff",borderRadius:10,boxShadow:"0 8px 32px rgba(0,0,0,0.18)",border:"1px solid #ebebed",minWidth:140,maxHeight:160,overflowY:"auto",marginTop:4}}>
                         {pl&&<button onClick={(e)=>{e.stopPropagation();removeSlot(slot);setOpenSlot(null);}} style={{display:"flex",alignItems:"center",gap:7,width:"100%",padding:"7px 11px",background:"none",border:"none",borderBottom:"1px solid #f3f3f5",cursor:"pointer",fontSize:12,color:"#dc2626",fontFamily:"inherit",fontWeight:600}}>
                           <X size={11}/> Retirer
                         </button>}
@@ -1610,16 +1610,16 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
           <span style={{background:"#0D0D0D",color:"#4062E4",fontWeight:800,fontSize:14,padding:"5px 14px",borderRadius:7}}>{formation}</span>
         </div>
         {/* Terrain lecture seule — horizontal */}
-        <div style={{background:"#1a5c2a",borderRadius:10,padding:"10px 6px",marginBottom:10,position:"relative",overflow:"hidden",minHeight:160}}>
+        <div style={{maxWidth:420,marginInline:"auto",background:"#1C22A8",borderRadius:22,padding:"10px 6px",marginBottom:10,position:"relative",overflow:"hidden",minHeight:160}}>
           <div style={{position:"absolute",inset:0,border:"2px solid rgba(255,255,255,0.12)",margin:"6px",borderRadius:4,pointerEvents:"none"}}/>
-          <div style={{position:"absolute",top:6,bottom:6,left:"50%",width:1,background:"rgba(255,255,255,0.12)",transform:"translateX(-50%)",pointerEvents:"none"}}/>
-          <div style={{display:"flex",alignItems:"stretch",minHeight:160,gap:0}}>
+          <div style={{position:"absolute",left:6,right:6,top:"50%",height:1,background:"rgba(255,255,255,0.25)",pointerEvents:"none"}}/>
+          <div style={{display:"flex",flexDirection:"column-reverse",height:500,gap:0}}>
             {(()=>{
               const rows=FORMATION_ROWS[formation]||[1,4,4,2];
               let slotIdx=0;
               return rows.map((rowCount,colIdx)=>{
                 const colSlots=[];for(let i=0;i<rowCount;i++){colSlots.push(slotIdx);slotIdx++;}
-                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"space-evenly",padding:"4px 2px"}}>
+                return<div key={colIdx} style={{flex:1,display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"space-evenly",padding:"2px 4px"}}>
                   {colSlots.map((slot,si)=>{const pid=lineup[slot];const pl=pid?players.find(p=>p.id===pid):null;
                     return<div key={si} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
                       <div style={{width:30,height:30,borderRadius:"50%",background:pl?"#4062E4":"rgba(255,255,255,0.1)",border:`2px solid ${pl?"#4062E4":"rgba(255,255,255,0.2)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9.5,fontWeight:800,color:pl?"#0D0D0D":"rgba(255,255,255,0.3)"}}>
@@ -1685,14 +1685,18 @@ function MatchCard({match,players,matchEvents,lineups,onOpen,clubLogo,teamName})
   const isChamp=match.type==="championship";
   const isCup=match.type==="cup";
   const isHome=match.venue!=="Extérieur";
-  return<button className={`tile poster ${played?"":"next"}`} onClick={onOpen}>
-    <small>{new Date(match.date+"T00:00:00").toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"})}{match.time?`, ${match.time}`:""}</small>
-    <div className="vs">
-      <span><ClubCrest logo={isHome?clubLogo:match.opponentLogo} size={48}/>{isHome?teamName:match.opponent}</span>
-      <b>{played?(isHome?`${match.scoreUs}-${match.scoreThem}`:`${match.scoreThem}-${match.scoreUs}`):"vs"}</b>
-      <span><ClubCrest logo={isHome?match.opponentLogo:clubLogo} size={48}/>{isHome?match.opponent:teamName}</span>
+  const d=new Date(match.date+"T00:00:00");
+  const home={name:isHome?teamName:match.opponent,logo:isHome?clubLogo:match.opponentLogo};
+  const away={name:isHome?match.opponent:teamName,logo:isHome?match.opponentLogo:clubLogo};
+  const team=t=><span className="mt"><i><ClubCrest logo={t.logo} size={40}/></i>{t.name}</span>;
+  return<button className={`tile match ${played?"":"next"}`} onClick={onOpen}>
+    <div className="match-head"><span>{isChamp?"Championnat":isCup?"Coupe":"Amical"}</span><span>{isHome?"Domicile":"Extérieur"}</span></div>
+    <div className="match-body">
+      {team(home)}
+      <span className="match-mid"><b>{played?(isHome?`${match.scoreUs} - ${match.scoreThem}`:`${match.scoreThem} - ${match.scoreUs}`):match.time||"vs"}</b><small>{d.toLocaleDateString("fr-BE",{weekday:"short",day:"numeric",month:"short"})}</small></span>
+      {team(away)}
     </div>
-    <small>{isChamp?"Championnat":isCup?"Coupe":"Amical"}, {isHome?"domicile":"extérieur"}{played?`, ${won?"victoire":draw?"nul":"défaite"}`:""}</small>
+    <div className={`match-foot ${played?(won?"w":draw?"n":"l"):""}`}>{played?(won?"Victoire":draw?"Match nul":"Défaite"):"Voir la préparation"}</div>
   </button>;
 }
 
@@ -1999,8 +2003,19 @@ function CalendarPage({role,currentPlayer,state,actions}){
   const monday=shift(sel,-((new Date(sel+"T00:00:00").getDay()+6)%7));
   const week=Array.from({length:7},(_,k)=>shift(monday,k));
   const shown=sorted.filter(t=>week.includes(t.date));
+  const ref=new Date(sel+"T00:00:00"),lead=(new Date(ref.getFullYear(),ref.getMonth(),1).getDay()+6)%7;
+  const monthDays=Array.from({length:new Date(ref.getFullYear(),ref.getMonth()+1,0).getDate()},(_,k)=>toIso(new Date(ref.getFullYear(),ref.getMonth(),k+1)));
+  const moveMonth=n=>setSel(toIso(new Date(ref.getFullYear(),ref.getMonth()+n,1)));
   return<div>
     <SectionTitle title="Entraînements" subtitle={`${future.length} à venir`} action={role==="coach"&&<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn>}/>
+    <div className="month">
+      <div className="month-head"><button onClick={()=>moveMonth(-1)} aria-label="Mois précédent">‹</button><b>{ref.toLocaleDateString("fr-BE",{month:"long",year:"numeric"})}</b><button onClick={()=>moveMonth(1)} aria-label="Mois suivant">›</button></div>
+      <div className="month-grid">
+        {["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(x=><em key={x}>{x}</em>)}
+        {Array.from({length:lead},(_,k)=><span key={k}/>)}
+        {monthDays.map(d=>{const t=sorted.find(x=>x.date===d);return<button key={d} className={`${t?"has":""} ${d===sel?"on":""}`} onClick={()=>setSel(d)}>{Number(d.slice(8))}<small>{t?.time}</small></button>;})}
+      </div>
+    </div>
     <div className="week-nav">
       <Btn size="sm" variant="subtle" onClick={()=>setSel(shift(sel,-7))}>Précédente</Btn>
       <Btn size="sm" variant="subtle" onClick={()=>setSel(today)}>Aujourd'hui</Btn>
@@ -2853,18 +2868,29 @@ function playerStats(p,state){
     rate:past.length?Math.round(past.filter(v=>v==="present").length/past.length*100):null};
 }
 function PhotoPicker({value,onChange}){
+  const[img,setImg]=useState(null);const[c,setC]=useState({z:1,x:50,y:50});
+  const ref=React.useRef(null);
+  useEffect(()=>{if(!img||!ref.current)return;const side=Math.min(img.width,img.height)/c.z;
+    ref.current.getContext("2d").drawImage(img,(img.width-side)*c.x/100,(img.height-side)*c.y/100,side,side,0,0,400,400);},[img,c]);
   function pick(e){
-    const file=e.target.files[0];if(!file)return;
-    const url=URL.createObjectURL(file),img=new Image();
-    img.onload=()=>{const c=document.createElement("canvas"),side=Math.min(img.width,img.height);c.width=c.height=400;
-      c.getContext("2d").drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,400,400);
-      onChange(c.toDataURL("image/jpeg",0.8));URL.revokeObjectURL(url);};
-    img.onerror=()=>alert("Image illisible, essaie un JPG ou un PNG.");
-    img.src=url;
+    const file=e.target.files[0];e.target.value="";if(!file)return;
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{setC({z:1,x:50,y:50});setImg(im);URL.revokeObjectURL(url);};
+    im.onerror=()=>alert("Image illisible, essaie un JPG ou un PNG.");
+    im.src=url;
   }
-  return<label className="photo-pick">{value&&<img src={value} alt=""/>}<span>{value?"Changer la photo":"Ajouter une photo"}</span><input type="file" accept="image/*" onChange={pick} hidden/></label>;
+  return<div className="photo-pick">
+    {img?<>
+      <canvas ref={ref} width={400} height={400}/>
+      {[["z","Zoom",1,4,0.05],["x","Gauche / droite",0,100,1],["y","Haut / bas",0,100,1]].map(([k,l,min,max,step])=>
+        <label key={k}>{l}<input type="range" min={min} max={max} step={step} value={c[k]} onChange={e=>setC({...c,[k]:Number(e.target.value)})}/></label>)}
+      <div style={{display:"flex",gap:8}}><Btn size="sm" variant="ghost" onClick={()=>setImg(null)}>Annuler</Btn><Btn size="sm" variant="accent" onClick={()=>{onChange(ref.current.toDataURL("image/jpeg",0.8));setImg(null);}}>Valider le cadrage</Btn></div>
+    </>:<>
+      {value&&<img src={value} alt=""/>}
+      <label className="pick">{value?"Changer la photo":"Ajouter une photo"}<input type="file" accept="image/*" onChange={pick} hidden/></label>
+    </>}
+  </div>;
 }
-
 function CoachProfile({authUser,name,state}){
   const[f,setF]=useState({photo:"",role:"",phone:"",bio:""});const[msg,setMsg]=useState("");const[ready,setReady]=useState(false);
   useEffect(()=>{if(!authUser)return;supabase.from("coach_profiles").select("data").eq("user_id",authUser.id).maybeSingle().then(({data,error})=>{
@@ -3446,6 +3472,34 @@ const GlobalStyles=()=>(
       .tabbar [aria-current]{background:#1C22A8;color:#fff;border-radius:16px}
       .main-content{padding-bottom:96px!important}
     }
+
+    .app-shell,.main-panel,.main-content{background:#DFE3F2!important}
+    .main-content h2{margin:0!important}
+    .main-content div:has(>div>h2){background:#1C22A8;border-radius:22px;padding:20px;align-items:center!important}
+    .main-content div:has(>div>h2) h2,.main-content div:has(>div>h2) p{color:#fff!important}
+    .main-content div:has(>div>h2) button{background:#fff!important;color:#1C22A8!important}
+    .match{width:100%;cursor:pointer;margin-bottom:12px;display:block}
+    .match-head,.match-foot{display:flex;justify-content:space-between;background:#0D0D0D;color:#fff;padding:9px 16px;font-size:12px;font-weight:700}
+    .match-body{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:18px 10px;background:#4062E4;color:#fff}
+    .match.next .match-body{background:#1C22A8}
+    .mt{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:800;text-align:center}
+    .mt i{width:60px;height:60px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+    .match-mid{background:#fff;color:#0D0D0D;border-radius:16px;padding:10px 14px;text-align:center}
+    .match-mid b{display:block;font-size:26px;white-space:nowrap}.match-mid small{font-size:11px}
+    .match-foot{justify-content:center;background:#fff;color:#1C22A8}
+    .match-foot.w{background:#1C22A8;color:#fff}.match-foot.l{background:#0D0D0D;color:#fff}.match-foot.n{background:#b9c4f5;color:#0D0D0D}
+    .month{background:#0D0D0D;color:#fff;border-radius:22px;padding:16px;margin-bottom:14px}
+    .month-head{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize;margin-bottom:12px}
+    .month-head button{background:#222;color:#fff;border:0;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer}
+    .month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+    .month-grid em{font-style:normal;font-size:11px;opacity:.6}
+    .month-grid button{background:#1b1b1b;color:#fff;border:0;border-radius:12px;min-height:48px;font:700 13px inherit;cursor:pointer}
+    .month-grid small{display:block;font-size:9px}
+    .month-grid .has{background:#4062E4}.month-grid .on{outline:2px solid #fff}
+    .photo-pick{flex-direction:column}
+    .photo-pick canvas{width:200px;height:200px;border-radius:50%}
+    .photo-pick label{width:100%;max-width:240px;font-size:12px}.photo-pick input[type=range]{width:100%}
+    .photo-pick .pick{text-align:center;cursor:pointer}
 
     /* ── MODAL ── en-tête collant + défilement interne fiable sur mobile */
     .modal-panel{max-height:min(88vh,88dvh);}
