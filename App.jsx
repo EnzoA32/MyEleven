@@ -403,7 +403,7 @@ function SectionTitle({title,subtitle,action}){
   return(
     <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",marginBottom:18,flexWrap:"wrap",gap:10}}>
       <div>
-        <h2 style={{fontSize:28,fontWeight:800,margin:0,color:"#0D0D0D",letterSpacing:-0.3}}>{title}</h2>
+        <h2 style={{fontSize:28,fontWeight:800,margin:0,color:"#10243A",letterSpacing:-0.3}}>{title}</h2>
         {subtitle&&<p style={{margin:"3px 0 0",color:"#8e8e99",fontSize:12.5,fontWeight:500}}>{subtitle}</p>}
       </div>
       {action}
@@ -415,7 +415,7 @@ function Badge({children,tone="default"}){const S={default:{bg:"#f3f3f5",color:"
 function Card({children,style,onClick,dark=false,accent=false}){
   const base={borderRadius:22,padding:"18px 20px",cursor:onClick?"pointer":"default",transition:"all 0.15s",position:"relative",overflow:"hidden"};
   const theme=dark
-    ?{background:"#0D0D0D",color:"#fff",boxShadow:"0 4px 20px rgba(0,0,0,0.15)"}
+    ?{background:"#10243A",color:"#fff",boxShadow:"0 4px 20px rgba(0,0,0,0.15)"}
     :accent
     ?{background:"#00A9E8",color:"#0D0D0D",boxShadow:"0 4px 16px rgba(64,98,228,0.3)"}
     :{background:"#fff",boxShadow:"0 2px 10px rgba(13,13,13,.06)"};
@@ -432,7 +432,7 @@ function Btn({children,onClick,variant="primary",size="md",style,type="button",d
     ghost:{background:"transparent",color:"#0D0D0D",border:"1.5px solid #e0e0e5"},
     danger:{background:"#fff0f0",color:"#dc2626",border:"1.5px solid #fecaca"},
     subtle:{background:"#f4f4f6",color:"#3c3c43"},
-    green:{background:"rgba(64,98,228,0.1)",color:"#10243A",border:"1.5px solid rgba(64,98,228,0.25)"},
+    green:{background:"rgba(0,169,232,0.12)",color:"#10243A",border:"1.5px solid rgba(64,98,228,0.25)"},
   };
   return<button type={type} disabled={disabled} onClick={onClick} style={{...base,...sizes[size],...(variants[variant]||variants.primary),...style}}>{children}</button>;
 }
@@ -440,7 +440,7 @@ function Modal({title,onClose,children,width=480}){
   return<div className="modal-overlay" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.2)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20,backdropFilter:"blur(8px)"}}>
     <div onClick={e=>e.stopPropagation()} className="modal-panel" style={{background:"#fff",borderRadius:18,width:"100%",maxWidth:width,boxShadow:"0 24px 64px rgba(0,0,0,0.12)",display:"flex",flexDirection:"column"}}>
       <div className="modal-panel-head" style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"22px 26px 14px",flexShrink:0}}>
-        <h2 style={{fontSize:16,margin:0,fontWeight:700,color:"#111113"}}>{title||""}</h2>
+        <h2 style={{fontSize:16,margin:0,fontWeight:700,color:"#172B40"}}>{title||""}</h2>
         <button onClick={onClose} style={{background:"#f3f3f5",border:"none",borderRadius:8,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#8e8e99",flexShrink:0}}><X size={14}/></button>
       </div>
       <div className="modal-panel-body" style={{padding:"0 26px 26px",overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",touchAction:"pan-y"}}>
@@ -504,13 +504,19 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 
 
 const NAV_SECTIONS_COACH=[
-  {section:null, items:["dashboard","profile","matches","calendar","announcements","career","roster","attendance","vacations"]},
-  {section:"Contenu", items:["physical","collective","sessions","challenges"]},
-  {section:"Admin", items:["settings"]},
+  {section:"Vue d'ensemble",items:["dashboard"]},
+  {section:"Jour de match",items:["matches","calendar","attendance"]},
+  {section:"Mon équipe",items:["roster","profile","career"]},
+  {section:"Vie du club",items:["announcements","collective","vacations"]},
+  {section:"Développement",items:["physical","sessions","challenges"]},
+  {section:"Administration",items:["settings"]},
 ];
 const NAV_SECTIONS_PLAYER=[
-  {section:null, items:["dashboard","matches","calendar","announcements","career","physical"]},
-  {section:"Équipe", items:["collective","vacations","challenges"]},
+  {section:"Vue d'ensemble",items:["dashboard"]},
+  {section:"Jour de match",items:["matches","calendar"]},
+  {section:"Mon équipe",items:["career"]},
+  {section:"Vie du club",items:["announcements","collective","vacations"]},
+  {section:"Développement",items:["physical","challenges"]},
 ];
 
 function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel}){
@@ -518,7 +524,7 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
   const sections=role==="coach"?NAV_SECTIONS_COACH:NAV_SECTIONS_PLAYER;
   return(
     <>
-      {mobileOpen&&<div className="mobile-overlay" onClick={()=>setMobileOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.4)",zIndex:199,backdropFilter:"blur(4px)"}}/>}
+      {mobileOpen&&<div className="mobile-overlay" onClick={()=>setMobileOpen(false)} style={{position:"fixed",inset:0,background:"rgba(16,36,58,0.42)",zIndex:199,backdropFilter:"blur(4px)"}}/>}
       <aside className={`sidebar${mobileOpen?" sidebar-open":""}`}>
         {/* Logo area */}
         <div className="sidebar-logo-area">
@@ -1453,7 +1459,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
 
   const Pill=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"6px 14px",borderRadius:20,border:"none",fontSize:12,fontWeight:600,cursor:"pointer",background:tab===id?"#0D0D0D":"transparent",color:tab===id?"#00A9E8":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
 
-  return<Modal title="" onClose={onClose} width={580}>
+  return<Modal title="" onClose={onClose} width={940}>
     {/* HEADER */}
     <div style={{textAlign:"center",paddingBottom:18,borderBottom:"1px solid #ebebed",marginBottom:16}}>
       <div style={{display:"flex",justifyContent:"center",gap:5,marginBottom:9}}>
