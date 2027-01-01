@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useMemo}from"react";
+import React,{useState,useEffect,useMemo,useRef}from"react";
 import{createClient}from"@supabase/supabase-js";
 import DocumentCenter from "./DocumentCenter.jsx";
 import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw,MessageCircle,Send,Pin,Archive,Bell}from"lucide-react";
@@ -693,9 +693,6 @@ function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSet
         <h1 style={{fontSize:28,fontWeight:900,color:"#19334C",letterSpacing:-0.6,lineHeight:1}}>{label}</h1>
       </div>
       <div style={{display:"flex",alignItems:"center",gap:9}}>
-        <button onClick={onGoNotifications} aria-label="Notifications" title="Notifications" style={{position:"relative",width:40,height:38,borderRadius:12,border:"1px solid #E5EAF0",background:"#fff",color:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
-          <Bell size={19}/>{unreadCount>0&&<span style={{position:"absolute",top:-5,right:-5,minWidth:18,height:18,padding:"0 4px",borderRadius:99,background:"#E5484D",color:"#fff",fontSize:10,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center"}}>{unreadCount>99?"99+":unreadCount}</span>}
-        </button>
         {/* Team chip → settings */}
         <button onClick={onGoSettings} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#19334C",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
           <span style={{width:20,height:20,borderRadius:6,overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
@@ -4031,6 +4028,54 @@ function NotificationCenter({notifications,onOpen,onMarkAllRead}){
   </div>;
 }
 
+
+function FloatingNotificationBell({notifications,onOpen}){
+  const[open,setOpen]=useState(false);
+  const[toast,setToast]=useState(null);
+  const seenRef=useRef(null);
+  const unread=notifications.filter(n=>!n.read_at);
+  useEffect(()=>{
+    const ids=new Set(notifications.map(n=>String(n.id)));
+    if(seenRef.current===null){seenRef.current=ids;return;}
+    const fresh=notifications.find(n=>!n.read_at&&!seenRef.current.has(String(n.id)));
+    seenRef.current=ids;
+    if(fresh){
+      setToast(fresh);
+      const timer=setTimeout(()=>setToast(current=>current?.id===fresh.id?null:current),6500);
+      return()=>clearTimeout(timer);
+    }
+  },[notifications]);
+  const iconFor=n=>n?.kind==="message"?MessageCircle:n?.kind==="training"?CalendarDays:n?.kind==="announcement"?Megaphone:n?.kind==="attendance_reminder"?ClipboardCheck: n?.kind==="attendance_summary"?ClipboardCheck:Bell;
+  const openNotification=n=>{setToast(null);setOpen(false);onOpen(n);};
+  return <div style={{position:"fixed",right:22,bottom:22,zIndex:650,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,fontFamily:"inherit"}}>
+    {toast&&!open&&<button onClick={()=>openNotification(toast)} style={{width:"min(340px,calc(100vw - 32px))",display:"flex",gap:11,alignItems:"flex-start",padding:"13px 15px",borderRadius:16,border:"1px solid #DCE7EF",background:"#fff",boxShadow:"0 12px 36px rgba(20,45,65,.18)",textAlign:"left",cursor:"pointer",color:"#19334C"}}>
+      <span style={{width:34,height:34,borderRadius:11,background:"#E8F6FC",color:"#1687B8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{React.createElement(iconFor(toast),{size:17})}</span>
+      <span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:12.5,marginBottom:3}}>{toast.title}</b><span style={{fontSize:12,color:"#64748B",lineHeight:1.4,display:"block"}}>{toast.body}</span></span>
+      <span onClick={e=>{e.stopPropagation();setToast(null);}} style={{fontSize:17,color:"#94A3B8",lineHeight:1}}>×</span>
+    </button>}
+    {open&&<div style={{width:"min(360px,calc(100vw - 32px))",maxHeight:"min(480px,65vh)",overflow:"hidden",borderRadius:18,border:"1px solid #E2E8F0",background:"#fff",boxShadow:"0 16px 48px rgba(20,45,65,.2)",display:"flex",flexDirection:"column"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 16px",borderBottom:"1px solid #EEF2F6"}}>
+        <div><b style={{fontSize:14,color:"#19334C"}}>Notifications</b><div style={{fontSize:11,color:"#8291A1",marginTop:2}}>{unread.length?unread.length+" non lue"+(unread.length>1?"s":""):"Tout est à jour"}</div></div>
+        <button onClick={()=>setOpen(false)} aria-label="Fermer" style={{border:0,background:"#F3F6F8",borderRadius:9,width:29,height:29,fontSize:18,color:"#64748B",cursor:"pointer"}}>×</button>
+      </div>
+      <div style={{overflowY:"auto",padding:9}}>
+        {!notifications.length?<div style={{padding:24,textAlign:"center",fontSize:12,color:"#8291A1"}}>Aucune notification pour le moment.</div>:notifications.slice(0,12).map(n=>{
+          const Icon=iconFor(n);
+          return <button key={n.id} onClick={()=>openNotification(n)} style={{width:"100%",display:"flex",gap:10,alignItems:"flex-start",padding:"11px 9px",border:0,borderRadius:12,background:n.read_at?"#fff":"#F1F8FC",textAlign:"left",cursor:"pointer",marginBottom:3}}>
+            <span style={{width:32,height:32,flexShrink:0,borderRadius:10,background:"#E6F4FA",color:"#1687B8",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon size={16}/></span>
+            <span style={{flex:1,minWidth:0}}><span style={{display:"flex",alignItems:"center",gap:6}}><b style={{fontSize:12.5,color:"#19334C"}}>{n.title}</b>{!n.read_at&&<i style={{width:6,height:6,borderRadius:9,background:"#00A9E8",flexShrink:0}}/>}</span><span style={{display:"block",fontSize:11.5,color:"#64748B",lineHeight:1.4,marginTop:3}}>{n.body}</span><span style={{display:"block",fontSize:10,color:"#94A3B8",marginTop:5}}>{new Date(n.created_at).toLocaleString("fr-BE",{dateStyle:"short",timeStyle:"short"})}</span></span>
+          </button>;
+        })}
+      </div>
+      <button onClick={()=>{setOpen(false);onOpen({target_page:"notifications",read_at:"seen"});}} style={{border:0,borderTop:"1px solid #EEF2F6",background:"#FAFCFD",padding:12,fontSize:12,fontWeight:700,color:"#1687B8",cursor:"pointer"}}>Voir toutes les notifications</button>
+    </div>}
+    <button onClick={()=>{setOpen(v=>!v);setToast(null);}} aria-label="Ouvrir les notifications" title="Notifications" style={{position:"relative",width:54,height:54,borderRadius:18,border:"1px solid rgba(255,255,255,.2)",background:"#19334C",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",boxShadow:"0 8px 26px rgba(20,45,65,.25)"}}>
+      <Bell size={22}/>
+      {unread.length>0&&<span style={{position:"absolute",top:-5,right:-5,minWidth:20,height:20,padding:"0 5px",borderRadius:99,background:"#E5484D",color:"#fff",fontSize:10,fontWeight:900,display:"flex",alignItems:"center",justifyContent:"center",border:"2px solid #fff"}}>{unread.length>99?"99+":unread.length}</span>}
+    </button>
+  </div>;
+}
+
 function App(){
   const[loaded,setLoaded]=useState(false);
   const[authUser,setAuthUser]=useState(null);        // Supabase auth user (staff only)
@@ -4426,6 +4471,7 @@ function App(){
           </nav>
         </div>
       </div>
+      <FloatingNotificationBell notifications={notifications} onOpen={n=>{if(n.id&&!n.read_at)markNotificationRead(n.id);setPage(n.target_page||"dashboard");}}/>
       {dbError&&<div style={{position:"fixed",left:"50%",bottom:22,transform:"translateX(-50%)",background:"#19334C",color:"#fff",padding:"12px 20px",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.3)",fontSize:13,fontWeight:600,zIndex:500,maxWidth:"90vw",display:"flex",alignItems:"center",gap:10}}>
         <AlertCircle size={16} color="#f87171" style={{flexShrink:0}}/>
         <span>{dbError}</span>
