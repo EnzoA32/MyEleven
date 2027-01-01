@@ -549,21 +549,17 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 
 
 const NAV_SECTIONS_COACH=[
- {id:"home",section:"ACCUEIL",items:["dashboard"]},
- {id:"matchday",section:"MATCHS",items:["matches"]},
- {id:"planning",section:"ORGANISATION",items:["calendar","sessions","attendance"]},
- {id:"squad",section:"MON ÉQUIPE",items:["roster","profile"]},
+ {id:"home",section:"",items:["dashboard"]},
+ {id:"matchday",section:"LE TERRAIN",items:["matches","calendar","sessions","attendance"]},
+ {id:"squad",section:"L'ÉQUIPE",items:["roster","profile","announcements","collective","vacations"]},
  {id:"performance",section:"PROGRESSION",items:["career","physical","challenges"]},
- {id:"club",section:"COMMUNICATION",items:["announcements","collective","vacations"]},
- {id:"admin",section:"ESPACE CLUB",items:["settings"]}
+ {id:"admin",section:"CLUB",items:["settings"]}
 ];
 const NAV_SECTIONS_PLAYER=[
- {id:"home",section:"ACCUEIL",items:["dashboard"]},
- {id:"matchday",section:"MATCHS",items:["matches"]},
- {id:"planning",section:"ORGANISATION",items:["calendar"]},
- {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]},
- {id:"profile",section:"MON PROFIL",items:["profile"]},
- {id:"club",section:"VIE DU GROUPE",items:["announcements","collective","vacations"]}
+ {id:"home",section:"",items:["dashboard"]},
+ {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
+ {id:"squad",section:"L'ÉQUIPE",items:["profile","announcements","collective","vacations"]},
+ {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]}
 ];
 
 function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel}){
@@ -604,10 +600,7 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
               return <button key={group.id} onClick={()=>setPage(item.id)} className={`snav-item nav-home${page===item.id?" active":""}`}><Icon size={17}/><span>{item.label}</span></button>;
             }
             return <div key={group.id} className={`sidebar-group${open?" is-open":""}`}>
-              <button type="button" className={`sidebar-group-trigger${active?" has-active":""}`} aria-expanded="true" onClick={()=>setExpanded("all")}>
-                <GroupIcon size={16}/><span>{group.section}</span>
-                {active&&<i className="sidebar-group-dot"/>}
-              </button>
+              {group.section&&<div className="sidebar-group-heading"><span>{group.section}</span>{active&&<i className="sidebar-group-dot"/>}</div>}
               {open&&<div className="sidebar-group-items">{navItems.map(it=>{
                 const Icon=it.icon,isActive=page===it.id;
                 return <button key={it.id} onClick={()=>setPage(it.id)} className={`snav-item${isActive?" active":""}`}><Icon size={16} strokeWidth={isActive?2.2:1.8}/><span>{it.label}</span></button>;
@@ -2050,7 +2043,7 @@ function CalendarPage({role,currentPlayer,state,actions}){
       <Btn size="sm" variant="subtle" onClick={()=>setSel(shift(sel,7))}>Suivante</Btn>
     </div>
     <div className="week">{week.map(d=>{const x=new Date(d+"T00:00:00");return<button key={d} className={d===sel?"on":""} onClick={()=>setSel(d)}>
-      {x.toLocaleDateString("fr-BE",{weekday:"short"})}<b>{x.getDate()}</b><i style={{opacity:sorted.some(t=>t.date===d)?1:0}}/></button>;})}</div>
+      {x.toLocaleDateString("fr-BE",{weekday:"short"})}<b>{x.getDate()}</b>{sorted.some(t=>t.date===d)?<em className="week-training-label"><i/>Séance</em>:<span className="week-empty-label">—</span>}</button>;})}</div>
     {shown.length===0?<EmptyState icon={CalendarDays} title="Rien cette semaine" body="Passe à la semaine suivante."/>:
       <div className="grid-2">{[...shown].sort((a,b)=>(b.date===sel)-(a.date===sel)).map(t=><TrainingCard key={t.id} training={t} role={role} currentPlayer={currentPlayer} players={state.players} attendanceConfirm={state.attendanceConfirm} attendanceReasons={state.attendanceReasons} onConfirm={actions.confirmAttendance} onEdit={tr=>{setEditing(tr);setShowForm(true);}} onDelete={actions.deleteTraining} onDeleteSeries={actions.deleteRecurringSeries} onEditAttendance={setEditingAttendance}/>)}</div>}
     {showForm&&<Modal title={editing?"Modifier":"Nouvel entraînement"} onClose={()=>setShowForm(false)}>
@@ -3732,7 +3725,37 @@ const GlobalStyles=()=>(
          inaccessibles tant qu'on n'avait pas re-dézoomé manuellement */
       input,select,textarea{font-size:16px!important;}
     }
-  `}</style>
+  `}
+    /* My Eleven — navigation compacte, hiérarchie claire et marine conservé */
+    .sidebar{background:#071F35!important;color:#EAF3FA!important;border:1px solid rgba(255,255,255,.055);padding:20px 12px!important;box-shadow:0 18px 48px rgba(4,22,39,.18)!important}
+    .sidebar-logo-area{margin-bottom:20px!important;padding:0 7px!important;min-height:48px}
+    .sidebar-logo-area p{margin-bottom:0}
+    .sidebar-nav{gap:7px!important;padding:0 1px 8px}
+    .sidebar-group{display:flex;flex-direction:column;gap:3px;margin:0 0 7px}
+    .sidebar-group-heading{display:flex;align-items:center;justify-content:space-between;min-height:25px;padding:4px 10px 3px;color:#8FA9BD;font-size:9px;font-weight:800;letter-spacing:1.05px;line-height:1.2;text-transform:uppercase;white-space:nowrap}
+    .sidebar-group-dot{width:5px;height:5px;flex-shrink:0;border-radius:50%;background:#00A6E2;box-shadow:0 0 9px rgba(0,166,226,.65)}
+    .sidebar .snav-item{min-height:39px;padding:9px 11px!important;gap:10px!important;border-radius:11px!important;color:#B7C9D8!important;font-size:12.5px!important;font-weight:550!important;line-height:1.25!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .16s ease,color .16s ease,transform .16s ease}
+    .sidebar .snav-item svg{flex:0 0 17px;color:#8EA9BE}
+    .sidebar .snav-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sidebar .snav-item:hover{background:#123A55!important;color:#F5FAFF!important}
+    .sidebar .snav-item:hover svg{color:#54C8F2}
+    .sidebar .snav-item.active{background:#164762!important;color:#FFFFFF!important;box-shadow:inset 3px 0 #00A6E2!important;font-weight:750!important}
+    .sidebar .snav-item.active svg{color:#65D1F6}
+    .sidebar-footer{border-color:rgba(207,229,243,.12)!important}
+    .sidebar-footer .snav-item{color:#91A9BC!important}
+    .sidebar-group-items{display:flex;flex-direction:column;gap:2px}
+    .week{gap:7px!important;margin:10px 0 18px!important}
+    .week button{min-width:0;min-height:75px;border:1px solid #DCE7EF!important;background:#FFFFFF!important;border-radius:15px!important;padding:9px 3px 7px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#486176!important;font-size:10px!important;font-weight:700!important;box-shadow:0 3px 10px rgba(12,40,62,.035);transition:transform .16s,border-color .16s,background .16s}
+    .week button b{font-size:20px!important;line-height:1.1;color:#102D45}
+    .week button .week-empty-label{font-size:9px;color:#B2C0CB;font-weight:500;line-height:13px}
+    .week button .week-training-label{display:flex;align-items:center;gap:3px;margin-top:3px;padding:3px 5px;border-radius:999px;background:#DDF5FF;color:#0876A7;font-size:8px;font-style:normal;font-weight:800;line-height:1.1;white-space:nowrap}
+    .week button .week-training-label i{width:5px;height:5px;border-radius:50%;background:#00A6E2}
+    .week button:has(.week-training-label){border-color:#9ADCF5!important;background:linear-gradient(180deg,#F0FBFF,#FFFFFF)!important}
+    .week button.on{background:#0D304A!important;border-color:#0D304A!important;color:#D8F4FF!important;box-shadow:0 7px 17px rgba(7,31,53,.16)}
+    .week button.on b{color:#FFFFFF}
+    .week button.on .week-training-label{background:#164E6B;color:#CFF3FF}
+    @media(max-width:768px){.week{gap:4px!important}.week button{min-height:68px;border-radius:12px!important}.week button .week-training-label{font-size:7px;padding:3px 4px}}
+</style>
 );
 
 const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
