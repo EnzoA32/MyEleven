@@ -49,17 +49,19 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
     <button disabled={busy||!target||title.trim().length<2} onClick={()=>run(async()=>{await call("create_case",{playerId:target,title,category});setTarget("");setTitle("");})}>Créer un dossier</button><button disabled={busy||!target} onClick={()=>run(async()=>{const d=await call("issue_locker_key",{playerId:target});setGeneratedKey(d.accessKey||"");})}>Générer le code casier</button>
    </div>}
    {generatedKey&&<div style={{background:"#FFF8E8",border:"1px solid #EBD7A8",borderRadius:10,padding:12,marginBottom:12}}><b style={{fontSize:12,color:"#805A16"}}>Code personnel à transmettre au joueur (affiché une seule fois)</b><div style={{fontFamily:"monospace",fontSize:13,overflowWrap:"anywhere",marginTop:6}}>{generatedKey}</div><button onClick={()=>{if(navigator.clipboard)navigator.clipboard.writeText(generatedKey);}}>Copier le code</button></div>}
-   {coach||activeLockerKey.trim()?cases.length?cases.map(c=>{const p=players.find(x=>x.id===c.player_id);return <article key={c.id} style={{borderTop:"1px solid #E8EEF2",padding:"13px 0"}}>
-    <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div><b style={{fontSize:13,color:"#19334C"}}>{c.title}</b><div style={{fontSize:11,color:"#8295A4"}}>{coach&&p?p.firstName+" "+p.lastName+" · ":""}{c.category}</div></div><b style={{fontSize:11,color:"#236A9A"}}>{labels[c.status]}</b></div>
-    <div style={{display:"flex",gap:14,flexWrap:"wrap",marginTop:10,fontSize:12,fontWeight:700}}>
-     {c.template_url&&<a href={c.template_url} target="_blank" rel="noreferrer">Télécharger le formulaire</a>}
-     {coach&&c.player_url&&<a href={c.player_url} target="_blank" rel="noreferrer">Ouvrir le dépôt joueur</a>}
-     {c.final_url&&<a href={c.final_url} target="_blank" rel="noreferrer">Document final</a>}
-     {!coach&&c.status==="to_complete"&&<label style={{cursor:"pointer"}}>Déposer mon PDF<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"player"));e.target.value="";}}/></label>}
-     {coach&&c.status==="to_complete"&&<label style={{cursor:"pointer"}}>Ajouter le formulaire<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"template"));e.target.value="";}}/></label>}
-     {coach&&c.status==="club_processing"&&<label style={{cursor:"pointer"}}>Déposer le document final<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"final"));e.target.value="";}}/></label>}
-    </div>
-   </article>;}):<p style={{fontSize:12,color:"#8A9AA8"}}>Aucun dossier pour le moment.</p>}
+   {(coach || activeLockerKey.trim()) ? (
+    cases.length ? cases.map(c=>{const p=players.find(x=>x.id===c.player_id);return <article key={c.id} style={{borderTop:"1px solid #E8EEF2",padding:"13px 0"}}>
+     <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div><b style={{fontSize:13,color:"#19334C"}}>{c.title}</b><div style={{fontSize:11,color:"#8295A4"}}>{coach&&p?p.firstName+" "+p.lastName+" · ":""}{c.category}</div></div><b style={{fontSize:11,color:"#236A9A"}}>{labels[c.status]}</b></div>
+     <div style={{display:"flex",gap:14,flexWrap:"wrap",marginTop:10,fontSize:12,fontWeight:700}}>
+      {c.template_url&&<a href={c.template_url} target="_blank" rel="noreferrer">Télécharger le formulaire</a>}
+      {coach&&c.player_url&&<a href={c.player_url} target="_blank" rel="noreferrer">Ouvrir le dépôt joueur</a>}
+      {c.final_url&&<a href={c.final_url} target="_blank" rel="noreferrer">Document final</a>}
+      {!coach&&c.status==="to_complete"&&<label style={{cursor:"pointer"}}>Déposer mon PDF<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"player"));e.target.value="";}}/></label>}
+      {coach&&c.status==="to_complete"&&<label style={{cursor:"pointer"}}>Ajouter le formulaire<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"template"));e.target.value="";}}/></label>}
+      {coach&&c.status==="club_processing"&&<label style={{cursor:"pointer"}}>Déposer le document final<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"final"));e.target.value="";}}/></label>}
+     </div>
+    </article>;}) : <p style={{fontSize:12,color:"#8A9AA8"}}>Aucun dossier pour le moment.</p>
+   ) : null}
   </section>
  </div>;
 }
