@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) =>
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const safeName = (s: string) => s.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 100);
+const safeName = (s: string) => s.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 100);\nconst hashKey = async (value: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))).map(x => x.toString(16).padStart(2,"0")).join("");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -37,16 +37,19 @@ Deno.serve(async (req) => {
     }
 
     const playerId = typeof body.playerId === "string" ? body.playerId : "";
-    const playerPin = typeof body.playerPin === "string" ? body.playerPin : "";
+    const lockerKey = typeof body.lockerKey === "string" ? body.lockerKey.trim() : "";
     let playerName = "";
-    if (!coach && playerId && playerPin) {
+    if (!coach && playerId && lockerKey) {
       const { data: teamAccess } = await admin.from("teams").select("player_access_code").eq("id", teamId).maybeSingle();
       if (!teamAccess || String(teamAccess.player_access_code || "").toUpperCase() !== String(body.accessCode || "").trim().toUpperCase()) return json({ error: "Code équipe invalide." }, 403);
-      const { data: player } = await admin.from("players")
-        .select("id,first_name,last_name").eq("team_id", teamId).eq("id", playerId).eq("pin", playerPin).maybeSingle();
-      if (player) playerName = [player.first_name, player.last_name].filter(Boolean).join(" ");
+      const keyHash = await hashKey(lockerKey);
+      const { data: keyRow } = await admin.from("player_document_access").select("player_id").eq("team_id", teamId).eq("player_id", playerId).eq("access_key_hash", keyHash).maybeSingle();
+      if (keyRow) {
+        const { data: player } = await admin.from("players").select("id,first_name,last_name").eq("team_id", teamId).eq("id", playerId).maybeSingle();
+        if (player) playerName = [player.first_name, player.last_name].filter(Boolean).join(" ");
+      }
     }
-    if (!coach && !playerName) return json({ error: "Accès refusé. Reconnecte-toi à ton espace joueur." }, 403);
+    if (!coach && !playerName) return json({ error: "Code de casier invalide. Demande le code personnel au staff." }, 403);
 
     const bucket = admin.storage.from("my11-private-documents");
     const ownsCase = async (caseId: string) => {
@@ -76,6 +79,20 @@ Deno.serve(async (req) => {
       if (docsError) throw docsError;
       shared = await Promise.all((docs || []).map(async d => ({ ...d, url: await sign(d.file_path) })));
       return json({ cases, shared });
+    }
+
+    if (action === "issue_locker_key") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const targetId = String(body.playerId || "");
+      const { data: target } = await admin.from("players").select("id").eq("team_id", teamId).eq("id", targetId).maybeSingle();
+      if (!target) return json({ error: "Joueur introuvable." }, 404);
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      const accessKey = Array.from(bytes).map(x => x.toString(16).padStart(2,"0")).join("");
+      const { error } = await admin.from("player_document_access").upsert({
+        team_id: teamId, player_id: targetId, access_key_hash: await hashKey(accessKey), updated_at: new Date().toISOString()
+      });
+      if (error) throw error;
+      return json({ accessKey });
     }
 
     if (action === "create_case") {
