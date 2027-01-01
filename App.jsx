@@ -2941,21 +2941,24 @@ function PlayerSelfProfile({player,actions}){
 }
 
 function CoachProfile({authUser,name,state}){
-  const[f,setF]=useState({photo:"",role:"",phone:"",bio:""});const[msg,setMsg]=useState("");const[ready,setReady]=useState(false);
+  const[f,setF]=useState({photo:"",role:"",phone:"",bio:"",position:"",preferredNumber:""});
+  const[msg,setMsg]=useState("");const[ready,setReady]=useState(false);
   useEffect(()=>{if(!authUser)return;supabase.from("coach_profiles").select("data").eq("user_id",authUser.id).maybeSingle().then(({data,error})=>{
     if(error)setMsg("Impossible de charger le profil.");else{if(data)setF(x=>({...x,...data.data}));setReady(true);}});},[authUser]);
   async function save(){const{error}=await supabase.from("coach_profiles").upsert({user_id:authUser.id,data:f});setMsg(error?"Échec de l'enregistrement.":"Profil enregistré.");}
   const played=state.matches.filter(m=>m.scoreUs!=null&&m.date<=isoToday()),w=played.filter(m=>m.scoreUs>m.scoreThem).length,d=played.filter(m=>m.scoreUs===m.scoreThem).length;
   const pct=played.length?Math.round(w/played.length*100):0;
   return<div>
-    <SectionTitle title={name||"Mon profil"} subtitle={f.role||"Coach"}/>
+    <SectionTitle title="Mon profil" subtitle="Ton identité et ton parcours dans le football"/>
     <div className="att-grid">
-      <Card><CircleGauge pct={pct} size={120} stroke={11} color="#00A9E8"><b style={{fontSize:24}}>{pct}%</b></CircleGauge>
-        <div className="stat-grid" style={{marginTop:14}}>{[["Victoires",w],["Nuls",d],["Défaites",played.length-w-d]].map(([l,v])=><span key={l}><b>{v}</b>{l}</span>)}</div></Card>
+      <Card><div style={{display:"flex",alignItems:"center",gap:13,marginBottom:15}}><Avatar player={{firstName:name||"Coach",photo:f.photo}} size={68}/><div><b style={{color:"#071F35",fontSize:17}}>{name||"Coach"}</b><p style={{margin:0,fontSize:12,color:"#688096"}}>{f.role||"Staff technique"}</p></div></div>
+        <CircleGauge pct={pct} size={120} stroke={11} color="#00A6E2"><b style={{fontSize:24}}>{pct}%</b></CircleGauge>
+        <div className="stat-grid" style={{marginTop:14}}>{[["Victoires",w],["Nuls",d],["Défaites",played.length-w-d]].map(([l,v])=><span key={l}><b>{v}</b>{l}</span>)}</div>
+      </Card>
       <Card><PhotoPicker value={f.photo} onChange={v=>setF({...f,photo:v})}/>
-        {[["role","Fonction"],["phone","Téléphone"]].map(([k,l])=><Field key={k} label={l}><Input value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></Field>)}
-        <Field label="À propos"><TextArea value={f.bio} onChange={e=>setF({...f,bio:e.target.value})}/></Field>
-        <Btn disabled={!ready} onClick={save}>Enregistrer le profil</Btn><p role="status" style={{fontSize:12}}>{msg}</p></Card>
+        {[["role","Fonction dans l'équipe"],["phone","Téléphone"],["position","Poste préféré / spécialité"],["preferredNumber","Numéro préféré"]].map(([k,l])=><Field key={k} label={l}><Input value={f[k]||""} onChange={e=>setF({...f,[k]:e.target.value})}/></Field>)}
+        <Field label="Mon parcours / À propos"><TextArea value={f.bio} onChange={e=>setF({...f,bio:e.target.value})}/></Field>
+        <Btn disabled={!ready} onClick={save}>Enregistrer mon profil</Btn><p role="status" style={{fontSize:12}}>{msg}</p></Card>
     </div>
   </div>;
 }
