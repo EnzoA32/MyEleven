@@ -1484,7 +1484,24 @@ function ConvocationTab({players,role,convocation,onSave}){
     {lightbox&&<ImageLightbox src={image} alt="Convocation" fileName="convocation.jpg" onClose={()=>setLightbox(false)}/>}
   </div>;
 }
-function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convocation,onSaveConvocation,onClose,onAddEvent,onDeleteEvent,onSaveLineup,onEdit,onDelete,onResetScore}){
+function MatchAvailabilityPanel({match,teamId,role,currentPlayer,accessCode,players}){
+  const [rows,setRows]=useState([]),[reason,setReason]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  const load=async()=>{const{data,error:err}=await supabase.rpc("my11_match_availability_list",{p_team_id:teamId,p_match_id:match.id,p_access_code:role==="player"?accessCode:null});if(err){setError(err.message||"Disponibilités indisponibles");return;}setRows(Array.isArray(data)?data:[]);};
+  useEffect(()=>{let alive=true;(async()=>{const{data,error:err}=await supabase.rpc("my11_match_availability_list",{p_team_id:teamId,p_match_id:match.id,p_access_code:role==="player"?accessCode:null});if(!alive)return;if(err){setError(err.message||"Disponibilités indisponibles");return;}setRows(Array.isArray(data)?data:[]);})();return()=>{alive=false;};},[teamId,match.id,role,accessCode]);
+  const mine=rows.find(r=>r.player_id===currentPlayer?.id);
+  const counts={available:rows.filter(r=>r.status==="available").length,unavailable:rows.filter(r=>r.status==="unavailable").length,maybe:rows.filter(r=>r.status==="maybe").length};
+  async function answer(status){if(!currentPlayer)return;setBusy(true);setError("");const{error:err}=await supabase.rpc("my11_match_availability_set",{p_team_id:teamId,p_match_id:match.id,p_player_id:currentPlayer.id,p_status:status,p_reason:status==="unavailable"?reason:null,p_access_code:accessCode});setBusy(false);if(err){setError(err.message||"Enregistrement impossible");return;}await load();}
+  if(match.date<isoToday())return null;
+  return <div style={{background:"#F5FAFD",border:"1px solid #DCEBF3",borderRadius:14,padding:14,marginBottom:15,textAlign:"left"}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}><b style={{fontSize:13,color:"#17364F"}}>Disponibilités pour ce match</b>{role==="coach"&&<span style={{fontSize:10.5,color:"#7890A2"}}>{counts.available} disponibles · {counts.unavailable} absentes · {counts.maybe} à confirmer</span>}</div>
+    {role==="player"&&currentPlayer&&<><p style={{fontSize:11.5,color:"#6F8495",margin:"0 0 9px"}}>Indique au staff si tu peux participer. Tu pourras modifier ta réponse.</p><div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{[["available","Disponible","#E9F8F0","#16834A"],["unavailable","Indisponible","#FFF0EF","#C53E38"],["maybe","À confirmer","#FFF8E8","#A36A00"]].map(([v,l,bg,c])=><button key={v} disabled={busy} onClick={()=>answer(v)} style={{border:mine?.status===v?"2px solid "+c:"1px solid #DCE7EF",background:mine?.status===v?bg:"#fff",color:c,borderRadius:999,padding:"8px 13px",fontSize:11.5,fontWeight:800,cursor:"pointer"}}>{l}</button>)}</div>{mine?.status==="unavailable"&&<p style={{fontSize:11,color:"#9A5A57",margin:"8px 0 0"}}>{mine.reason||"Aucun motif communiqué"}</p>}{!mine||mine.status!=="unavailable"?null:null}{!mine&&null}{mine?.status!=="unavailable"&&<span/>}{error&&<p style={{fontSize:11,color:"#B42318",margin:"8px 0 0"}}>{error}</p>}</>}
+    {role==="coach"&&<div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:rows.length?10:0}}>{rows.map(r=><span key={r.player_id} style={{display:"inline-flex",alignItems:"center",gap:5,background:"#fff",border:"1px solid #E1EAF0",borderRadius:999,padding:"5px 8px",fontSize:10.5,color:"#31516A"}}><i style={{width:7,height:7,borderRadius:"50%",background:r.status==="available"?"#16A34A":r.status==="unavailable"?"#DC554D":"#D69A28"}}/>{r.first_name} {r.last_name?.[0]||""}. · {r.status==="available"?"OK":r.status==="unavailable"?"Absente":"À confirmer"}</span>)}</div>}
+    {role==="coach"&&<p style={{fontSize:10.5,color:"#7D91A1",margin:0}}>{players.length-rows.length} réponse{players.length-rows.length===1?"":"s"} attendue{players.length-rows.length===1?"":"s"}.</p>}
+    {error&&role==="coach"&&<p style={{fontSize:11,color:"#B42318",margin:"8px 0 0"}}>{error}</p>}
+  </div>;
+}
+
+function MatchDetailModal({match,players,matchEvents,lineups,role,currentPlayer,teamId,teamAccessCode,teamName,convocation,onSaveConvocation,onClose,onAddEvent,onDeleteEvent,onSaveLineup,onEdit,onDelete,onResetScore}){
   const[tab,setTab]=useState("timeline");
   const[confirmDel,setConfirmDel]=useState(false);
   const events=matchEvents.filter(e=>e.matchId===match.id).sort((a,b)=>(a.minute||99)-(b.minute||99));
@@ -1583,6 +1600,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,teamName,convo
         }
       </div>}
     </div>
+    {!played&&<MatchAvailabilityPanel match={match} teamId={teamId} role={role} currentPlayer={currentPlayer} accessCode={teamAccessCode} players={players}/>}
     {/* TABS */}
     <div style={{display:"flex",gap:2,marginBottom:16,background:"#f3f3f5",padding:3,borderRadius:22,width:"fit-content",margin:"0 auto 16px"}}>
       {played&&<Pill id="timeline" l="Résumé"/>}
@@ -1780,7 +1798,7 @@ function PlayerUsageCard({player,matches,matchEvents,lineups}){
   </Card>;
 }
 
-function MatchesPage({state,actions,role,teamId,clubLogo,teamName,seasonLabel}){
+function MatchesPage({state,actions,role,currentPlayer,teamId,clubLogo,teamName,seasonLabel,teamAccessCode}){
   const[showForm,setShowForm]=useState(false);
   const[editing,setEditing]=useState(null);
   const[viewing,setViewing]=useState(null);
@@ -1897,7 +1915,7 @@ function MatchesPage({state,actions,role,teamId,clubLogo,teamName,seasonLabel}){
         </Card>}
       </div>;
     })()}
-    {viewing&&<MatchDetailModal match={viewing} players={state.players} matchEvents={state.matchEvents} lineups={lineups} role={role} teamName={teamName}
+    {viewing&&<MatchDetailModal match={viewing} players={state.players} matchEvents={state.matchEvents} lineups={lineups} role={role} currentPlayer={currentPlayer} teamId={teamId} teamAccessCode={teamAccessCode} teamName={teamName}
       convocation={convocations[viewing.id]||{playerIds:[],image:null}}
       onSaveConvocation={data=>actions.saveConvocation(viewing.id,data)}
       onClose={()=>setViewing(null)}
@@ -4261,7 +4279,7 @@ function App(){
     />:null,
     profile:role==="coach"?<CoachProfile authUser={authUser} name={myMembership?.memberName} state={state}/>:<PlayerSelfProfile player={currentPlayer} actions={actions}/>,
     dashboard:<DashboardPage role={role} currentPlayer={currentPlayer} state={state} goTo={setPage}/>,
-    matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel}/>,
+    matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel} teamAccessCode={teamProfile?.playerAccessCode}/>,
     chat:<CommunicationPage teamId={teamId} team={teamProfile} role={role} currentPlayer={currentPlayer} memberName={myMembership?.memberName}/>,
     calendar:<CalendarPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
     announcements:<AnnouncementsPage role={role} state={state} actions={actions}/>,
