@@ -85,10 +85,23 @@ Deno.serve(async (req) => {
         player_url: coach && c.player_path ? await sign(c.player_path) : null,
         final_url: c.final_path ? await sign(c.final_path) : null,
       })));
+      const { data: folders, error: foldersError } = await admin.from("team_document_folders").select("id,name").eq("team_id", teamId).order("name");
+      if (foldersError) throw foldersError;
       const { data: docs, error: docsError } = await admin.from("team_documents").select("*").eq("team_id", teamId).order("pinned", { ascending: false }).order("created_at", { ascending: false });
       if (docsError) throw docsError;
       const shared = await Promise.all((docs || []).map(async d => ({ ...d, url: await sign(d.file_path) })));
-      return json({ cases, shared });
+      return json({ cases, shared, folders: folders || [] });
+    }
+
+    if (action === "create_folder") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const name = String(body.name || "").trim().slice(0, 100);
+      if (name.length < 2) return json({ error: "Le nom du dossier est trop court." }, 400);
+      const { data, error } = await admin.from("team_document_folders").insert({
+        id: crypto.randomUUID(), team_id: teamId, name, created_by: userId
+      }).select("id,name").single();
+      if (error) throw error;
+      return json(data);
     }
 
     if (action === "issue_locker_key") {
@@ -148,7 +161,7 @@ Deno.serve(async (req) => {
       if (!path.startsWith(`${teamId}/shared/`)) return json({ error: "Fichier invalide." }, 400);
       const { error } = await admin.from("team_documents").insert({
         id: crypto.randomUUID(), team_id: teamId, title: String(body.title || "Document").slice(0,160),
-        category: String(body.category || "Autres").slice(0,60), file_path: path, pinned: !!body.pinned, created_by: userId
+        category: String(body.category || "Autres").slice(0,60), folder_id: body.folderId || null, file_path: path, pinned: !!body.pinned, created_by: userId
       });
       if (error) throw error;
       return json({ ok: true });
