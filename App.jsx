@@ -94,6 +94,33 @@ const db={
   async saveConvocation(matchId,d,teamId="default"){return await supabase.from("convocations").upsert({match_id:matchId,team_id:teamId,image:d.image||null,player_ids:d.playerIds||[]},{onConflict:"match_id"});},
 };
 
+
+/* État local sûr utilisé avant le premier chargement et lors de la déconnexion.
+   Toutes les collections ont une valeur neutre afin que les pages puissent
+   être rendues sans attendre les données Supabase. */
+const initialState={
+  trainings:[],
+  players:[],
+  weeklyGoals:[],
+  kmLogs:{},
+  kmProofs:{},
+  collectiveGoal:{targetKm:250},
+  attendanceConfirm:{},
+  attendanceReasons:{},
+  vacations:[],
+  sessions:[],
+  challenges:[],
+  challengeCompletions:[],
+  matches:[],
+  matchEvents:[],
+  announcements:[],
+  timeTrials:[],
+  objectiveHistory:[],
+  manualBadges:[],
+  lineups:{},
+  convocations:{},
+};
+
 function loadSession(teamId){try{const r=localStorage.getItem(`u14_sess_${teamId}`);return r?JSON.parse(r):null;}catch{return null;}}
 function saveSession(teamId,p){try{p?localStorage.setItem(`u14_sess_${teamId}`,JSON.stringify(p)):localStorage.removeItem(`u14_sess_${teamId}`);}catch{}}
 function getCoachPin(){try{return localStorage.getItem("u14_coach_pin")||"1234";}catch{return"1234";}}
