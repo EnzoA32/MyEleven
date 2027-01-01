@@ -4013,7 +4013,7 @@ function SubscriptionGate({isOwner,teamId,team,authUser,onSignOut}){
 }
 
 function NotificationCenter({notifications,onOpen,onMarkAllRead}){
-  const unread=notifications.filter(n=>!n.read_at);
+  const unread=notifications.filter(n=>!n.read_at);\n  useEffect(()=>{if(!("serviceWorker" in navigator))return;navigator.serviceWorker.getRegistration("/").then(reg=>reg?.pushManager.getSubscription()).then(sub=>{if(sub)setPushState("enabled");}).catch(()=>{});},[]);
   return <div>
     <SectionTitle title="Notifications" subtitle={unread.length?`${unread.length} non lue${unread.length>1?"s":""}`:"Tout est à jour"} action={unread.length>0&&<Btn size="sm" variant="ghost" onClick={onMarkAllRead}>Tout marquer comme lu</Btn>}/>
     {!notifications.length?<EmptyState icon={Bell} title="Aucune notification" body="Les nouveaux messages, entraînements, annonces et rappels apparaîtront ici."/>:
@@ -4080,6 +4080,22 @@ function FloatingNotificationBell({notifications,onOpen,teamId,session,player,ac
       setPushState("error");setPushMessage(error?.message||"Impossible d'activer les notifications.");
     }
   }
+  async function disablePush(){
+    try{
+      setPushState("working");setPushMessage("");
+      const registration=await navigator.serviceWorker.getRegistration("/");
+      const subscription=await registration?.pushManager.getSubscription();
+      if(subscription){
+        const{error}=await supabase.functions.invoke("my11-push",{body:{
+          action:"unsubscribe",team_id:teamId,role:session.role,player_id:player?.id||null,
+          player_pin:player?.pin||null,access_code:accessCode||null,endpoint:subscription.endpoint
+        }});
+        if(error)throw error;
+        await subscription.unsubscribe();
+      }
+      setPushState("idle");setPushMessage("Notifications désactivées sur cet appareil.");
+    }catch(error){setPushState("error");setPushMessage(error?.message||"Impossible de désactiver les notifications.");}
+  }
   return <div style={{position:"fixed",right:22,bottom:22,zIndex:650,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,fontFamily:"inherit"}}>
     {toast&&!open&&<button onClick={()=>openNotification(toast)} style={{width:"min(340px,calc(100vw - 32px))",display:"flex",gap:11,alignItems:"flex-start",padding:"13px 15px",borderRadius:16,border:"1px solid #DCE7EF",background:"#fff",boxShadow:"0 12px 36px rgba(20,45,65,.18)",textAlign:"left",cursor:"pointer",color:"#19334C"}}>
       <span style={{width:34,height:34,borderRadius:11,background:"#E8F6FC",color:"#1687B8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{React.createElement(iconFor(toast),{size:17})}</span>
@@ -4092,8 +4108,8 @@ function FloatingNotificationBell({notifications,onOpen,teamId,session,player,ac
         <button onClick={()=>setOpen(false)} aria-label="Fermer" style={{border:0,background:"#F3F6F8",borderRadius:9,width:29,height:29,fontSize:18,color:"#64748B",cursor:"pointer"}}>×</button>
       </div>
       <div style={{padding:"12px 14px",borderBottom:"1px solid #EEF2F6",background:"#FAFCFD"}}>
-        <button onClick={enablePush} disabled={pushState==="working"||pushState==="enabled"} style={{width:"100%",padding:"10px 12px",border:0,borderRadius:11,background:pushState==="enabled"?"#E8F7EF":"#19334C",color:pushState==="enabled"?"#18794E":"#fff",fontWeight:700,fontSize:12,cursor:pushState==="enabled"?"default":"pointer",opacity:pushState==="working"?0.7:1}}>
-          {pushState==="working"?"Activation…":pushState==="enabled"?"✓ Notifications activées":"Activer les notifications sur cet appareil"}
+        <button onClick={pushState==="enabled"?disablePush:enablePush} disabled={pushState==="working"} style={{width:"100%",padding:"10px 12px",border:0,borderRadius:11,background:pushState==="enabled"?"#E8F7EF":"#19334C",color:pushState==="enabled"?"#18794E":"#fff",fontWeight:700,fontSize:12,cursor:"pointer",opacity:pushState==="working"?0.7:1}}>
+          {pushState==="working"?"Patiente…":pushState==="enabled"?"Désactiver les notifications sur cet appareil":"Activer les notifications sur cet appareil"}
         </button>
         {pushMessage&&<div style={{fontSize:11,color:pushState==="error"?"#B42318":"#64748B",marginTop:7,lineHeight:1.4}}>{pushMessage}</div>}
         <div style={{fontSize:10.5,color:"#8291A1",marginTop:6}}>Autorise les notifications dans ton navigateur pour recevoir les alertes même lorsque My Eleven est fermé.</div>
