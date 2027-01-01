@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useMemo}from"react";
 import{createClient}from"@supabase/supabase-js";
-import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw}from"lucide-react";
+import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw,MessageCircle,Send,Pin,Archive}from"lucide-react";
 
 /* SUPABASE */
 // "Rester connecté" : la session est écrite dans localStorage (persiste
@@ -510,6 +510,7 @@ function Avatar({player,size=36}){
 const NAV_COACH=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
+ {id:"chat",label:"Vestiaire",icon:MessageCircle},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"roster",label:"Effectif",icon:Users},
  {id:"attendance",label:"Présences",icon:ClipboardCheck},
@@ -551,6 +552,7 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 const NAV_SECTIONS_COACH=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar","sessions","attendance"]},
+ {id:"communication",section:"COMMUNICATION",items:["chat"]},
  {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","collective","vacations"]},
  {id:"performance",section:"PROGRESSION",items:["career","physical","challenges"]},
  {id:"admin",section:"CLUB",items:["settings"]}
@@ -558,6 +560,7 @@ const NAV_SECTIONS_COACH=[
 const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
+ {id:"communication",section:"COMMUNICATION",items:["chat"]},
  {id:"squad",section:"L'ÉQUIPE",items:["announcements","collective","vacations"]},
  {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]}
 ];
@@ -3535,6 +3538,7 @@ const GlobalStyles=()=>(
     .main-content div:has(>div>h2) button{background:#fff!important;color:#10243A!important}
     .match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
     @media(max-width:700px){.match-grid{grid-template-columns:1fr}}
+    @media(max-width:760px){.main-content section:has(>aside.card){grid-template-columns:1fr!important}.main-content section:has(>aside.card)>aside{width:100%}}
     .match{width:100%;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:14px}
     .match-body{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:start}
     .mt{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#55555f;text-align:center}
@@ -3850,6 +3854,67 @@ const GlobalStyles=()=>(
     }
   `}</style>
 );
+
+
+function CommunicationPage({teamId,team,role,currentPlayer,memberName}){
+  const [rooms,setRooms]=useState([]),[activeId,setActiveId]=useState(null),[messages,setMessages]=useState([]);
+  const [draft,setDraft]=useState(""),[showCreate,setShowCreate]=useState(false),[title,setTitle]=useState("");
+  const [roomType,setRoomType]=useState("event"),[eventType,setEventType]=useState("training"),[eventDate,setEventDate]=useState("");
+  const [loading,setLoading]=useState(true),[sending,setSending]=useState(false),[error,setError]=useState("");
+  const accessCode=role==="player"?(team?.playerAccessCode||""):null;
+  const activeRoom=rooms.find(r=>r.id===activeId)||null;
+  const canCreate=role==="coach";
+  const refreshRooms=async()=>{
+    const{data,error:err}=await supabase.rpc("my11_chat_list_rooms",{p_team_id:teamId,p_access_code:accessCode});
+    if(err){setError(err.message||"Impossible de charger les discussions.");return;}
+    const list=Array.isArray(data)?data:[];
+    setRooms(list);
+    setActiveId(current=>current&&list.some(r=>r.id===current)?current:(list.find(r=>r.room_type==="lobby")?.id||list[0]?.id||null));
+    setLoading(false);
+  };
+  useEffect(()=>{let alive=true;const load=async()=>{const{data,error:err}=await supabase.rpc("my11_chat_list_rooms",{p_team_id:teamId,p_access_code:accessCode});if(!alive)return;if(err){setError(err.message||"Accès au chat impossible.");setLoading(false);return;}const list=Array.isArray(data)?data:[];setRooms(list);setActiveId(list.find(r=>r.room_type==="lobby")?.id||list[0]?.id||null);setLoading(false);};load();const timer=setInterval(()=>{if(alive)refreshRooms();},20000);return()=>{alive=false;clearInterval(timer);};},[teamId,accessCode]);
+  useEffect(()=>{if(!activeId){setMessages([]);return;}let alive=true;const load=async()=>{const{data,error:err}=await supabase.rpc("my11_chat_get_messages",{p_team_id:teamId,p_room_id:activeId,p_access_code:accessCode});if(!alive)return;if(err){setError(err.message||"Impossible de charger les messages.");return;}setMessages(Array.isArray(data)?data:[]);};load();const timer=setInterval(load,7000);return()=>{alive=false;clearInterval(timer);};},[teamId,activeId,accessCode]);
+  async function sendMessage(e){e?.preventDefault();const body=draft.trim();if(!body||!activeRoom||activeRoom.archived_at)return;setSending(true);setError("");const{data,error:err}=await supabase.rpc("my11_chat_send_message",{p_team_id:teamId,p_room_id:activeId,p_body:body,p_author_name:memberName||"Staff",p_player_id:currentPlayer?.id||null,p_access_code:accessCode});setSending(false);if(err){setError(err.message||"Envoi impossible.");return;}setMessages(old=>[...old,data]);setDraft("");refreshRooms();}
+  async function createRoom(e){e.preventDefault();if(!title.trim())return;const{data,error:err}=await supabase.rpc("my11_chat_create_room",{p_team_id:teamId,p_title:title.trim(),p_room_type:roomType,p_event_date:roomType==="event"&&eventDate?eventDate:null,p_event_type:roomType==="event"?eventType:null});if(err){setError(err.message||"Création impossible.");return;}setRooms(old=>[data,...old]);setActiveId(data.id);setTitle("");setShowCreate(false);}
+  async function togglePin(message){const{error:err}=await supabase.rpc("my11_chat_pin_message",{p_team_id:teamId,p_message_id:message.id,p_pinned:!message.pinned});if(err){setError(err.message||"Action impossible.");return;}setMessages(old=>old.map(m=>m.id===message.id?{...m,pinned:!m.pinned}:m));}
+  const fmtTime=v=>v?new Date(v).toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"}):"";
+  const fmtDate=v=>v?new Date(v+"T12:00:00").toLocaleDateString("fr-BE",{day:"numeric",month:"long"}):"";
+  return <section style={{display:"grid",gridTemplateColumns:"minmax(210px,270px) minmax(0,1fr)",gap:16,minHeight:560}}>
+    <aside className="card" style={{padding:14,alignSelf:"start"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:13}}><div><b style={{fontSize:15,color:"#102D45"}}>Discussions</b><div style={{fontSize:11,color:"#8495A5",marginTop:3}}>Les échanges de l'équipe</div></div>{canCreate&&<button onClick={()=>setShowCreate(true)} title="Créer une discussion" style={{border:0,borderRadius:10,background:"#00A6E2",color:"white",width:34,height:34,display:"grid",placeItems:"center",cursor:"pointer"}}><Plus size={17}/></button>}</div>
+      {loading?<p style={{fontSize:12,color:"#8192A2"}}>Chargement…</p>:rooms.map(room=><button key={room.id} onClick={()=>setActiveId(room.id)} style={{width:"100%",display:"block",textAlign:"left",padding:"11px 12px",marginBottom:7,borderRadius:12,border:activeId===room.id?"1px solid #00A6E2":"1px solid #E5EDF3",background:activeId===room.id?"#E8F8FE":"#fff",cursor:"pointer",fontFamily:"inherit"}}>
+        <span style={{display:"flex",alignItems:"center",gap:7,fontSize:12,fontWeight:800,color:"#17364F"}}>{room.room_type==="lobby"?"♧":room.event_type==="match"?"⚽":room.event_type==="training"?"◷":"#"} {room.title}</span>
+        <span style={{display:"block",fontSize:10.5,color:"#8091A0",marginTop:5,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{room.last_message|| (room.room_type==="lobby"?"Le groupe de l'équipe":"Aucun message")}</span>
+        {room.event_date&&<span style={{display:"block",fontSize:10,color:"#00A0D8",marginTop:4}}>{fmtDate(room.event_date)}{room.archived_at?" · Archivée":""}</span>}
+      </button>)}
+      {!loading&&!rooms.length&&<p style={{fontSize:12,color:"#8495A5"}}>Aucune discussion disponible.</p>}
+      {canCreate&&<p style={{fontSize:10.5,color:"#8796A5",lineHeight:1.45,margin:"13px 2px 2px"}}>Seuls les coachs peuvent ouvrir de nouveaux espaces. Le Vestiaire reste permanent.</p>}
+    </aside>
+    <div className="card" style={{padding:0,display:"flex",flexDirection:"column",minHeight:560,overflow:"hidden"}}>
+      {activeRoom?<><header style={{padding:"15px 18px",borderBottom:"1px solid #E7EEF4",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><div><b style={{fontSize:15,color:"#102D45"}}>{activeRoom.title}</b><div style={{fontSize:11,color:"#8293A2",marginTop:3}}>{activeRoom.room_type==="lobby"?"Discussion permanente":activeRoom.event_date?fmtDate(activeRoom.event_date):"Discussion d'équipe"}{activeRoom.archived_at?" · Archivée":""}</div></div>{activeRoom.archived_at&&<span style={{fontSize:10,fontWeight:800,color:"#718293",background:"#EEF3F6",padding:"6px 9px",borderRadius:99}}>ARCHIVÉE</span>}</header>
+      <div style={{padding:16,flex:1,overflowY:"auto",display:"flex",flexDirection:"column",gap:10,minHeight:360,maxHeight:"min(58vh,650px)",background:"#F7FAFC"}}>
+        {messages.length===0&&<div style={{margin:"auto",textAlign:"center",color:"#8293A2",fontSize:12}}>Aucun message pour le moment.<br/>Lancez la discussion !</div>}
+        {messages.map(m=><div key={m.id} style={{alignSelf:m.author_role==="coach"?"flex-end":"flex-start",maxWidth:"82%",background:m.author_role==="coach"?"#E3F6FD":"#FFFFFF",border:"1px solid #E0EAF0",borderRadius:14,padding:"9px 12px",boxShadow:"0 2px 5px rgba(10,40,60,.03)"}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}><b style={{fontSize:10.5,color:m.author_role==="coach"?"#007EAF":"#34566E"}}>{m.author_name}</b><small style={{fontSize:9,color:"#94A3B0"}}>{fmtTime(m.created_at)}</small>{m.pinned&&<Pin size={11} color="#00A6E2"/>}{canCreate&&<button onClick={()=>togglePin(m)} title={m.pinned?"Désépingler":"Épingler"} style={{border:0,background:"transparent",padding:0,color:"#8094A3",cursor:"pointer"}}><Pin size={11}/></button>}</div>
+          <div style={{fontSize:12.5,lineHeight:1.5,color:"#203A50",whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</div>
+        </div>)}
+      </div>
+      <form onSubmit={sendMessage} style={{display:"flex",gap:9,padding:12,borderTop:"1px solid #E7EEF4",background:"#fff"}}>
+        <input value={draft} onChange={e=>setDraft(e.target.value)} disabled={!!activeRoom.archived_at||sending} placeholder={activeRoom.archived_at?"Discussion archivée":"Écrire un message…"} maxLength={3000} style={{flex:1,minWidth:0,border:"1px solid #DCE7EF",borderRadius:12,padding:"11px 13px",fontFamily:"inherit",fontSize:13,outlineColor:"#00A6E2"}}/>
+        <button type="submit" disabled={!draft.trim()||sending||!!activeRoom.archived_at} style={{border:0,borderRadius:12,background:"#00A6E2",color:"#fff",width:44,display:"grid",placeItems:"center",cursor:"pointer",opacity:!draft.trim()||sending||activeRoom.archived_at?.5:1}}><Send size={17}/></button>
+      </form></>:<div style={{margin:"auto",textAlign:"center",padding:30,color:"#8293A2"}}><MessageCircle size={30}/><p>Aucune discussion sélectionnée.</p></div>}
+    </div>
+    {error&&<div style={{gridColumn:"1/-1",fontSize:12,color:"#B42318",background:"#FFF1F0",padding:"10px 12px",borderRadius:10}}>{error}</div>}
+    {showCreate&&<div style={{position:"fixed",inset:0,zIndex:600,background:"rgba(4,20,34,.5)",display:"grid",placeItems:"center",padding:18}}><form onSubmit={createRoom} style={{width:"min(440px,100%)",background:"#fff",borderRadius:20,padding:22,boxShadow:"0 20px 60px rgba(0,0,0,.22)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}><b style={{fontSize:17,color:"#102D45"}}>Nouvelle discussion</b><button type="button" onClick={()=>setShowCreate(false)} style={{border:0,background:"transparent",cursor:"pointer"}}><X size={18}/></button></div>
+      <label style={{display:"block",fontSize:11,fontWeight:800,color:"#718394",marginBottom:6}}>TYPE D'ESPACE</label><div style={{display:"flex",gap:8,marginBottom:14}}>{[["event","Événement"],["topic","Sujet"]].map(([v,l])=><button type="button" onClick={()=>setRoomType(v)} style={{flex:1,padding:10,borderRadius:10,border:roomType===v?"1px solid #00A6E2":"1px solid #DCE7EF",background:roomType===v?"#EAF8FE":"#fff",color:"#18364F",fontWeight:700,cursor:"pointer"}}>{l}</button>)}</div>
+      <label style={{display:"block",fontSize:11,fontWeight:800,color:"#718394",marginBottom:6}}>TITRE</label><input required minLength={3} value={title} onChange={e=>setTitle(e.target.value)} placeholder={roomType==="event"?"Ex. Entraînement du 17 janvier":"Ex. Organisation du tournoi"} style={{width:"100%",boxSizing:"border-box",padding:11,border:"1px solid #DCE7EF",borderRadius:10,fontFamily:"inherit",marginBottom:13}}/>
+      {roomType==="event"&&<><label style={{display:"block",fontSize:11,fontWeight:800,color:"#718394",marginBottom:6}}>ÉVÉNEMENT</label><select value={eventType} onChange={e=>setEventType(e.target.value)} style={{width:"100%",padding:11,border:"1px solid #DCE7EF",borderRadius:10,marginBottom:12}}><option value="training">Entraînement</option><option value="match">Match</option><option value="other">Autre</option></select><label style={{display:"block",fontSize:11,fontWeight:800,color:"#718394",marginBottom:6}}>DATE</label><input type="date" value={eventDate} onChange={e=>setEventDate(e.target.value)} required style={{width:"100%",boxSizing:"border-box",padding:11,border:"1px solid #DCE7EF",borderRadius:10,marginBottom:16}}/></>}
+      <button type="submit" style={{width:"100%",border:0,borderRadius:12,padding:12,background:"#00A6E2",color:"#fff",fontWeight:800,cursor:"pointer"}}>Créer l'espace</button>
+    </form></div>}
+    <style>{'@media(max-width:760px){.communication-layout{grid-template-columns:1fr!important}}'}</style>
+  </section>;
+}
 
 const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
 
@@ -4196,6 +4261,7 @@ function App(){
     profile:role==="coach"?<CoachProfile authUser={authUser} name={myMembership?.memberName} state={state}/>:<PlayerSelfProfile player={currentPlayer} actions={actions}/>,
     dashboard:<DashboardPage role={role} currentPlayer={currentPlayer} state={state} goTo={setPage}/>,
     matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel}/>,
+    chat:<CommunicationPage teamId={teamId} team={teamProfile} role={role} currentPlayer={currentPlayer} memberName={myMembership?.memberName}/>,
     calendar:<CalendarPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
     announcements:<AnnouncementsPage role={role} state={state} actions={actions}/>,
     career:role==="coach"?<CareerListPage state={state} actions={actions}/>:<CareerSoloPage currentPlayer={currentPlayer} state={state} actions={actions}/>,
