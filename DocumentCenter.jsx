@@ -44,7 +44,7 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
    {coach&&<div className="dc-form-row" style={{marginBottom:10}}>
     <input value={folderName} onChange={e=>setFolderName(e.target.value)} placeholder="Nom du nouveau dossier (ex. Mutuelle)"/>
     <button className="dc-btn dc-btn-primary" disabled={busy||folderName.trim().length<2} onClick={()=>run(async()=>{const d=await call("create_folder",{name:folderName.trim()});setSelectedFolder(d.id);setFolderName("");})}><Plus size={15}/> Créer le dossier</button>
-   </div>
+    </div>}
    <div className="dc-form-row" style={{marginBottom:12}}>
     <select value={selectedFolder} onChange={e=>setSelectedFolder(e.target.value)}><option value="">Choisir un dossier modèle</option>{folders.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
     <label className="dc-upload-btn"><UploadCloud size={16}/> Ajouter un PDF dans ce dossier<input hidden type="file" accept="application/pdf,.pdf" disabled={busy||!selectedFolder} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,null,"shared",f.name.replace(/\.pdf$/i,""),folders.find(x=>x.id===selectedFolder)?.name||"Général"));e.target.value="";}}/></label>
