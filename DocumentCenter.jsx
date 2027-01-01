@@ -19,13 +19,13 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
  }
  async function refresh(){try{const d=await call("list");setCases(d.cases||[]);setShared(d.shared||[]);setError("");}catch(e){setError(e.message||"Chargement impossible.");}}
  useEffect(()=>{if(teamId)refresh();},[teamId,role,currentPlayer?.id,activeLockerKey]);
- async function upload(file,caseId,kind,docTitle){
+ async function upload(file,caseId,kind,docTitle,folder){
   if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf"))throw new Error("PDF uniquement.");
   if(file.size>15*1024*1024)throw new Error("Taille maximale : 15 Mo.");
   const d=await call("upload_url",{caseId,shared:kind==="shared",fileName:file.name});
   const {error:e}=await client.storage.from("my11-private-documents").uploadToSignedUrl(d.path,d.token,file,{contentType:"application/pdf"});
   if(e)throw e;
-  if(kind==="shared")await call("save_shared",{path:d.path,title:docTitle||file.name,category:"Équipe"});
+  if(kind==="shared")await call("save_shared",{path:d.path,title:docTitle||file.name,category:folder||"Général"});
   else if(kind==="final")await call("finalize",{caseId,path:d.path});
   else await call("save_upload",{caseId,path:d.path});
  }
@@ -41,8 +41,18 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
   {error&&<p style={{padding:12,borderRadius:10,background:"#FFF1F0",color:"#A8322A"}}>{error}</p>}
   <section style={{background:"#fff",border:"1px solid #E1EAF0",borderRadius:14,padding:16,marginBottom:16}}>
    <h3 style={{fontSize:15,color:"#19334C"}}>Documents de l'équipe</h3>
-   {coach&&<label className="dc-upload-btn"><UploadCloud size={16}/> Ajouter un document PDF<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,null,"shared",f.name.replace(/\.pdf$/i,"")));e.target.value="";}}/></label>}
-   {shared.length?shared.map(d=><div key={d.id} style={{display:"flex",gap:10,alignItems:"center",padding:9,borderTop:"1px solid #EDF1F4"}}><FileText size={17}/><b style={{flex:1,fontSize:13}}>{d.title}</b>{d.pinned&&<Pin size={14}/>}<a href={d.url} target="_blank" rel="noreferrer"><Download size={17}/></a>{coach&&<button className="dc-btn dc-btn-light dc-btn-small" onClick={()=>run(()=>call("pin_shared",{documentId:d.id,pinned:!d.pinned}))}>{d.pinned?"Désépingler":"Épingler"}</button>}</div>):<p style={{fontSize:12,color:"#8A9AA8"}}>Aucun document partagé.</p>}
+   {coach&&<div className="dc-form-row" style={{marginBottom:12}}>
+    <input value={category} onChange={e=>setCategory(e.target.value)} placeholder="Nom du dossier (ex. Mutuelle)" aria-label="Nom du dossier modèle"/>
+    <label className="dc-upload-btn"><UploadCloud size={16}/> Ajouter un PDF dans ce dossier<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,null,"shared",f.name.replace(/\.pdf$/i,""),category.trim()||"Général"));e.target.value="";}}/></label>
+   </div>}
+   {shared.length?Object.entries(shared.reduce((groups,d)=>{(groups[d.category||"Général"]??=[]).push(d);return groups;},{})).map(([folder,docs])=><div key={folder} style={{marginBottom:12,border:"1px solid #E8EEF2",borderRadius:11,overflow:"hidden"}}>
+    <div style={{padding:"9px 12px",background:"#F3F8FB",fontWeight:800,fontSize:13,color:"#29485F"}}>📁 {folder} <span style={{fontWeight:500,color:"#8295A4"}}>· {docs.length} document(s)</span></div>
+    {docs.map(d=><div key={d.id} style={{display:"flex",gap:10,alignItems:"center",padding:10,borderTop:"1px solid #EDF1F4",flexWrap:"wrap"}}><FileText size={17}/><b style={{flex:1,minWidth:130,fontSize:13}}>{d.title}</b>{d.pinned&&<Pin size={14}/>}<a href={d.url} target="_blank" rel="noreferrer">Télécharger le PDF</a>
+    {coach&&<button className="dc-btn dc-btn-light dc-btn-small" onClick={()=>run(()=>call("pin_shared",{documentId:d.id,pinned:!d.pinned}))}>{d.pinned?"Désépingler":"Épingler"}</button>}
+    {!coach&&activeLockerKey&&<label className="dc-upload-btn dc-btn-small">Déposer le PDF complété<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(async()=>{const created=await call("create_case_from_template",{documentId:d.id});await upload(f,created.id,"player");});e.target.value="";}}/></label>}
+    {!coach&&!activeLockerKey&&<span style={{fontSize:11,color:"#8295A4"}}>Ouvre ton casier pour déposer le formulaire</span>}
+    </div>)}
+   </div>):<p style={{fontSize:12,color:"#8A9AA8"}}>Aucun document partagé.</p>}
   </section>
   <section style={{background:"#fff",border:"1px solid #E1EAF0",borderRadius:14,padding:16}}>
    {!coach&&<div style={{padding:14,background:"#F3F8FB",borderRadius:12,marginBottom:14}}>
