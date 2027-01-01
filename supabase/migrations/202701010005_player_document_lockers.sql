@@ -44,7 +44,7 @@ on conflict(id) do update set public=false,file_size_limit=15728640,allowed_mime
 
 drop policy if exists "my11 private documents no direct access" on storage.objects;
 create policy "my11 private documents no direct access"
-on storage.objects for all to anon,authenticated
+on storage.objects as restrictive for all to anon,authenticated
 using (bucket_id <> 'my11-private-documents')
 with check (bucket_id <> 'my11-private-documents');
 
