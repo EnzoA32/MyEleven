@@ -485,13 +485,13 @@ function Btn({children,onClick,variant="primary",size="md",style,type="button",d
   return<button type={type} disabled={disabled} onClick={onClick} style={{...base,...sizes[size],...(variants[variant]||variants.primary),...style}}>{children}</button>;
 }
 function Modal({title,onClose,children,width=480}){
-  return<div className="modal-overlay" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.2)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20,backdropFilter:"blur(8px)"}}>
-    <div onClick={e=>e.stopPropagation()} className="modal-panel" style={{background:"#fff",borderRadius:18,width:"100%",maxWidth:width,boxShadow:"0 24px 64px rgba(0,0,0,0.12)",display:"flex",flexDirection:"column"}}>
+  return<div className="modal-overlay" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.2)",zIndex:200,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))",backdropFilter:"blur(8px)",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+    <div onClick={e=>e.stopPropagation()} className="modal-panel" style={{background:"#fff",borderRadius:18,width:"100%",maxWidth:width,maxHeight:"calc(100dvh - 24px)",minHeight:0,margin:"auto 0",boxShadow:"0 24px 64px rgba(0,0,0,0.12)",display:"flex",flexDirection:"column"}}>
       <div className="modal-panel-head" style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"22px 26px 14px",flexShrink:0}}>
         <h2 style={{fontSize:16,margin:0,fontWeight:700,color:"#172B40"}}>{title||""}</h2>
         <button onClick={onClose} style={{background:"#f3f3f5",border:"none",borderRadius:8,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#8e8e99",flexShrink:0}}><X size={14}/></button>
       </div>
-      <div className="modal-panel-body" style={{padding:"0 26px 26px",overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",touchAction:"pan-y"}}>
+      <div className="modal-panel-body" style={{padding:"0 26px 26px",overflowY:"auto",minHeight:0,WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",touchAction:"pan-y"}}>
         {children}
       </div>
     </div>
