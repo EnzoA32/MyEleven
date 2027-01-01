@@ -1,0 +1,148 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const safeName = (s: string) => s.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 100);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+  try {
+    const body = await req.json();
+    const { action, teamId } = body;
+    if (!teamId || typeof teamId !== "string") return json({ error: "Équipe invalide." }, 400);
+
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    let coach = false;
+    let userId: string | null = null;
+    if (token) {
+      const { data } = await admin.auth.getUser(token);
+      if (data.user) {
+        userId = data.user.id;
+        const [{ data: membership }, { data: team }] = await Promise.all([
+          admin.from("team_members").select("user_id").eq("team_id", teamId).eq("user_id", userId).maybeSingle(),
+          admin.from("teams").select("owner_id").eq("id", teamId).maybeSingle(),
+        ]);
+        coach = !!membership || team?.owner_id === userId;
+      }
+    }
+
+    const playerId = typeof body.playerId === "string" ? body.playerId : "";
+    const playerPin = typeof body.playerPin === "string" ? body.playerPin : "";
+    let playerName = "";
+    if (!coach && playerId && playerPin) {
+      const { data: player } = await admin.from("players")
+        .select("id,first_name,last_name").eq("team_id", teamId).eq("id", playerId).eq("pin", playerPin).maybeSingle();
+      if (player) playerName = [player.first_name, player.last_name].filter(Boolean).join(" ");
+    }
+    if (!coach && !playerName) return json({ error: "Accès refusé. Reconnecte-toi à ton espace joueur." }, 403);
+
+    const bucket = admin.storage.from("my11-private-documents");
+    const ownsCase = async (caseId: string) => {
+      const { data } = await admin.from("player_document_cases").select("*").eq("id", caseId).eq("team_id", teamId).maybeSingle();
+      if (!data || (!coach && data.player_id !== playerId)) return null;
+      return data;
+    };
+    const sign = async (path: string) => {
+      const { data, error } = await bucket.createSignedUrl(path, 90);
+      if (error) throw error;
+      return data.signedUrl;
+    };
+
+    if (action === "list") {
+      let q = admin.from("player_document_cases").select("*").eq("team_id", teamId).order("updated_at", { ascending: false });
+      if (!coach) q = q.eq("player_id", playerId);
+      const { data, error } = await q;
+      if (error) throw error;
+      const cases = await Promise.all((data || []).map(async (c) => ({
+        ...c,
+        template_url: c.template_path ? await sign(c.template_path) : null,
+        player_url: coach && c.player_path ? await sign(c.player_path) : null,
+        final_url: c.final_path ? await sign(c.final_path) : null,
+      })));
+      let shared: unknown[] = [];
+      const { data: docs, error: docsError } = await admin.from("team_documents").select("*").eq("team_id", teamId).order("pinned", { ascending: false }).order("created_at", { ascending: false });
+      if (docsError) throw docsError;
+      shared = await Promise.all((docs || []).map(async d => ({ ...d, url: await sign(d.file_path) })));
+      return json({ cases, shared });
+    }
+
+    if (action === "create_case") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const { playerId: targetId, title, category = "Administratif" } = body;
+      const { data: target } = await admin.from("players").select("id").eq("team_id", teamId).eq("id", targetId).maybeSingle();
+      if (!target || typeof title !== "string" || title.trim().length < 2) return json({ error: "Dossier invalide." }, 400);
+      const id = crypto.randomUUID();
+      const { error } = await admin.from("player_document_cases").insert({ id, team_id: teamId, player_id: targetId, title: title.trim().slice(0,160), category: String(category).slice(0,60), created_by: userId });
+      if (error) throw error;
+      return json({ ok: true, id });
+    }
+
+    if (action === "upload_url") {
+      const caseId = String(body.caseId || "");
+      const c = await ownsCase(caseId);
+      if (!c) return json({ error: "Dossier introuvable." }, 404);
+      if (!coach && c.status !== "to_complete") return json({ error: "Ce dossier n'accepte plus de dépôt." }, 409);
+      if (coach && c.status === "finalized") return json({ error: "Ce dossier est déjà finalisé." }, 409);
+      const name = safeName(String(body.fileName || "document.pdf"));
+      if (!name.toLowerCase().endsWith(".pdf")) return json({ error: "Seuls les PDF sont acceptés." }, 400);
+      const path = `${teamId}/${c.player_id}/${caseId}/${coach ? "club" : "player"}_${Date.now()}_${name}`;
+      const { data, error } = await bucket.createSignedUploadUrl(path, { upsert: false });
+      if (error) throw error;
+      return json({ path, token: data.token, signedUrl: data.signedUrl });
+    }
+
+    if (action === "save_upload") {
+      const c = await ownsCase(String(body.caseId || ""));
+      if (!c) return json({ error: "Dossier introuvable." }, 404);
+      const path = String(body.path || "");
+      if (!path.startsWith(`${teamId}/${c.player_id}/${c.id}/`)) return json({ error: "Fichier invalide." }, 400);
+      if (!coach && c.status !== "to_complete") return json({ error: "Dossier déjà transmis." }, 409);
+      const patch = coach
+        ? { template_path: path, updated_at: new Date().toISOString() }
+        : { player_path: path, status: "club_processing", player_uploaded_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+      const { error } = await admin.from("player_document_cases").update(patch).eq("id", c.id).eq("team_id", teamId);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (action === "finalize") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const c = await ownsCase(String(body.caseId || ""));
+      if (!c || !c.player_path) return json({ error: "Aucun document joueur à traiter." }, 400);
+      const path = String(body.path || "");
+      if (!path.startsWith(`${teamId}/${c.player_id}/${c.id}/club_`)) return json({ error: "Fichier final invalide." }, 400);
+      const { error } = await admin.from("player_document_cases").update({ final_path: path, status: "finalized", finalized_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", c.id);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (action === "add_shared") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const path = String(body.path || "");
+      if (!path.startsWith(`${teamId}/shared/`)) return json({ error: "Fichier invalide." }, 400);
+      const { error } = await admin.from("team_documents").insert({ id: crypto.randomUUID(), team_id: teamId, title: String(body.title || "Document").slice(0,160), category: String(body.category || "Autres").slice(0,60), file_path: path, pinned: !!body.pinned, created_by: userId });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (action === "pin_shared") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const { error } = await admin.from("team_documents").update({ pinned: !!body.pinned }).eq("id", body.documentId).eq("team_id", teamId);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+    return json({ error: "Action inconnue." }, 400);
+  } catch (e) {
+    return json({ error: e?.message || "Erreur serveur." }, 500);
+  }
+});
