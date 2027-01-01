@@ -1,12 +1,12 @@
 import React,{useEffect,useState} from "react";
 import {FileText,Download,Pin,RefreshCw} from "lucide-react";
 
-export default function DocumentCenter({teamId,role,currentPlayer,players=[],accessCode}){
+export default function DocumentCenter({client,teamId,role,currentPlayer,players=[],accessCode}){
  const [cases,setCases]=useState([]),[shared,setShared]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [target,setTarget]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState("Mutuelle");
  const coach=role==="coach";
  async function call(action,extra={}){
-  const {data,error:e}=await supabase.functions.invoke("my11-documents",{body:{action,teamId,playerId:currentPlayer?.id||"",playerPin:currentPlayer?.pin||"",accessCode,...extra}});
+  const {data,error:e}=await client.functions.invoke("my11-documents",{body:{action,teamId,playerId:currentPlayer?.id||"",playerPin:currentPlayer?.pin||"",accessCode,...extra}});
   if(e)throw e;if(data?.error)throw new Error(data.error);return data;
  }
  async function refresh(){try{const d=await call("list");setCases(d.cases||[]);setShared(d.shared||[]);setError("");}catch(e){setError(e.message||"Chargement impossible.");}}
@@ -15,7 +15,7 @@ export default function DocumentCenter({teamId,role,currentPlayer,players=[],acc
   if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf"))throw new Error("PDF uniquement.");
   if(file.size>15*1024*1024)throw new Error("Taille maximale : 15 Mo.");
   const d=await call("upload_url",{caseId,shared:kind==="shared",fileName:file.name});
-  const {error:e}=await supabase.storage.from("my11-private-documents").uploadToSignedUrl(d.path,d.token,file,{contentType:"application/pdf"});
+  const {error:e}=await client.storage.from("my11-private-documents").uploadToSignedUrl(d.path,d.token,file,{contentType:"application/pdf"});
   if(e)throw e;
   if(kind==="shared")await call("save_shared",{path:d.path,title:docTitle||file.name,category:"Équipe"});
   else if(kind==="final")await call("finalize",{caseId,path:d.path});
