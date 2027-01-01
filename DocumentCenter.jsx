@@ -3,7 +3,8 @@ import {FileText,Download,Pin,RefreshCw} from "lucide-react";
 
 export default function DocumentCenter({client,teamId,role,currentPlayer,players=[],accessCode}){
  const [cases,setCases]=useState([]),[shared,setShared]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const [target,setTarget]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState("Mutuelle");\n const [lockerKey,setLockerKey]=useState(""),[generatedKey,setGeneratedKey]=useState("");
+ const [target,setTarget]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState("Mutuelle");
+ const [lockerKey,setLockerKey]=useState(""),[generatedKey,setGeneratedKey]=useState("");
  const coach=role==="coach";
  async function call(action,extra={}){
   const {data,error:e}=await client.functions.invoke("my11-documents",{body:{action,teamId,playerId:currentPlayer?.id||"",lockerKey,accessCode,...extra}});
@@ -47,7 +48,8 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
     <select value={category} onChange={e=>setCategory(e.target.value)}><option>Mutuelle</option><option>Administratif</option><option>Médical</option><option>Autre</option></select>
     <button disabled={busy||!target||title.trim().length<2} onClick={()=>run(async()=>{await call("create_case",{playerId:target,title,category});setTarget("");setTitle("");})}>Créer un dossier</button><button disabled={busy||!target} onClick={()=>run(async()=>{const d=await call("issue_locker_key",{playerId:target});setGeneratedKey(d.accessKey||"");})}>Générer le code casier</button>
    </div>}
-   {generatedKey&&<div style={{background:"#FFF8E8",border:"1px solid #EBD7A8",borderRadius:10,padding:12,marginBottom:12}}><b style={{fontSize:12,color:"#805A16"}}>Code personnel à transmettre au joueur (affiché une seule fois)</b><div style={{fontFamily:"monospace",fontSize:13,overflowWrap:"anywhere",marginTop:6}}>{generatedKey}</div><button onClick={()=>{if(navigator.clipboard)navigator.clipboard.writeText(generatedKey);}}>Copier le code</button></div>}\n   {coach||lockerKey.trim()?cases.length?cases.map(c=>{const p=players.find(x=>x.id===c.player_id);return <article key={c.id} style={{borderTop:"1px solid #E8EEF2",padding:"13px 0"}}>
+   {generatedKey&&<div style={{background:"#FFF8E8",border:"1px solid #EBD7A8",borderRadius:10,padding:12,marginBottom:12}}><b style={{fontSize:12,color:"#805A16"}}>Code personnel à transmettre au joueur (affiché une seule fois)</b><div style={{fontFamily:"monospace",fontSize:13,overflowWrap:"anywhere",marginTop:6}}>{generatedKey}</div><button onClick={()=>{if(navigator.clipboard)navigator.clipboard.writeText(generatedKey);}}>Copier le code</button></div>}
+   {coach||lockerKey.trim()?cases.length?cases.map(c=>{const p=players.find(x=>x.id===c.player_id);return <article key={c.id} style={{borderTop:"1px solid #E8EEF2",padding:"13px 0"}}>
     <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div><b style={{fontSize:13,color:"#19334C"}}>{c.title}</b><div style={{fontSize:11,color:"#8295A4"}}>{coach&&p?p.firstName+" "+p.lastName+" · ":""}{c.category}</div></div><b style={{fontSize:11,color:"#236A9A"}}>{labels[c.status]}</b></div>
     <div style={{display:"flex",gap:14,flexWrap:"wrap",marginTop:10,fontSize:12,fontWeight:700}}>
      {c.template_url&&<a href={c.template_url} target="_blank" rel="noreferrer">Télécharger le formulaire</a>}
