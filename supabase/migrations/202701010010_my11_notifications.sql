@@ -18,6 +18,8 @@ create table if not exists public.my11_notifications (
   ),
   unique(team_id,dedupe_key,recipient_role,recipient_player_id,recipient_user_id)
 );
+create unique index if not exists my11_notifications_dedupe_idx
+  on public.my11_notifications(team_id,dedupe_key,recipient_role,coalesce(recipient_player_id,''),coalesce(recipient_user_id::text,''));
 create index if not exists my11_notifications_player_idx
   on public.my11_notifications(team_id,recipient_player_id,created_at desc) where recipient_role='player';
 create index if not exists my11_notifications_coach_idx
@@ -160,7 +162,7 @@ begin
       continue;
     end;
 
-    if now() >= v_start - interval '24 hours' and now() < v_start - interval '24 hours 5 minutes' then
+    if now() >= v_start - interval '24 hours' and now() < v_start - interval '24 hours' + interval '5 minutes' then
       insert into public.my11_notifications(team_id,recipient_role,recipient_player_id,kind,title,body,target_page,dedupe_key)
       select tr.team_id,'player',p.id,'attendance_reminder','Pense à confirmer ta présence',
         'La séance approche dans 24 heures. Indique si tu seras présente, absente ou excusée.',
@@ -171,7 +173,7 @@ begin
       on conflict do nothing;
     end if;
 
-    if now() >= v_start - interval '2 hours' and now() < v_start - interval '2 hours 5 minutes' then
+    if now() >= v_start - interval '2 hours' and now() < v_start - interval '2 hours' + interval '5 minutes' then
       select count(*) filter(where a.status='present'),count(*) filter(where a.player_id is null),count(*)
         into v_present,v_missing,v_total
       from public.players p
@@ -197,7 +199,7 @@ end; $$;
 do $$
 begin
   begin
-    create extension if not exists pg_cron;
+    execute 'create extension if not exists pg_cron';
     if exists(select 1 from pg_extension where extname='pg_cron') then
       perform cron.unschedule(jobid) from cron.job where jobname='my11-training-reminders';
       perform cron.schedule('my11-training-reminders','*/5 * * * *','select public.my11_process_training_reminders();');
