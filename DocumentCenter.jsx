@@ -11,7 +11,7 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
   if(e)throw e;if(data?.error)throw new Error(data.error);return data;
  }
  async function refresh(){try{const d=await call("list");setCases(d.cases||[]);setShared(d.shared||[]);setError("");}catch(e){setError(e.message||"Chargement impossible.");}}
- useEffect(()=>{if(teamId&&(role==="coach"||lockerKey.trim()))refresh();},[teamId,role,currentPlayer?.id,lockerKey]);
+ useEffect(()=>{if(teamId)refresh();},[teamId,role,currentPlayer?.id,lockerKey]);
  async function upload(file,caseId,kind,docTitle){
   if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf"))throw new Error("PDF uniquement.");
   if(file.size>15*1024*1024)throw new Error("Taille maximale : 15 Mo.");
