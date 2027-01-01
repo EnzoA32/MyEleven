@@ -3647,7 +3647,7 @@ const GlobalStyles=()=>(
     @media(max-width:768px){
       .tabbar{display:none!important}
       .main-content{padding-bottom:40px!important}
-      .notification-dock{right:16px!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;bottom:auto!important}
+      .notification-dock{right:16px!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;bottom:auto!important}\n      body:has(.modal-overlay) .notification-dock{display:none!important}
     }
 
     .app-shell,.main-panel,.main-content{background:#EEF2F7!important}
