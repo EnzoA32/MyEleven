@@ -1,5 +1,6 @@
 import React,{useState,useEffect,useMemo}from"react";
 import{createClient}from"@supabase/supabase-js";
+import DocumentCenter from "./DocumentCenter.jsx";
 import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw,MessageCircle,Send,Pin,Archive}from"lucide-react";
 
 /* SUPABASE */
@@ -547,6 +548,7 @@ const NAV_COACH=[
  {id:"physical",label:"Préparation physique",icon:Activity},
  {id:"challenges",label:"Défis",icon:Flame},
  {id:"announcements",label:"Actualités",icon:Megaphone},
+ {id:"documents",label:"Documents",icon:FileText},
  {id:"collective",label:"Objectif collectif",icon:Target},
  {id:"vacations",label:"Absences",icon:Plane},
  {id:"settings",label:"Paramètres",icon:Settings}
@@ -581,7 +583,7 @@ const NAV_SECTIONS_COACH=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar","sessions","attendance"]},
  {id:"communication",section:"COMMUNICATION",items:["chat"]},
- {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","collective","vacations"]},
+ {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","collective","vacations","documents"]},
  {id:"performance",section:"PROGRESSION",items:["career","physical","challenges"]},
  {id:"admin",section:"CLUB",items:["settings"]}
 ];
@@ -589,7 +591,7 @@ const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
  {id:"communication",section:"COMMUNICATION",items:["chat"]},
- {id:"squad",section:"L'ÉQUIPE",items:["announcements","collective","vacations"]},
+ {id:"squad",section:"L'ÉQUIPE",items:["announcements","collective","vacations","documents"]},
  {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]}
 ];
 
@@ -4317,6 +4319,7 @@ function App(){
     attendance:<AttendancePage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
     sessions:role==="coach"?<SessionsPage state={state} actions={actions}/>:null,
     challenges:<ChallengesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
+    documents:<DocumentCenter client={supabase} teamId={teamId} role={role} currentPlayer={currentPlayer} players={state.players} accessCode={teamProfile?.playerAccessCode}/>,
   };
   const allNav=[...NAV_COACH,...NAV_PLAYER];
 
