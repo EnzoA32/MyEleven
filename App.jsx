@@ -3901,7 +3901,7 @@ function CommunicationPage({teamId,team,role,currentPlayer,memberName}){
       </div>
       <form onSubmit={sendMessage} style={{display:"flex",gap:9,padding:12,borderTop:"1px solid #E7EEF4",background:"#fff"}}>
         <input value={draft} onChange={e=>setDraft(e.target.value)} disabled={!!activeRoom.archived_at||sending} placeholder={activeRoom.archived_at?"Discussion archivée":"Écrire un message…"} maxLength={3000} style={{flex:1,minWidth:0,border:"1px solid #DCE7EF",borderRadius:12,padding:"11px 13px",fontFamily:"inherit",fontSize:13,outlineColor:"#00A6E2"}}/>
-        <button type="submit" disabled={!draft.trim()||sending||!!activeRoom.archived_at} style={{border:0,borderRadius:12,background:"#00A6E2",color:"#fff",width:44,display:"grid",placeItems:"center",cursor:"pointer",opacity:!draft.trim()||sending||activeRoom.archived_at?.5:1}}><Send size={17}/></button>
+        <button type="submit" disabled={!draft.trim()||sending||!!activeRoom.archived_at} style={{border:0,borderRadius:12,background:"#00A6E2",color:"#fff",width:44,display:"grid",placeItems:"center",cursor:"pointer",opacity:!draft.trim()||sending||activeRoom.archived_at ? .5 : 1}}><Send size={17}/></button>
       </form></>:<div style={{margin:"auto",textAlign:"center",padding:30,color:"#8293A2"}}><MessageCircle size={30}/><p>Aucune discussion sélectionnée.</p></div>}
     </div>
     {error&&<div style={{gridColumn:"1/-1",fontSize:12,color:"#B42318",background:"#FFF1F0",padding:"10px 12px",borderRadius:10}}>{error}</div>}
