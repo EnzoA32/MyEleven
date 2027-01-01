@@ -592,7 +592,7 @@ const NAV_SECTIONS_COACH=[
 const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
- {id:"communication",section:"COMMUNICATION",items:["chat","notifications"]},
+ {id:"communication",section:"COMMUNICATION",items:["chat"]},
  {id:"squad",section:"L'ÉQUIPE",items:["announcements","vacations","documents"]},
  {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges","collective"]},
  {id:"admin",section:"PARAMÈTRES",items:["settings"]}
@@ -4546,7 +4546,7 @@ function App(){
   const allNav=[...NAV_COACH,...NAV_PLAYER];
 
   const allNavItems=[...NAV_COACH,...NAV_PLAYER];
-  const activeLabel=allNavItems.find(i=>i.id===page)?.label||"";
+  const activeLabel=allNavItems.find(i=>i.id===page)?.label||(page==="notifications"?"Notifications":"");
 
   return(
     <>
