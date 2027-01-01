@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useMemo}from"react";
 import{createClient}from"@supabase/supabase-js";
 import DocumentCenter from "./DocumentCenter.jsx";
-import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw,MessageCircle,Send,Pin,Archive}from"lucide-react";
+import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw,MessageCircle,Send,Pin,Archive,Bell}from"lucide-react";
 
 /* SUPABASE */
 // "Rester connecté" : la session est écrite dans localStorage (persiste
@@ -539,6 +539,7 @@ const NAV_COACH=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
  {id:"chat",label:"Vestiaire",icon:MessageCircle},
+ {id:"notifications",label:"Notifications",icon:Bell},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"roster",label:"Effectif",icon:Users},
  {id:"attendance",label:"Présences",icon:ClipboardCheck},
@@ -583,7 +584,7 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 const NAV_SECTIONS_COACH=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar","sessions","attendance"]},
- {id:"communication",section:"COMMUNICATION",items:["chat"]},
+ {id:"communication",section:"COMMUNICATION",items:["chat","notifications"]},
  {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","collective","vacations","documents"]},
  {id:"performance",section:"PROGRESSION",items:["career","physical","challenges"]},
  {id:"admin",section:"CLUB",items:["settings"]}
@@ -679,7 +680,7 @@ function MobileTopbar({title,onMenuClick}){
 }
 
 // ── Main Header (MyOnze-style top bar inside white panel) ──
-function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSettings,onGoProfile,onSignOut,memberFirstName}){
+function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSettings,onGoProfile,onSignOut,memberFirstName,unreadCount,onGoNotifications}){
   const label=allNav.find(i=>i.id===page)?.label||"";
   const today=new Date().toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
   const todayCap=today.charAt(0).toUpperCase()+today.slice(1);
@@ -691,6 +692,9 @@ function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSet
         <h1 style={{fontSize:28,fontWeight:900,color:"#19334C",letterSpacing:-0.6,lineHeight:1}}>{label}</h1>
       </div>
       <div style={{display:"flex",alignItems:"center",gap:9}}>
+        <button onClick={onGoNotifications} aria-label="Notifications" title="Notifications" style={{position:"relative",width:40,height:38,borderRadius:12,border:"1px solid #E5EAF0",background:"#fff",color:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
+          <Bell size={19}/>{unreadCount>0&&<span style={{position:"absolute",top:-5,right:-5,minWidth:18,height:18,padding:"0 4px",borderRadius:99,background:"#E5484D",color:"#fff",fontSize:10,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center"}}>{unreadCount>99?"99+":unreadCount}</span>}
+        </button>
         {/* Team chip → settings */}
         <button onClick={onGoSettings} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#19334C",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
           <span style={{width:20,height:20,borderRadius:6,overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
@@ -3996,6 +4000,22 @@ function SubscriptionGate({isOwner,teamId,team,authUser,onSignOut}){
   </div>;
 }
 
+function NotificationCenter({notifications,onOpen,onMarkAllRead}){
+  const unread=notifications.filter(n=>!n.read_at);
+  return <div>
+    <SectionTitle title="Notifications" subtitle={unread.length?`${unread.length} non lue${unread.length>1?"s":""}`:"Tout est à jour"} action={unread.length>0&&<Btn size="sm" variant="ghost" onClick={onMarkAllRead}>Tout marquer comme lu</Btn>}/>
+    {!notifications.length?<EmptyState icon={Bell} title="Aucune notification" body="Les nouveaux messages, entraînements, annonces et rappels apparaîtront ici."/>:
+      <div style={{display:"flex",flexDirection:"column",gap:9}}>{notifications.map(n=>{
+        const Icon=n.kind==="message"?MessageCircle:n.kind==="training"?CalendarDays:n.kind==="announcement"?Megaphone:n.kind==="attendance_reminder"?ClipboardCheck:Bell;
+        return <button key={n.id} onClick={()=>onOpen(n)} style={{width:"100%",display:"flex",gap:12,alignItems:"flex-start",padding:15,borderRadius:15,border:"1px solid #E8EDF2",background:n.read_at?"#fff":"#F1F8FC",textAlign:"left",cursor:"pointer",fontFamily:"inherit"}}>
+          <span style={{width:38,height:38,flexShrink:0,borderRadius:12,background:"#E6F4FA",color:"#1687B8",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon size={18}/></span>
+          <span style={{flex:1,minWidth:0}}><span style={{display:"flex",alignItems:"center",gap:7}}><b style={{fontSize:13.5,color:"#19334C"}}>{n.title}</b>{!n.read_at&&<i style={{width:7,height:7,borderRadius:"50%",background:"#00A9E8",flexShrink:0}}/>}</span><span style={{display:"block",fontSize:12.5,color:"#64748B",lineHeight:1.5,marginTop:4}}>{n.body}</span><span style={{display:"block",fontSize:10.5,color:"#94A3B8",marginTop:6}}>{new Date(n.created_at).toLocaleString("fr-BE",{dateStyle:"medium",timeStyle:"short"})}</span></span>
+          <ChevronRight size={16} color="#94A3B8"/>
+        </button>;
+      })}</div>}
+  </div>;
+}
+
 function App(){
   const[loaded,setLoaded]=useState(false);
   const[authUser,setAuthUser]=useState(null);        // Supabase auth user (staff only)
@@ -4010,7 +4030,32 @@ function App(){
   const[page,setPage]=useState("dashboard");
   const[mobileOpen,setMobileOpen]=useState(false);
   const[dbError,setDbError]=useState("");
+  const[notifications,setNotifications]=useState([]);
   useEffect(()=>{if(!dbError)return;const t=setTimeout(()=>setDbError(""),6000);return()=>clearTimeout(t);},[dbError]);
+  async function refreshNotifications(){
+    if(!teamId||!session)return;
+    const player=session.role==="player"?state.players.find(p=>p.id===session.playerId):null;
+    if(session.role==="player"&&!player?.pin)return;
+    const{data,error}=await supabase.rpc("my11_notifications_list",{p_team_id:teamId,p_player_id:player?.id||null,p_player_pin:player?.pin||null,p_access_code:teamProfile?.playerAccessCode||null});
+    if(error){console.warn("Notifications:",error.message);return;}
+    setNotifications(Array.isArray(data)?data:[]);
+  }
+  useEffect(()=>{
+    if(!teamId||!session){setNotifications([]);return;}
+    refreshNotifications();
+    const timer=setInterval(refreshNotifications,30000);
+    return()=>clearInterval(timer);
+  },[teamId,session?.role,session?.playerId,teamProfile?.playerAccessCode,state.players]);
+  async function markNotificationRead(id){
+    const player=session?.role==="player"?state.players.find(p=>p.id===session.playerId):null;
+    const{error}=await supabase.rpc("my11_notifications_mark_read",{p_team_id:teamId,p_notification_id:id,p_player_id:player?.id||null,p_player_pin:player?.pin||null,p_access_code:teamProfile?.playerAccessCode||null});
+    if(error){setDbError("Impossible de mettre à jour cette notification.");return;}
+    await refreshNotifications();
+  }
+  async function markAllNotificationsRead(){
+    const unread=notifications.filter(n=>!n.read_at);
+    for(const n of unread) await markNotificationRead(n.id);
+  }
   const{logo:clubLogo,setLogo:setClubLogo}=useClubLogo(teamProfile, teamId, (updated)=>{
     setTeamProfile(updated);
     setMyTeams(list=>list.map(t=>t.id===teamId?{...t,...updated}:t));
@@ -4313,6 +4358,7 @@ function App(){
     dashboard:<DashboardPage role={role} currentPlayer={currentPlayer} state={state} goTo={setPage}/>,
     matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel} teamAccessCode={teamProfile?.playerAccessCode}/>,
     chat:<CommunicationPage teamId={teamId} team={teamProfile} role={role} currentPlayer={currentPlayer} memberName={myMembership?.memberName}/>,
+    notifications:<NotificationCenter notifications={notifications} onOpen={n=>{if(!n.read_at)markNotificationRead(n.id);setPage(n.target_page||"dashboard");}} onMarkAllRead={markAllNotificationsRead}/>,
     calendar:<CalendarPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
     announcements:<AnnouncementsPage role={role} state={state} actions={actions}/>,
     career:role==="coach"?<CareerListPage state={state} actions={actions}/>:<CareerSoloPage currentPlayer={currentPlayer} state={state} actions={actions}/>,
@@ -4354,6 +4400,8 @@ function App(){
             onGoProfile={()=>setPage("profile")}
             onSignOut={handleSignOut}
             memberFirstName={myMembership?.memberName?.split(" ")[0]}
+            unreadCount={notifications.filter(n=>!n.read_at).length}
+            onGoNotifications={()=>setPage("notifications")}
           />
           <main className="main-content">{pageMap[page]||pageMap.dashboard}</main>
           <nav className="tabbar">
