@@ -101,5 +101,6 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
     </article>;}) : <p style={{fontSize:12,color:"#8A9AA8"}}>Aucun dossier pour le moment.</p>
    ) : null}
   </section>
+  {previewDoc&&<div className="dc-preview-backdrop" onClick={()=>setPreviewDoc(null)}><div className="dc-preview-panel" onClick={e=>e.stopPropagation()}><div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderBottom:"1px solid #E8EEF2"}}><FileText size={18}/><b style={{fontSize:13,flex:1,color:"#29485F"}}>{previewDoc.title}</b><a className="dc-icon-btn" href={previewDoc.url} target="_blank" rel="noreferrer" title="Télécharger"><Download size={16}/></a><button className="dc-icon-btn" onClick={()=>setPreviewDoc(null)} title="Fermer"><X size={17}/></button></div><iframe title={previewDoc.title} src={previewDoc.url+"#toolbar=1&navpanes=0"}/></div></div>}
  </div>;
 }
