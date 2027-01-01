@@ -4082,9 +4082,11 @@ function App(){
         setAuthUser(s.user);
         const teams=await fetchMyTeams(s.user.id);
         setMyTeams(teams);
-        const savedId=loadSelectedTeamId(s.user.id);
-        const target=teams.find(t=>t.id===savedId)||(teams.length===1?teams[0]:null);
-        if(target)await selectTeam(target.id,teams,s.user.id);
+        // Toujours laisser le coach choisir son équipe après connexion,
+        // même si une équipe avait été sélectionnée lors d'une session précédente.
+        setTeamId(null);
+        setTeamProfile(null);
+        setSession(null);
       }else{
         const g=loadGuestSession();
         if(g){
@@ -4131,9 +4133,11 @@ function App(){
     setAuthUser(user);
     const teams=await fetchMyTeams(user.id);
     setMyTeams(teams);
-    const savedId=loadSelectedTeamId(user.id);
-    const target=teams.find(t=>t.id===savedId)||(teams.length===1?teams[0]:null);
-    if(target)await selectTeam(target.id,teams,user.id);
+    // Après identification, afficher systématiquement les équipes rattachées
+    // au compte afin que le coach choisisse celle qu'il souhaite ouvrir.
+    setTeamId(null);
+    setTeamProfile(null);
+    setSession(null);
     setLoaded(true);
   }
 
