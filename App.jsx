@@ -562,6 +562,7 @@ const NAV_PLAYER=[
  {id:"physical",label:"Préparation physique",icon:Activity},
  {id:"challenges",label:"Défis",icon:Flame},
  {id:"announcements",label:"Actualités",icon:Megaphone},
+ {id:"documents",label:"Documents",icon:FileText},
  {id:"collective",label:"Objectif collectif",icon:Target},
  {id:"vacations",label:"Mes disponibilités",icon:Plane}
 ];
