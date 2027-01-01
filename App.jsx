@@ -1701,7 +1701,7 @@ function Pitch({rows,ids,players,active,onSlot,onDrop}){
       const slot=n++,p=players.find(x=>x.id===ids[slot]);
       return <button key={slot} type="button" disabled={!onSlot} className={`pitch-slot ${active===slot?"is-active":""} ${p?"has-player":"is-empty"}`}
         style={{left:`${(k+.5)/count*100}%`,top:`${90-r*(80/(rows.length-1))}%`}} onClick={()=>onSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const pid=e.dataTransfer.getData("text/player-id");if(pid)onDrop?.(slot,pid);}}>
-        <span className="pitch-avatar">{p?.photo?<img src={p.photo} alt=""/>:p?<UserRound size={19} strokeWidth={1.8}/>:<UserRound size={19} strokeWidth={1.7}/>}</span>
+        <span className="pitch-avatar">{p?.photo?<img src={p.photo} alt=""/>:<span className="pitch-user-glyph" aria-hidden="true"/>}</span>
         {p?<span className="pitch-player-name">{p.lastName}</span>:<span className="pitch-empty-label">Ajouter</span>}
       </button>;
     }))}
@@ -3813,8 +3813,10 @@ const GlobalStyles=()=>(
     .pitch button.pitch-slot,.pitch button.pitch-slot:focus,.pitch button.pitch-slot:hover{appearance:none!important;-webkit-appearance:none!important;position:absolute!important;transform:translate(-50%,-50%)!important;width:62px!important;height:auto!important;min-width:0!important;min-height:0!important;max-height:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;padding:0!important;margin:0!important;background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;color:#FFFFFF!important;font:inherit!important;line-height:1!important;text-align:center!important;cursor:pointer!important;z-index:2}
     .pitch button.pitch-slot:disabled{opacity:1!important;cursor:default!important}
     .pitch .pitch-avatar{box-sizing:border-box!important;display:flex!important;flex:0 0 42px!important;align-items:center!important;justify-content:center!important;width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;min-height:42px!important;max-height:42px!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden!important;background:#EAF8FD!important;color:#0876A7!important;border:2px solid #FFFFFF!important;box-shadow:0 3px 9px rgba(3,25,42,.2)!important;transition:transform .16s,background .16s,border-color .16s}
-    /* Le SVG du terrain est plein écran : réinitialiser explicitement l'icône avatar */
-    .pitch .pitch-avatar svg{position:relative!important;inset:auto!important;display:block!important;width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;max-width:23px!important;max-height:23px!important;flex:0 0 23px!important;margin:0!important;padding:0!important;transform:none!important;opacity:1!important;overflow:visible!important}
+    /* Silhouette CSS : indépendante des règles SVG globales du terrain */
+    .pitch .pitch-avatar .pitch-user-glyph{position:relative!important;display:block!important;width:23px!important;height:25px!important;flex:0 0 23px!important}
+    .pitch .pitch-avatar .pitch-user-glyph::before{content:"";position:absolute;top:1px;left:7px;width:9px;height:9px;border:2px solid currentColor;border-radius:50%;box-sizing:border-box}
+    .pitch .pitch-avatar .pitch-user-glyph::after{content:"";position:absolute;left:2px;bottom:1px;width:19px;height:11px;border:2px solid currentColor;border-bottom:0;border-radius:13px 13px 0 0;box-sizing:border-box}
     .pitch .pitch-avatar{position:relative!important;isolation:isolate!important;}
     .pitch .pitch-avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
     .pitch .pitch-slot.is-empty .pitch-avatar{background:#EAF8FD!important;color:#0876A7!important;border:1.5px dashed #7CCDEB!important}
