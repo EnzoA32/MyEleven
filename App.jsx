@@ -3793,10 +3793,12 @@ const GlobalStyles=()=>(
       input,select,textarea{font-size:16px!important;}
     }
     /* My Eleven — navigation compacte, hiérarchie claire et marine conservé */
-    .sidebar{background:#071F35!important;color:#EAF3FA!important;border:1px solid rgba(255,255,255,.055);padding:20px 12px!important;box-shadow:0 18px 48px rgba(4,22,39,.18)!important}
-    .sidebar-logo-area{margin-bottom:20px!important;padding:0 7px!important;min-height:48px}
+    .sidebar{width:270px!important;flex:0 0 270px!important;background:#071F35!important;color:#EAF3FA!important;border:1px solid rgba(255,255,255,.055);padding:16px 12px!important;box-shadow:0 18px 48px rgba(4,22,39,.18)!important;min-height:0!important}
+    .sidebar-logo-area{margin-bottom:14px!important;padding:0 7px!important;min-height:44px;flex-shrink:0}
     .sidebar-logo-area p{margin-bottom:0}
-    .sidebar-nav{gap:7px!important;padding:0 1px 8px}
+    .sidebar-nav{flex:1 1 auto!important;min-height:0!important;gap:4px!important;padding:0 1px 8px;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(143,169,189,.35) transparent}
+    .sidebar-nav::-webkit-scrollbar{width:4px!important}
+    .sidebar-nav::-webkit-scrollbar-thumb{background:rgba(143,169,189,.35)!important;border-radius:8px}
     .sidebar-group{display:flex;flex-direction:column;gap:3px;margin:0 0 7px}
     .sidebar-group-heading{display:flex;align-items:center;justify-content:space-between;min-height:25px;padding:4px 10px 3px;color:#8FA9BD;font-size:9px;font-weight:800;letter-spacing:1.05px;line-height:1.2;text-transform:uppercase;white-space:nowrap}
     .sidebar-group-dot{width:5px;height:5px;flex-shrink:0;border-radius:50%;background:#00A6E2;box-shadow:0 0 9px rgba(0,166,226,.65)}
