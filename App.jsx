@@ -491,13 +491,13 @@ function Modal({title,onClose,children,width=480}){
     return()=>window.removeEventListener("keydown",onKey);
   },[onClose]);
   const hasTitle=!!title;
-  return<div className="modal-overlay" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(7,22,38,0.48)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:"max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom))",backdropFilter:"blur(8px)",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+  return<div className="modal-overlay" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(7,22,38,0.48)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:"max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom))",backdropFilter:"blur(8px)",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
     <div role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()} className="modal-panel" style={{position:"relative",background:"#fff",borderRadius:22,width:"100%",maxWidth:width,maxHeight:"calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px)",minHeight:0,margin:"auto",boxShadow:"0 24px 64px rgba(0,0,0,0.18)",display:"flex",flexDirection:"column",overflow:"hidden"}}>
-      <div className="modal-panel-head" style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:hasTitle?"18px 20px 12px":"0",minHeight:hasTitle?54:0,flexShrink:0}}>
+      <div className="modal-panel-head" style={{position:"sticky",top:0,zIndex:5,display:"flex",justifyContent:hasTitle?"space-between":"flex-end",alignItems:"center",padding:hasTitle?"18px 20px 12px":"8px 12px 0",minHeight:hasTitle?54:48,flexShrink:0,background:"#fff"}}>
         {hasTitle&&<h2 style={{fontSize:16,margin:0,fontWeight:700,color:"#172B40"}}>{title}</h2>}
-        <button type="button" aria-label="Fermer la fenêtre" onClick={onClose} style={{position:hasTitle?"static":"absolute",top:hasTitle?undefined:12,right:hasTitle?undefined:12,zIndex:3,background:"#F1F4F7",border:"1px solid #E1E8EE",borderRadius:12,width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#19334C",flexShrink:0,touchAction:"manipulation"}}><X size={18}/></button>
+        <button type="button" aria-label="Fermer la fenêtre" onClick={onClose} style={{position:"static",zIndex:6,background:"#F1F4F7",border:"1px solid #E1E8EE",borderRadius:12,width:40,height:40,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#19334C",flexShrink:0,touchAction:"manipulation"}}><X size={18}/></button>
       </div>
-      <div className="modal-panel-body" style={{padding:hasTitle?"0 20px 20px":"54px 20px 20px",overflowY:"auto",minHeight:0,WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",touchAction:"pan-y"}}>
+      <div className="modal-panel-body" style={{padding:"0 20px 20px",overflowY:"auto",minHeight:0,WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",touchAction:"pan-y"}}>
         {children}
       </div>
     </div>
