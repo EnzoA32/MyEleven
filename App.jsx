@@ -1599,6 +1599,7 @@ function MatchDetailModal({match,players,matchEvents,lineups,role,currentPlayer,
   const Pill=({id,l})=><button onClick={()=>setTab(id)} style={{padding:"6px 14px",borderRadius:20,border:"none",fontSize:12,fontWeight:600,cursor:"pointer",background:tab===id?"#19334C":"transparent",color:tab===id?"#00A9E8":"#8e8e99",fontFamily:"inherit",transition:"all 0.12s"}}>{l}</button>;
 
   return<Modal title="" onClose={onClose} width={940}>
+    <div style={{position:"sticky",top:0,zIndex:20,display:"flex",justifyContent:"flex-end",padding:"0 0 8px",background:"#fff"}}><button type="button" aria-label="Fermer le détail du match" onClick={onClose} style={{width:42,height:42,borderRadius:13,border:"1px solid #DCE5EC",background:"#F1F4F7",color:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",touchAction:"manipulation",boxShadow:"0 2px 8px rgba(20,40,60,.08)"}}><X size={20}/></button></div>
     {/* HEADER */}
     <div style={{textAlign:"center",paddingBottom:18,borderBottom:"1px solid #ebebed",marginBottom:16}}>
       <div style={{display:"flex",justifyContent:"center",gap:5,marginBottom:9}}>
