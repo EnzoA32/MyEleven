@@ -551,14 +551,14 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 const NAV_SECTIONS_COACH=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar","sessions","attendance"]},
- {id:"squad",section:"L'ÉQUIPE",items:["roster","profile","announcements","collective","vacations"]},
+ {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","collective","vacations"]},
  {id:"performance",section:"PROGRESSION",items:["career","physical","challenges"]},
  {id:"admin",section:"CLUB",items:["settings"]}
 ];
 const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
- {id:"squad",section:"L'ÉQUIPE",items:["profile","announcements","collective","vacations"]},
+ {id:"squad",section:"L'ÉQUIPE",items:["announcements","collective","vacations"]},
  {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]}
 ];
 
@@ -586,6 +586,12 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
             <p style={{fontSize:11,color:"#A8BACB",fontWeight:500,marginTop:1}}>{currentTeam?.category||"U14"}</p>
           </div>
         </div>
+
+        <button type="button" className={`sidebar-profile-cta${page==="profile"?" active":""}`} onClick={()=>setPage("profile")}>
+          {currentPlayer?.photo?<Avatar player={currentPlayer} size={34}/>:<span className="sidebar-profile-placeholder"><UserRound size={19}/></span>}
+          <span className="sidebar-profile-copy"><b>{role==="coach"?(memberName||"Mon profil"):(currentPlayer?currentPlayer.firstName+" "+currentPlayer.lastName:"Mon profil")}</b><small>Mon profil personnel</small></span>
+          <ChevronRight size={15}/>
+        </button>
 
         {/* Nav */}
         <nav className="sidebar-nav">
@@ -678,6 +684,9 @@ function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSet
           {showMenu&&<>
             <div onClick={()=>setShowMenu(false)} style={{position:"fixed",inset:0,zIndex:49}}/>
             <div style={{position:"absolute",right:0,top:"calc(100% + 8px)",background:"#fff",borderRadius:16,boxShadow:"0 8px 40px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.05)",padding:"6px",minWidth:210,zIndex:50}}>
+              <button onClick={()=>{setShowMenu(false);onGoProfile();}} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"10px 12px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:700,color:"#172B40",textAlign:"left"}}>
+                {currentPlayer?<Avatar player={currentPlayer} size={22}/>:<UserRound size={17} color="#00A6E2"/>}Mon profil
+              </button>
               {role==="coach"&&<button onClick={()=>{setShowMenu(false);onGoSettings();}} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"10px 12px",borderRadius:10,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:600,color:"#172B40",textAlign:"left"}}>
                 <Settings size={15} color="#8e8e99"/>Paramètres équipe
               </button>}
@@ -1692,7 +1701,7 @@ function Pitch({rows,ids,players,active,onSlot,onDrop}){
       const slot=n++,p=players.find(x=>x.id===ids[slot]);
       return<button key={slot} type="button" disabled={!onSlot} className={`spot ${active===slot?"on":""}`}
         style={{left:`${(k+0.5)/count*100}%`,top:`${90-r*(80/(rows.length-1))}%`}} onClick={()=>onSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const pid=e.dataTransfer.getData("text/player-id");if(pid)onDrop?.(slot,pid);}}>
-        <i>{p?.photo?<img src={p.photo} alt=""/>:p?(p.number||p.firstName[0]):"+"}</i>
+        <i>{p?.photo?<img src={p.photo} alt=""/>:p?<UserRound size={23} strokeWidth={1.8}/>:<Plus size={19}/>}</i>
         {p&&<span>{p.lastName}</span>}
       </button>;}))}
   </div>;
@@ -2043,7 +2052,7 @@ function CalendarPage({role,currentPlayer,state,actions}){
       <Btn size="sm" variant="subtle" onClick={()=>setSel(shift(sel,7))}>Suivante</Btn>
     </div>
     <div className="week">{week.map(d=>{const x=new Date(d+"T00:00:00");return<button key={d} className={d===sel?"on":""} onClick={()=>setSel(d)}>
-      {x.toLocaleDateString("fr-BE",{weekday:"short"})}<b>{x.getDate()}</b>{sorted.some(t=>t.date===d)?<em className="week-training-label"><i/>Séance</em>:<span className="week-empty-label">—</span>}</button>;})}</div>
+      <span className="week-day-label">{x.toLocaleDateString("fr-BE",{weekday:"short"})}</span><b>{x.getDate()}</b>{sorted.some(t=>t.date===d)?<em className="week-training-label"><i/>Séance</em>:<span className="week-empty-label">—</span>}</button>;})}</div>
     {shown.length===0?<EmptyState icon={CalendarDays} title="Rien cette semaine" body="Passe à la semaine suivante."/>:
       <div className="grid-2">{[...shown].sort((a,b)=>(b.date===sel)-(a.date===sel)).map(t=><TrainingCard key={t.id} training={t} role={role} currentPlayer={currentPlayer} players={state.players} attendanceConfirm={state.attendanceConfirm} attendanceReasons={state.attendanceReasons} onConfirm={actions.confirmAttendance} onEdit={tr=>{setEditing(tr);setShowForm(true);}} onDelete={actions.deleteTraining} onDeleteSeries={actions.deleteRecurringSeries} onEditAttendance={setEditingAttendance}/>)}</div>}
     {showForm&&<Modal title={editing?"Modifier":"Nouvel entraînement"} onClose={()=>setShowForm(false)}>
@@ -3754,7 +3763,23 @@ const GlobalStyles=()=>(
     .week button.on b{color:#FFFFFF}
     .week button.on .week-training-label{background:#164E6B;color:#CFF3FF}
     @media(max-width:768px){.week{gap:4px!important}.week button{min-height:68px;border-radius:12px!important}.week button .week-training-label{font-size:7px;padding:3px 4px}}
-  `}</style>
+  `}
+    /* Profil personnel en tête de navigation */
+    .sidebar-profile-cta{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;margin:0 0 15px;border:1px solid rgba(133,190,220,.2);border-radius:14px;background:rgba(24,70,97,.58);color:#F5FAFF;text-align:left;cursor:pointer;font-family:inherit;transition:background .16s,border-color .16s}
+    .sidebar-profile-cta:hover,.sidebar-profile-cta.active{background:#164762;border-color:rgba(0,166,226,.5)}
+    .sidebar-profile-placeholder{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#DDF5FF;color:#0876A7}
+    .sidebar-profile-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+    .sidebar-profile-copy b{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sidebar-profile-copy small{font-size:9.5px;color:#A9C6D8;line-height:1.2}
+    .week button .week-day-label{color:#00A6E2!important;font-size:11px;font-weight:850;letter-spacing:.25px;text-transform:uppercase;line-height:1.2}
+    .week button.on .week-day-label{color:#54C8F2!important}
+    .spot{width:15%!important;gap:4px!important}
+    .spot i{width:42px!important;height:42px!important;border-radius:50%!important;background:#E6F7FD!important;color:#0876A7!important;border:2px solid #FFFFFF!important;box-shadow:0 3px 10px rgba(7,31,53,.2)!important}
+    .spot i img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+    .spot.on i{background:#C9F0FF!important;border:2px solid #00A6E2!important;outline:2px solid rgba(0,166,226,.35)!important;outline-offset:2px;transform:scale(1.06);color:#075B7E!important}
+    .spot span{max-width:100%;font-size:9px!important;padding:3px 7px!important;border-radius:999px!important}
+    @media(max-width:768px){.sidebar-profile-cta{margin-bottom:10px}.spot{width:18%!important}.spot i{width:36px!important;height:36px!important}}
+</style>
 );
 
 const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
