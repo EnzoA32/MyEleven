@@ -3416,7 +3416,58 @@ function DeleteTeamCard({team,teamId,onDeleted}){
   </Card>;
 }
 
-function SettingsPage({team,teamId,isOwner,authUser,memberName:initialMemberName,onTeamUpdate,onMemberNameUpdate,onSignOut,onTeamDeleted}){
+function PushNotificationSettings({teamId,session,player,accessCode}){
+  const[pushState,setPushState]=useState("idle");
+  const[pushMessage,setPushMessage]=useState("");
+  useEffect(()=>{
+    if(!("serviceWorker" in navigator))return;
+    navigator.serviceWorker.getRegistration("/").then(reg=>reg?.pushManager.getSubscription()).then(sub=>{if(sub)setPushState("enabled");}).catch(()=>{});
+  },[]);
+  async function enablePush(){
+    try{
+      setPushState("working");setPushMessage("");
+      const vapidKey=import.meta.env.VITE_VAPID_PUBLIC_KEY;
+      if(!vapidKey)throw new Error("La clé publique push n'est pas configurée.");
+      if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw new Error("Ce navigateur ne prend pas en charge les notifications push.");
+      if(!teamId||!session)throw new Error("Connecte-toi à ton équipe avant d'activer les notifications.");
+      if(session.role==="player"&&!player?.pin)throw new Error("Le profil joueuse n'est pas chargé. Reconnecte-toi puis réessaie.");
+      const permission=await Notification.requestPermission();
+      if(permission!=="granted")throw new Error("Autorisation refusée dans les réglages du navigateur.");
+      const registration=await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(vapidKey)});
+      const{error}=await supabase.functions.invoke("my11-push",{body:{action:"subscribe",team_id:teamId,role:session.role,player_id:player?.id||null,player_pin:player?.pin||null,access_code:accessCode||null,subscription:subscription.toJSON()}});
+      if(error)throw error;
+      setPushState("enabled");setPushMessage("Notifications activées sur cet appareil.");
+    }catch(error){setPushState("error");setPushMessage(error?.message||"Impossible d'activer les notifications.");}
+  }
+  async function disablePush(){
+    try{
+      setPushState("working");setPushMessage("");
+      const registration=await navigator.serviceWorker.getRegistration("/");
+      const subscription=await registration?.pushManager.getSubscription();
+      if(subscription){
+        const{error}=await supabase.functions.invoke("my11-push",{body:{action:"unsubscribe",team_id:teamId,role:session.role,player_id:player?.id||null,player_pin:player?.pin||null,access_code:accessCode||null,endpoint:subscription.endpoint}});
+        if(error)throw error;
+        await subscription.unsubscribe();
+      }
+      setPushState("idle");setPushMessage("Notifications désactivées sur cet appareil.");
+    }catch(error){setPushState("error");setPushMessage(error?.message||"Impossible de désactiver les notifications.");}
+  }
+  return <Card style={{marginBottom:14}}>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:.5,margin:"0 0 8px",display:"flex",alignItems:"center",gap:6}}><Bell size={13}/> Notifications push</p>
+    <p style={{fontSize:12.5,color:"#6b6b7a",lineHeight:1.5,margin:"0 0 12px"}}>Reçois les alertes de My Eleven même lorsque l'application est fermée. L'autorisation est propre à cet appareil.</p>
+    <Btn variant={pushState==="enabled"?"ghost":"primary"} onClick={pushState==="enabled"?disablePush:enablePush} disabled={pushState==="working"}>{pushState==="working"?"Patiente…":pushState==="enabled"?"Désactiver sur cet appareil":"Activer les notifications"}</Btn>
+    {pushMessage&&<p style={{fontSize:11.5,color:pushState==="error"?"#B42318":"#18794E",margin:"9px 0 0",lineHeight:1.4}}>{pushMessage}</p>}
+  </Card>;
+}
+
+function PlayerSettingsPage({teamId,session,player,accessCode}){
+  return <div><SectionTitle title="Paramètres" subtitle="Préférences de ton espace"/><PushNotificationSettings teamId={teamId} session={session} player={player} accessCode={accessCode}/></div>;
+}
+
+function SettingsPage({team,teamId,isOwner,authUser,memberName:initialMemberName,onTeamUpdate,onMemberNameUpdate,onSignOut,onTeamDeleted,session,currentPlayer,accessCode}){
   const[name,setName]=useState(team?.name||"Mon équipe");
   const[category,setCategory]=useState(team?.category||"U14");
   const[season,setSeason]=useState(team?.seasonLabel||defaultSeasonLabel());
@@ -3464,6 +3515,8 @@ function SettingsPage({team,teamId,isOwner,authUser,memberName:initialMemberName
       <Field label="Ton prénom et nom"><Input value={myName} onChange={e=>setMyName(e.target.value)} placeholder="Ex: Enzo Martin"/></Field>
       <Btn variant="primary" onClick={saveMyName}>{myNameSaved?"Sauvegardé !":"Enregistrer"}</Btn>
     </Card>
+
+    <PushNotificationSettings teamId={teamId} session={session} player={currentPlayer} accessCode={accessCode}/>
 
     {isOwner?<Card style={{marginBottom:14}}>
       <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><CreditCard size={13}/> Abonnement</p>
@@ -4469,7 +4522,10 @@ function App(){
       }}
       onSignOut={handleSignOut}
       onTeamDeleted={handleDeleteTeam}
-    />:null,
+      session={session}
+      currentPlayer={currentPlayer}
+      accessCode={teamProfile?.playerAccessCode}
+    />:<PlayerSettingsPage teamId={teamId} session={session} player={currentPlayer} accessCode={teamProfile?.playerAccessCode}/>,
     profile:role==="coach"?<CoachProfile authUser={authUser} name={myMembership?.memberName} state={state}/>:<PlayerSelfProfile player={currentPlayer} actions={actions}/>,
     dashboard:<DashboardPage role={role} currentPlayer={currentPlayer} state={state} goTo={setPage}/>,
     matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel} teamAccessCode={teamProfile?.playerAccessCode}/>,
