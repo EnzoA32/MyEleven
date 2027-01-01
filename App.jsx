@@ -558,6 +558,7 @@ const NAV_PLAYER=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
  {id:"chat",label:"Vestiaire",icon:MessageCircle},
+ {id:"notifications",label:"Notifications",icon:Bell},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"career",label:"Ma progression",icon:Trophy},
  {id:"physical",label:"Préparation physique",icon:Activity},
@@ -592,7 +593,7 @@ const NAV_SECTIONS_COACH=[
 const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
- {id:"communication",section:"COMMUNICATION",items:["chat"]},
+ {id:"communication",section:"COMMUNICATION",items:["chat","notifications"]},
  {id:"squad",section:"L'ÉQUIPE",items:["announcements","collective","vacations","documents"]},
  {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]}
 ];
