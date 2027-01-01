@@ -1,7 +1,7 @@
 {
-  "name": "Portail équipes",
-  "short_name": "Portail équipes",
-  "description": "Gestion d'équipe de football",
+  "name": "My Eleven",
+  "short_name": "My Eleven",
+  "description": "My Eleven — gestion d’équipe",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAFAFA",
