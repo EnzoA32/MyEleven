@@ -70,7 +70,8 @@ begin
   return result;
 end; $$;
 
-create or replace function public.my11_chat_send_message(p_team_id text,p_room_id text,p_body text,p_author_name text,p_player_id text default null,p_access_code text default null)
+drop function if exists public.my11_chat_send_message(text,text,text,text,text,text);
+create or replace function public.my11_chat_send_message(p_team_id text,p_room_id text,p_body text,p_author_name text,p_player_id text default null,p_player_pin text default null,p_access_code text default null)
 returns jsonb language plpgsql security definer set search_path=public
 as $$
 declare is_coach boolean; player_name text; new_id text;
@@ -79,7 +80,7 @@ begin
   if not public.my11_chat_access(p_team_id,p_access_code) then raise exception 'Accès refusé'; end if;
   if not exists(select 1 from public.chat_rooms where id=p_room_id and team_id=p_team_id and archived_at is null) then raise exception 'Cette discussion est archivée'; end if;
   if not is_coach then
-    select concat_ws(' ',first_name,last_name) into player_name from public.players where id=p_player_id and team_id=p_team_id;
+    select concat_ws(' ',first_name,last_name) into player_name from public.players where id=p_player_id and team_id=p_team_id and pin=coalesce(p_player_pin,'');
     if player_name is null then raise exception 'Profil joueuse introuvable'; end if;
   end if;
   new_id:='msg_'||replace(gen_random_uuid()::text,'-','');
@@ -137,7 +138,7 @@ grant execute on function public.my11_chat_is_coach(text) to anon,authenticated;
 grant execute on function public.my11_chat_access(text,text) to anon,authenticated;
 grant execute on function public.my11_chat_list_rooms(text,text) to anon,authenticated;
 grant execute on function public.my11_chat_get_messages(text,text,text) to anon,authenticated;
-grant execute on function public.my11_chat_send_message(text,text,text,text,text,text) to anon,authenticated;
+grant execute on function public.my11_chat_send_message(text,text,text,text,text,text,text) to anon,authenticated;
 grant execute on function public.my11_chat_create_room(text,text,text,date,text) to authenticated;
 grant execute on function public.my11_chat_pin_message(text,text,boolean) to authenticated;
 
@@ -169,7 +170,8 @@ begin
   return result;
 end; $$;
 
-create or replace function public.my11_match_availability_set(p_team_id text,p_match_id text,p_player_id text,p_status text,p_reason text default null,p_access_code text default null)
+drop function if exists public.my11_match_availability_set(text,text,text,text,text,text);
+create or replace function public.my11_match_availability_set(p_team_id text,p_match_id text,p_player_id text,p_status text,p_reason text default null,p_player_pin text default null,p_access_code text default null)
 returns jsonb language plpgsql security definer set search_path=public
 as $$
 declare result jsonb;
@@ -177,7 +179,7 @@ begin
   if not public.my11_chat_access(p_team_id,p_access_code) then raise exception 'Accès refusé'; end if;
   if p_status not in ('available','unavailable','maybe') then raise exception 'Statut invalide'; end if;
   if not exists(select 1 from public.matches where id=p_match_id and team_id=p_team_id and date>=current_date) then raise exception 'Ce match ne peut plus recevoir de réponse'; end if;
-  if not exists(select 1 from public.players where id=p_player_id and team_id=p_team_id) then raise exception 'Joueuse introuvable'; end if;
+  if not exists(select 1 from public.players where id=p_player_id and team_id=p_team_id and pin=coalesce(p_player_pin,'')) then raise exception 'Profil joueuse ou PIN invalide'; end if;
   insert into public.match_availability(team_id,match_id,player_id,status,reason,updated_at)
   values(p_team_id,p_match_id,p_player_id,p_status,nullif(trim(coalesce(p_reason,'')),''),now())
   on conflict(match_id,player_id) do update set status=excluded.status,reason=excluded.reason,updated_at=now();
@@ -186,4 +188,4 @@ begin
   return result;
 end; $$;
 grant execute on function public.my11_match_availability_list(text,text,text) to anon,authenticated;
-grant execute on function public.my11_match_availability_set(text,text,text,text,text,text) to anon,authenticated;
+grant execute on function public.my11_match_availability_set(text,text,text,text,text,text,text) to anon,authenticated;
