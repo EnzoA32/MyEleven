@@ -895,7 +895,7 @@ function AuthScreen({onAuth,onWantInvite,onWantPlayerLogin}){
 }
 
 function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
-  const[mode,setMode]=useState(teams.length?"list":"create"); // list | create | join
+  const[mode,setMode]=useState("list"); // list | create | join
   // Après le login, la liste des équipes arrive de façon asynchrone.
   // Si le composant a d’abord été monté avec teams=[], revenir automatiquement
   // à la liste dès que les équipes du compte sont chargées.
@@ -933,7 +933,7 @@ function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
         {mode==="list"&&<>
           <h2 style={{fontSize:19,fontWeight:900,margin:"0 0 4px",color:"#19334C",textAlign:"center"}}>Choisis ton équipe</h2>
           <p style={{fontSize:12.5,color:"#8e8e99",margin:"0 0 20px",textAlign:"center"}}>{authUser.email}</p>
-          <div style={{display:"flex",flexDirection:"column",gap:9,marginBottom:16}}>
+          {teams.length>0?<div style={{display:"flex",flexDirection:"column",gap:9,marginBottom:16}}>
             {teams.map(t=>(
               <button key={t.id} onClick={()=>onSelect(t.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",borderRadius:14,border:"1.5px solid #ebebed",background:"#fff",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
                 {t.logoUrl
@@ -947,7 +947,7 @@ function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
                 <ChevronRight size={16} color="#c0c0cc"/>
               </button>
             ))}
-          </div>
+          </div>:<p style={{fontSize:12.5,color:"#7b8792",textAlign:"center",padding:"12px 4px 18px",lineHeight:1.5}}>Aucune équipe n'est encore rattachée à ce compte. Tu peux en créer une ou rejoindre une équipe avec un code d'invitation.</p>}
           <Btn variant="ghost" style={{width:"100%"}} onClick={()=>{setMode("create");setError("");}}><Plus size={14}/> Ajouter une équipe</Btn>
         </>}
         {mode!=="list"&&<>
