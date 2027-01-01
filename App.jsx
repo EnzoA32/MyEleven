@@ -3725,7 +3725,6 @@ const GlobalStyles=()=>(
          inaccessibles tant qu'on n'avait pas re-dézoomé manuellement */
       input,select,textarea{font-size:16px!important;}
     }
-  `}
     /* My Eleven — navigation compacte, hiérarchie claire et marine conservé */
     .sidebar{background:#071F35!important;color:#EAF3FA!important;border:1px solid rgba(255,255,255,.055);padding:20px 12px!important;box-shadow:0 18px 48px rgba(4,22,39,.18)!important}
     .sidebar-logo-area{margin-bottom:20px!important;padding:0 7px!important;min-height:48px}
@@ -3755,7 +3754,7 @@ const GlobalStyles=()=>(
     .week button.on b{color:#FFFFFF}
     .week button.on .week-training-label{background:#164E6B;color:#CFF3FF}
     @media(max-width:768px){.week{gap:4px!important}.week button{min-height:68px;border-radius:12px!important}.week button .week-training-label{font-size:7px;padding:3px 4px}}
-</style>
+  `}</style>
 );
 
 const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
