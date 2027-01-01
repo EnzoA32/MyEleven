@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useMemo}from"react";
 import{createClient}from"@supabase/supabase-js";
-import{Home,CalendarDays,Users,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw}from"lucide-react";
+import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw}from"lucide-react";
 
 /* SUPABASE */
 // "Rester connecté" : la session est écrite dans localStorage (persiste
@@ -2920,9 +2920,9 @@ function PhotoPicker({value,onChange}){
   </div>;
 }
 function PlayerSelfProfile({player,actions}){
-  const[form,setForm]=useState({photo:player?.photo||"",position:player?.position||"",number:player?.number??"",phone:player?.phone||player?.parentPhone||"",foot:player?.foot||"Droit",bio:player?.bio||"",preferredNumber:player?.preferredNumber??player?.number??""});
+  const[form,setForm]=useState({photo:player?.photo||"",position:player?.position||"",number:player?.number??"",phone:player?.parentPhone||"",foot:player?.foot||"Droit"});
   const[msg,setMsg]=useState("");
-  useEffect(()=>{if(player)setForm({photo:player.photo||"",position:player.position||"",number:player.number??"",phone:player.phone||player.parentPhone||"",foot:player.foot||"Droit",bio:player.bio||"",preferredNumber:player.preferredNumber??player.number??""});},[player?.id]);
+  useEffect(()=>{if(player)setForm({photo:player.photo||"",position:player.position||"",number:player.number??"",phone:player.parentPhone||"",foot:player.foot||"Droit"});},[player?.id]);
   if(!player)return <EmptyState icon={UserRound} title="Profil indisponible" body="Aucun profil joueur associé à cette session."/>;
   const update=(key,value)=>setForm(f=>({...f,[key]:value}));
   return <div><SectionTitle title="Mon profil" subtitle="Ta fiche personnelle au sein de l'équipe"/><Card>
@@ -2930,15 +2930,15 @@ function PlayerSelfProfile({player,actions}){
     <PhotoPicker value={form.photo} onChange={v=>update("photo",v)}/>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12,marginTop:16}}>
       <Field label="Poste"><Select value={form.position} onChange={e=>update("position",e.target.value)}>{POSITIONS.map(p=><option key={p}>{p}</option>)}</Select></Field>
-      <Field label="Numéro de maillot préféré"><Input type="number" value={form.preferredNumber} onChange={e=>update("preferredNumber",e.target.value)}/></Field>
+      <Field label="Numéro de maillot"><Input type="number" value={form.number} onChange={e=>update("number",e.target.value)}/></Field>
       <Field label="Pied fort"><Select value={form.foot} onChange={e=>update("foot",e.target.value)}><option>Droit</option><option>Gauche</option><option>Les deux</option></Select></Field>
       <Field label="Téléphone"><Input value={form.phone} onChange={e=>update("phone",e.target.value)}/></Field>
     </div>
-    <Field label="Mon parcours / À propos"><TextArea value={form.bio} onChange={e=>update("bio",e.target.value)} placeholder="Ton parcours, tes clubs précédents, tes objectifs, ce que tu aimes dans le football…"/></Field>
-    <Btn variant="primary" onClick={()=>{actions.updatePlayer({...player,...form,preferredNumber:form.preferredNumber===""?null:Number(form.preferredNumber)});setMsg("Profil mis à jour.");}}>Enregistrer mon profil</Btn>
+    <Btn variant="primary" onClick={()=>{actions.updatePlayer({...player,...form,number:form.number===""?null:Number(form.number),parentPhone:form.phone});setMsg("Profil mis à jour.");}}>Enregistrer mon profil</Btn>
     <p role="status" style={{fontSize:12,color:"#0876A7",marginTop:8}}>{msg}</p>
   </Card></div>;
 }
+
 
 function CoachProfile({authUser,name,state}){
   const[f,setF]=useState({photo:"",role:"",phone:"",bio:"",position:"",preferredNumber:""});
