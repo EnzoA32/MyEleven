@@ -39,7 +39,9 @@ Deno.serve(async (req) => {
     const playerId = typeof body.playerId === "string" ? body.playerId : "";
     const playerPin = typeof body.playerPin === "string" ? body.playerPin : "";
     let playerName = "";
-    if (!coach && playerId && playerPin) {\n      const { data: teamAccess } = await admin.from("teams").select("player_access_code").eq("id", teamId).maybeSingle();\n      if (!teamAccess || String(teamAccess.player_access_code || "").toUpperCase() !== String(body.accessCode || "").trim().toUpperCase()) return json({ error: "Code équipe invalide." }, 403);
+    if (!coach && playerId && playerPin) {
+      const { data: teamAccess } = await admin.from("teams").select("player_access_code").eq("id", teamId).maybeSingle();
+      if (!teamAccess || String(teamAccess.player_access_code || "").toUpperCase() !== String(body.accessCode || "").trim().toUpperCase()) return json({ error: "Code équipe invalide." }, 403);
       const { data: player } = await admin.from("players")
         .select("id,first_name,last_name").eq("team_id", teamId).eq("id", playerId).eq("pin", playerPin).maybeSingle();
       if (player) playerName = [player.first_name, player.last_name].filter(Boolean).join(" ");
