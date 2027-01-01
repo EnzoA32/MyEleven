@@ -215,6 +215,51 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+
+    if (action === "delete_shared") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const documentId = String(body.documentId || "");
+      const { data: doc, error: docError } = await admin.from("team_documents").select("id,file_path").eq("id", documentId).eq("team_id", teamId).maybeSingle();
+      if (docError) throw docError;
+      if (!doc) return json({ error: "Document introuvable." }, 404);
+      const { data: refs, error: refsError } = await admin.from("player_document_cases").select("id").eq("team_id", teamId).eq("template_path", doc.file_path).limit(1);
+      if (refsError) throw refsError;
+      const { error: deleteError } = await admin.from("team_documents").delete().eq("id", documentId).eq("team_id", teamId);
+      if (deleteError) throw deleteError;
+      if (!refs?.length) {
+        const { error: storageError } = await bucket.remove([doc.file_path]);
+        if (storageError) throw storageError;
+      }
+      return json({ ok: true, retainedForExistingCases: !!refs?.length });
+    }
+
+    if (action === "delete_folder") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const folderId = String(body.folderId || "");
+      const { data: folder, error: folderError } = await admin.from("team_document_folders").select("id").eq("id", folderId).eq("team_id", teamId).maybeSingle();
+      if (folderError) throw folderError;
+      if (!folder) return json({ error: "Dossier introuvable." }, 404);
+      const { data: docs, error: docsError } = await admin.from("team_documents").select("id,file_path").eq("team_id", teamId).eq("folder_id", folderId);
+      if (docsError) throw docsError;
+      const paths = (docs || []).map((d: any) => d.file_path).filter(Boolean);
+      let referenced = new Set<string>();
+      if (paths.length) {
+        const { data: casesWithTemplates, error: casesError } = await admin.from("player_document_cases").select("template_path").eq("team_id", teamId).in("template_path", paths);
+        if (casesError) throw casesError;
+        referenced = new Set((casesWithTemplates || []).map((c: any) => c.template_path));
+      }
+      const { error: removeRowsError } = await admin.from("team_documents").delete().eq("team_id", teamId).eq("folder_id", folderId);
+      if (removeRowsError) throw removeRowsError;
+      const unreferenced = paths.filter((path: string) => !referenced.has(path));
+      if (unreferenced.length) {
+        const { error: storageError } = await bucket.remove(unreferenced);
+        if (storageError) throw storageError;
+      }
+      const { error: removeFolderError } = await admin.from("team_document_folders").delete().eq("id", folderId).eq("team_id", teamId);
+      if (removeFolderError) throw removeFolderError;
+      return json({ ok: true, removedDocuments: paths.length, retainedFiles: referenced.size });
+    }
+
     if (action === "pin_shared") {
       if (!coach) return json({ error: "Action réservée au staff." }, 403);
       const { error } = await admin.from("team_documents").update({ pinned: !!body.pinned }).eq("id", body.documentId).eq("team_id", teamId);
