@@ -539,7 +539,6 @@ const NAV_COACH=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
  {id:"chat",label:"Vestiaire",icon:MessageCircle},
- {id:"notifications",label:"Notifications",icon:Bell},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"roster",label:"Effectif",icon:Users},
  {id:"attendance",label:"Présences",icon:ClipboardCheck},
@@ -558,7 +557,6 @@ const NAV_PLAYER=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
  {id:"chat",label:"Vestiaire",icon:MessageCircle},
- {id:"notifications",label:"Notifications",icon:Bell},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"career",label:"Ma progression",icon:Trophy},
  {id:"physical",label:"Préparation physique",icon:Activity},
@@ -566,7 +564,8 @@ const NAV_PLAYER=[
  {id:"announcements",label:"Actualités",icon:Megaphone},
  {id:"documents",label:"Documents",icon:FileText},
  {id:"collective",label:"Objectif collectif",icon:Target},
- {id:"vacations",label:"Mes disponibilités",icon:Plane}
+ {id:"vacations",label:"Mes disponibilités",icon:Plane},
+ {id:"settings",label:"Paramètres",icon:Settings}
 ];
 
 // Logo géré dynamiquement — stocké en localStorage
@@ -585,17 +584,18 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 const NAV_SECTIONS_COACH=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar","sessions","attendance"]},
- {id:"communication",section:"COMMUNICATION",items:["chat","notifications"]},
- {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","collective","vacations","documents"]},
- {id:"performance",section:"PROGRESSION",items:["career","physical","challenges"]},
- {id:"admin",section:"CLUB",items:["settings"]}
+ {id:"communication",section:"COMMUNICATION",items:["chat"]},
+ {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","vacations","documents"]},
+ {id:"performance",section:"PROGRESSION",items:["career","physical","challenges","collective"]},
+ {id:"admin",section:"PARAMÈTRES",items:["settings"]}
 ];
 const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"",items:["dashboard"]},
  {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
  {id:"communication",section:"COMMUNICATION",items:["chat","notifications"]},
- {id:"squad",section:"L'ÉQUIPE",items:["announcements","collective","vacations","documents"]},
- {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]}
+ {id:"squad",section:"L'ÉQUIPE",items:["announcements","vacations","documents"]},
+ {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges","collective"]},
+ {id:"admin",section:"PARAMÈTRES",items:["settings"]}
 ];
 
 function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel}){
