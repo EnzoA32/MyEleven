@@ -3631,12 +3631,13 @@ const GlobalStyles=()=>(
     .week button{border:0;background:#fff;border-radius:16px;padding:9px 0;font:600 11px inherit;color:#19334C;cursor:pointer}
     .week b{display:block;font-size:18px}.week i{display:block;width:6px;height:6px;border-radius:50%;background:#00A9E8;margin:4px auto 0}
     .week .on{background:#10243A;color:#fff}
-    .tabbar{display:none}
+    /* Sur mobile, le menu hamburger remplace la barre inférieure.
+       La cloche reste indépendante et tient compte de la zone sûre iOS. */
+    .tabbar{display:none!important}
     @media(max-width:768px){
-      .tabbar{display:flex;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#19334C;border-radius:22px;padding:6px;z-index:40}
-      .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#aaa;font:600 10px inherit;padding:6px 0;cursor:pointer}
-      .tabbar [aria-current]{background:#10243A;color:#fff;border-radius:16px}
-      .main-content{padding-bottom:96px!important}
+      .tabbar{display:none!important}
+      .main-content{padding-bottom:40px!important}
+      .notification-dock{right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
     }
 
     .app-shell,.main-panel,.main-content{background:#EEF2F7!important}
@@ -4150,7 +4151,7 @@ function FloatingNotificationBell({notifications,onOpen,teamId,session,player,ac
       setPushState("idle");setPushMessage("Notifications désactivées sur cet appareil.");
     }catch(error){setPushState("error");setPushMessage(error?.message||"Impossible de désactiver les notifications.");}
   }
-  return <div style={{position:"fixed",right:22,bottom:22,zIndex:650,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,fontFamily:"inherit"}}>
+  return <div className="notification-dock" style={{position:"fixed",right:22,bottom:22,zIndex:650,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,fontFamily:"inherit"}}>
     {toast&&!open&&<button onClick={()=>openNotification(toast)} style={{width:"min(340px,calc(100vw - 32px))",display:"flex",gap:11,alignItems:"flex-start",padding:"13px 15px",borderRadius:16,border:"1px solid #DCE7EF",background:"#fff",boxShadow:"0 12px 36px rgba(20,45,65,.18)",textAlign:"left",cursor:"pointer",color:"#19334C"}}>
       <span style={{width:34,height:34,borderRadius:11,background:"#E8F6FC",color:"#1687B8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{React.createElement(iconFor(toast),{size:17})}</span>
       <span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:12.5,marginBottom:3}}>{toast.title}</b><span style={{fontSize:12,color:"#64748B",lineHeight:1.4,display:"block"}}>{toast.body}</span></span>
