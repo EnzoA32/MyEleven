@@ -3912,6 +3912,20 @@ const GlobalStyles=()=>(
       .sidebar.sidebar-open{width:min(300px,86vw)!important;max-height:100dvh!important}
       .sidebar.sidebar-open .sidebar-footer{margin-top:auto!important}
     }
+    /* Navigation: le menu central défile indépendamment du profil et du footer. */
+    .sidebar{min-height:0!important}
+    .sidebar-nav{
+      display:flex!important;flex:1 1 0!important;min-height:0!important;
+      height:0!important;overflow-y:scroll!important;overflow-x:hidden!important;
+      overscroll-behavior:contain!important;scrollbar-width:thin!important;
+      scrollbar-color:rgba(143,169,189,.55) rgba(255,255,255,.06)!important;
+      padding-bottom:14px!important;
+    }
+    .sidebar-nav::-webkit-scrollbar{width:7px!important}
+    .sidebar-nav::-webkit-scrollbar-track{background:rgba(255,255,255,.05)!important;border-radius:8px}
+    .sidebar-nav::-webkit-scrollbar-thumb{background:rgba(143,169,189,.55)!important;border-radius:8px}
+    .sidebar-group,.sidebar-group-items{flex-shrink:0!important}
+    .sidebar-footer{flex-shrink:0!important;position:relative!important}
   `}</style>
 );
 
