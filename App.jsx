@@ -672,12 +672,12 @@ function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSet
           <button onClick={()=>setShowMenu(m=>!m)} style={{display:"flex",alignItems:"center",gap:9,padding:"0 16px",height:38,borderRadius:999,background:"#00A9E8",border:"none",cursor:"pointer",fontFamily:"inherit",transition:"opacity 0.12s",boxSizing:"border-box"}}>
             <span style={{width:20,height:20,borderRadius:role==="coach"?6:"50%",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
               {role==="coach"
-                ? <Shield size={14} color="#19334C"/>
-                : currentPlayer?<Avatar player={currentPlayer} size={20}/>:null
+                ? <UserRound size={16} color="#19334C"/>
+                : currentPlayer?<Avatar player={currentPlayer} size={20}/>:<UserRound size={16} color="#19334C"/>
               }
             </span>
             {role==="coach"
-              ? <span style={{fontSize:14,fontWeight:700,color:"#19334C",lineHeight:1,whiteSpace:"nowrap"}}>{memberFirstName||"Coach"}</span>
+              ? <span style={{fontSize:14,fontWeight:700,color:"#19334C",lineHeight:1,whiteSpace:"nowrap"}}>{memberFirstName||"Mon profil"}</span>
               : currentPlayer?<span style={{fontSize:14,fontWeight:700,color:"#19334C",lineHeight:1,whiteSpace:"nowrap"}}>{currentPlayer.firstName} {currentPlayer.lastName[0]}.</span>:null
             }
           </button>
