@@ -33,9 +33,9 @@ async function fetchAllRows(build){
 
 /* DB LAYER */
 const db={
-  async getPlayers(teamId="default"){const{data,error}=await supabase.from("players").select("*").eq("team_id",teamId);if(error){console.error("getPlayers:",error);return[];}return data.map(p=>({id:p.id,firstName:p.first_name,lastName:p.last_name,number:p.number,position:p.position,birthYear:p.birth_year,foot:p.foot,parentPhone:p.parent_phone,email:p.email,photo:p.photo||"",pin:p.pin||"",aiMessage:p.ai_message||"",aiMessageDate:p.ai_message_date||""}));},
-  async addPlayer(d,teamId="default"){const r=await supabase.from("players").insert({id:d.id||uid("p"),team_id:teamId,first_name:d.firstName,last_name:d.lastName,number:d.number!==null&&d.number!==""?parseInt(d.number,10):0,position:d.position,birth_year:d.birthYear?parseInt(d.birthYear,10):2012,foot:d.foot,parent_phone:d.parentPhone,email:d.email,photo:d.photo||"",pin:d.pin||""});if(r.error)console.error("addPlayer error:",r.error);return r;},
-  async updatePlayer(p){const r=await supabase.from("players").update({first_name:p.firstName,last_name:p.lastName,number:p.number!==null&&p.number!==""?parseInt(p.number,10):0,position:p.position,birth_year:p.birthYear?parseInt(p.birthYear,10):2012,foot:p.foot,parent_phone:p.parentPhone,email:p.email,photo:p.photo||"",pin:p.pin||""}).eq("id",p.id);if(r.error)console.error("updatePlayer error:",r.error);return r;},
+  async getPlayers(teamId="default"){const{data,error}=await supabase.from("players").select("*").eq("team_id",teamId);if(error){console.error("getPlayers:",error);return[];}return data.map(p=>({id:p.id,firstName:p.first_name,lastName:p.last_name,number:p.number,position:p.position,birthYear:p.birth_year,birthDate:p.birth_date||"",bio:p.bio||"",foot:p.foot,parentPhone:p.parent_phone,email:p.email,photo:p.photo||"",pin:p.pin||"",aiMessage:p.ai_message||"",aiMessageDate:p.ai_message_date||""}));},
+  async addPlayer(d,teamId="default"){const r=await supabase.from("players").insert({id:d.id||uid("p"),team_id:teamId,first_name:d.firstName,last_name:d.lastName,number:d.number!==null&&d.number!==""?parseInt(d.number,10):0,position:d.position,birth_year:d.birthDate?parseInt(d.birthDate.slice(0,4),10):(d.birthYear?parseInt(d.birthYear,10):2012),birth_date:d.birthDate||null,bio:d.bio||"",foot:d.foot,parent_phone:d.parentPhone,email:d.email,photo:d.photo||"",pin:d.pin||""});if(r.error)console.error("addPlayer error:",r.error);return r;},
+  async updatePlayer(p){const r=await supabase.from("players").update({first_name:p.firstName,last_name:p.lastName,number:p.number!==null&&p.number!==""?parseInt(p.number,10):0,position:p.position,birth_year:p.birthDate?parseInt(p.birthDate.slice(0,4),10):(p.birthYear?parseInt(p.birthYear,10):2012),birth_date:p.birthDate||null,bio:p.bio||"",foot:p.foot,parent_phone:p.parentPhone,email:p.email,photo:p.photo||"",pin:p.pin||""}).eq("id",p.id);if(r.error)console.error("updatePlayer error:",r.error);return r;},
   async deletePlayer(id){await supabase.from("players").delete().eq("id",id);},
   async getTrainings(teamId="default"){const{data,error}=await supabase.from("trainings").select("*").eq("team_id",teamId);if(error)return[];return data.map(t=>({id:t.id,date:t.date,time:t.time,field:t.field,address:t.address,info:t.info,gear:t.gear,recurringId:t.recurring_id||null}));},
   async addTraining(d,teamId="default"){const r=await supabase.from("trainings").insert({id:d.id||uid("tr"),team_id:teamId,date:d.date,time:d.time,field:d.field,address:d.address,info:d.info,gear:d.gear,recurring_id:d.recurringId||null});if(r.error)console.error("addTraining error:",r.error);return r;},
@@ -598,7 +598,7 @@ const NAV_SECTIONS_PLAYER=[
  {id:"admin",section:"PARAMÈTRES",items:["settings"]}
 ];
 
-function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel}){
+function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel,unreadChatCount=0,unreadAnnouncementCount=0}){
   const allNav=role==="coach"?NAV_COACH:NAV_PLAYER;
   const sections=role==="coach"?NAV_SECTIONS_COACH:NAV_SECTIONS_PLAYER;
   const activeSection=sections.find(g=>g.items.includes(page))?.id||"home";
@@ -644,8 +644,8 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
             return <div key={group.id} className={`sidebar-group${open?" is-open":""}`}>
               {group.section&&<div className="sidebar-group-heading"><span>{group.section}</span>{active&&<i className="sidebar-group-dot"/>}</div>}
               {open&&<div className="sidebar-group-items">{navItems.map(it=>{
-                const Icon=it.icon,isActive=page===it.id;
-                return <button key={it.id} onClick={()=>setPage(it.id)} className={`snav-item${isActive?" active":""}`}><Icon size={16} strokeWidth={isActive?2.2:1.8}/><span>{it.label}</span></button>;
+                const Icon=it.icon,isActive=page===it.id;const hasUnread=it.id==="chat"?unreadChatCount>0:it.id==="announcements"?unreadAnnouncementCount>0:false;
+                return <button key={it.id} onClick={()=>setPage(it.id)} className={`snav-item${isActive?" active":""}`}><span style={{position:"relative",display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Icon size={16} strokeWidth={isActive?2.2:1.8}/>{hasUnread&&<i aria-label="Nouveautés non lues" title="Nouveautés non lues" style={{position:"absolute",width:8,height:8,borderRadius:"50%",background:"#EF4444",border:"2px solid #071F35",right:-5,top:-4}}/>}</span><span>{it.label}</span></button>;
               })}</div>}
             </div>;
           })}
@@ -2885,7 +2885,7 @@ function CollectivePage({state,actions,role}){
 
 /* ROSTER */
 function PlayerForm({initial,onSave,onCancel}){
-  const[f,setF]=useState(initial||{firstName:"",lastName:"",number:"",position:POSITIONS[0],birthYear:2012,foot:"Droit",parentPhone:"",email:"",photo:"",pin:""});
+  const[f,setF]=useState(initial||{firstName:"",lastName:"",number:"",position:POSITIONS[0],birthYear:2012,birthDate:"",bio:"",foot:"Droit",parentPhone:"",email:"",photo:"",pin:""});
   const s=(k,v)=>setF(p=>({...p,[k]:v}));
   return<div>
     <PhotoPicker value={f.photo} onChange={v=>s("photo",v)}/>
@@ -2894,11 +2894,12 @@ function PlayerForm({initial,onSave,onCancel}){
       <Field label="Nom"><Input value={f.lastName} onChange={e=>s("lastName",e.target.value)}/></Field>
       <Field label="Numéro"><Input type="number" value={f.number} onChange={e=>s("number",Number(e.target.value))}/></Field>
       <Field label="Poste"><Select value={f.position} onChange={e=>s("position",e.target.value)}>{POSITIONS.map(p=><option key={p}>{p}</option>)}</Select></Field>
-      <Field label="Année naiss."><Input type="number" value={f.birthYear} onChange={e=>s("birthYear",Number(e.target.value))}/></Field>
+      <Field label="Date de naissance"><Input type="date" value={f.birthDate||""} onChange={e=>s("birthDate",e.target.value)}/></Field>
       <Field label="Pied fort"><Select value={f.foot} onChange={e=>s("foot",e.target.value)}><option>Droit</option><option>Gauche</option><option>Les deux</option></Select></Field>
     </div>
     <Field label="Téléphone parents"><Input value={f.parentPhone} onChange={e=>s("parentPhone",e.target.value)}/></Field>
     <Field label="Email"><Input type="email" value={f.email} onChange={e=>s("email",e.target.value)}/></Field>
+    <Field label="Bio / Présentation"><TextArea value={f.bio||""} onChange={e=>s("bio",e.target.value)} placeholder="Quelques mots sur la joueuse..." rows={3}/></Field>
     <Field label="PIN joueur (4 chiffres)">
       <Input type="password" inputMode="numeric" maxLength={4} value={f.pin} onChange={e=>s("pin",e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="0000" style={{letterSpacing:6,fontSize:18,textAlign:"center"}}/>
       <p style={{fontSize:10.5,color:"#a0a0ab",margin:"4px 0 0"}}>Le joueur utilisera ce code pour se connecter. Défaut : 0000</p>
@@ -2981,9 +2982,9 @@ function PhotoPicker({value,onChange}){
   </div>;
 }
 function PlayerSelfProfile({player,actions}){
-  const[form,setForm]=useState({photo:player?.photo||"",position:player?.position||"",number:player?.number??"",phone:player?.parentPhone||"",foot:player?.foot||"Droit"});
+  const[form,setForm]=useState({photo:player?.photo||"",position:player?.position||"",number:player?.number??"",phone:player?.parentPhone||"",foot:player?.foot||"Droit",birthDate:player?.birthDate||"",bio:player?.bio||""});
   const[msg,setMsg]=useState("");
-  useEffect(()=>{if(player)setForm({photo:player.photo||"",position:player.position||"",number:player.number??"",phone:player.parentPhone||"",foot:player.foot||"Droit"});},[player?.id]);
+  useEffect(()=>{if(player)setForm({photo:player.photo||"",position:player.position||"",number:player.number??"",phone:player.parentPhone||"",foot:player.foot||"Droit",birthDate:player.birthDate||"",bio:player.bio||""});},[player?.id]);
   if(!player)return <EmptyState icon={UserRound} title="Profil indisponible" body="Aucun profil joueur associé à cette session."/>;
   const update=(key,value)=>setForm(f=>({...f,[key]:value}));
   return <div><SectionTitle title="Mon profil" subtitle="Ta fiche personnelle au sein de l'équipe"/><Card>
@@ -2994,7 +2995,9 @@ function PlayerSelfProfile({player,actions}){
       <Field label="Numéro de maillot"><Input type="number" value={form.number} onChange={e=>update("number",e.target.value)}/></Field>
       <Field label="Pied fort"><Select value={form.foot} onChange={e=>update("foot",e.target.value)}><option>Droit</option><option>Gauche</option><option>Les deux</option></Select></Field>
       <Field label="Téléphone"><Input value={form.phone} onChange={e=>update("phone",e.target.value)}/></Field>
+      <Field label="Date de naissance"><Input type="date" value={form.birthDate} onChange={e=>update("birthDate",e.target.value)}/></Field>
     </div>
+    <Field label="Bio / Présentation"><TextArea value={form.bio} onChange={e=>update("bio",e.target.value)} placeholder="Quelques mots pour te présenter..." rows={3}/></Field>
     <Btn variant="primary" onClick={()=>{actions.updatePlayer({...player,...form,number:form.number===""?null:Number(form.number),parentPhone:form.phone});setMsg("Profil mis à jour.");}}>Enregistrer mon profil</Btn>
     <p role="status" style={{fontSize:12,color:"#0876A7",marginTop:8}}>{msg}</p>
   </Card></div>;
@@ -3059,11 +3062,12 @@ function RosterPage({state,actions,teamId,isOwner,authUser}){
       <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:18}}>
         <Avatar player={viewing} size={52}/>
         <div><p style={{fontSize:19,fontWeight:800,margin:"0 0 5px",color:"#172B40",letterSpacing:-0.3}}>{viewing.firstName} {viewing.lastName}</p>
-          <div style={{display:"flex",gap:4,flexWrap:"wrap"}}><Badge tone="accent">#{viewing.number}</Badge><span style={{display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:700,color:positionColor(viewing.position).text,background:positionColor(viewing.position).bg,padding:"3px 8px",borderRadius:6}}>{viewing.position}</span><Badge>Né {viewing.birthYear}</Badge></div>
+          <div style={{display:"flex",gap:4,flexWrap:"wrap"}}><Badge tone="accent">#{viewing.number}</Badge><span style={{display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:700,color:positionColor(viewing.position).text,background:positionColor(viewing.position).bg,padding:"3px 8px",borderRadius:6}}>{viewing.position}</span><Badge>{viewing.birthDate?new Date(viewing.birthDate+"T12:00:00").toLocaleDateString("fr-BE"):(viewing.birthYear?"Né en "+viewing.birthYear:"Date non renseignée")}</Badge></div>
         </div>
       </div>
-      {(()=>{const x=playerStats(viewing,state);return<div className="stat-grid">{[["Matchs",x.matches],["Buts",x.goals],["Passes D.",x.assists],["Présence",x.rate==null?"—":x.rate+"%"],["Jaunes",x.yellows],["Rouges",x.reds]].map(([l,v])=><span key={l}><b>{v}</b>{l}</span>)}</div>;})()}
-      {[[Phone,viewing.parentPhone],[Mail,viewing.email]].map(([Icon,val],i)=>val&&<div key={i} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 0",borderTop:"1px solid #f3f3f5"}}><Icon size={13} color="#a0a0ab"/><span style={{fontSize:13,color:"#3c3c43"}}>{val}</span></div>)}
+      {viewing.bio&&<div style={{padding:"13px 14px",borderRadius:13,background:"#F3F7FA",marginBottom:14}}><p style={{fontSize:10.5,fontWeight:800,color:"#688096",textTransform:"uppercase",letterSpacing:.5,margin:"0 0 6px"}}>À propos</p><p style={{fontSize:13,color:"#19334C",lineHeight:1.55,whiteSpace:"pre-wrap",margin:0}}>{viewing.bio}</p></div>}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:9,marginBottom:14}}>{[["Numéro",viewing.number?"#"+viewing.number:"—"],["Poste",viewing.position||"—"],["Naissance",viewing.birthDate?new Date(viewing.birthDate+"T12:00:00").toLocaleDateString("fr-BE"):(viewing.birthYear?"Année "+viewing.birthYear:"—")],["Pied fort",viewing.foot||"—"]].map(([label,value])=><div key={label} style={{padding:11,borderRadius:11,background:"#F7F9FB"}}><small style={{display:"block",fontSize:10,color:"#8291A1",fontWeight:700,marginBottom:3}}>{label}</small><b style={{fontSize:13,color:"#19334C"}}>{value}</b></div>)}</div>
+      {[[Phone,viewing.parentPhone,"Téléphone"],[Mail,viewing.email,"Email"]].map(([Icon,val,label])=>val&&<div key={label} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 0",borderTop:"1px solid #f3f3f5"}}><Icon size={13} color="#a0a0ab"/><span style={{fontSize:13,color:"#3c3c43"}}>{label} : {val}</span></div>)}
       <div style={{display:"flex",gap:7,marginTop:15}}>
         <Btn variant="ghost" style={{flex:1}} onClick={()=>{setViewing(null);setEditing(viewing);setShowForm(true);}}><Pencil size={12}/> Modifier</Btn>
         <Btn variant="danger" style={{flex:1}} onClick={()=>{actions.deletePlayer(viewing.id);setViewing(null);}}><Trash2 size={12}/> Supprimer</Btn>
@@ -4554,11 +4558,13 @@ function App(){
       <GlobalStyles/>
       <div className="app-shell">
         <Sidebar role={role} currentPlayer={currentPlayer} page={page}
-          setPage={p=>{setPage(p);setMobileOpen(false);}}
+          setPage={p=>{if(p==="chat"||p==="announcements"){const kind=p==="chat"?"message":"announcement";notifications.filter(n=>n.kind===kind&&!n.read_at).forEach(n=>markNotificationRead(n.id));}setPage(p);setMobileOpen(false);}}
           onSignOut={handleSignOut} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}
           clubLogo={clubLogo} onLogoChange={setClubLogo} currentTeam={teamProfile}
           teamsCount={myTeams.length} onSwitchTeam={handleSwitchTeam}
           memberName={myMembership?.memberName} memberLabel={myMembership?.label}
+          unreadChatCount={notifications.filter(n=>n.kind==="message"&&!n.read_at).length}
+          unreadAnnouncementCount={notifications.filter(n=>n.kind==="announcement"&&!n.read_at).length}
         />
         <div className="main-panel">
           <div className="mobile-topbar">
