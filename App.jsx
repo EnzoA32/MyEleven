@@ -3779,7 +3779,7 @@ const GlobalStyles=()=>(
     .spot.on i{background:#C9F0FF!important;border:2px solid #00A6E2!important;outline:2px solid rgba(0,166,226,.35)!important;outline-offset:2px;transform:scale(1.06);color:#075B7E!important}
     .spot span{max-width:100%;font-size:9px!important;padding:3px 7px!important;border-radius:999px!important}
     @media(max-width:768px){.sidebar-profile-cta{margin-bottom:10px}.spot{width:18%!important}.spot i{width:36px!important;height:36px!important}}
-  `}    /* Calendrier : les séances doivent être visibles au premier regard */
+    /* Calendrier : les séances doivent être visibles au premier regard */
     .shared-calendar{width:100%;background:#FFFFFF;border:1px solid #DCE7EF;border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 5px 18px rgba(7,31,53,.045)}
     .shared-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
     .shared-calendar-head strong{font-size:16px;font-weight:800;color:#102D45;text-transform:capitalize}
@@ -3819,7 +3819,7 @@ const GlobalStyles=()=>(
     .pitch-player-name{max-width:78px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;padding:3px 7px!important;border-radius:999px!important;background:rgba(7,31,53,.88)!important;border:1px solid rgba(255,255,255,.22)!important;color:#FFFFFF!important;font-size:9px!important;font-weight:800!important;line-height:1.15!important}
     .pitch-empty-label{color:rgba(255,255,255,.85)!important;font-size:8px!important;font-weight:700!important;line-height:1!important;text-shadow:0 1px 3px rgba(0,0,0,.25)}
     @media(max-width:768px){.shared-calendar{padding:11px}.shared-calendar-day{min-height:45px}.shared-calendar-day.is-training::after{font-size:6px}.pitch{max-width:310px!important}.pitch-avatar{width:35px!important;height:35px!important;min-width:35px!important}.pitch-slot{width:58px!important}}
-</style>
+  `}</style>
 );
 
 const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
