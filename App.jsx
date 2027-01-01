@@ -4161,7 +4161,7 @@ function FloatingNotificationBell({notifications,onOpen,teamId,session,player,ac
       setPushState("idle");setPushMessage("Notifications désactivées sur cet appareil.");
     }catch(error){setPushState("error");setPushMessage(error?.message||"Impossible de désactiver les notifications.");}
   }
-  return <div className="notification-dock" style={{position:"fixed",right:22,bottom:22,zIndex:650,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,fontFamily:"inherit"}}>
+  return <div className="notification-dock" style={{position:"fixed",right:22,bottom:"calc(18px + env(safe-area-inset-bottom, 0px))",zIndex:150,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,fontFamily:"inherit"}}>
     {toast&&!open&&<button onClick={()=>openNotification(toast)} style={{width:"min(340px,calc(100vw - 32px))",display:"flex",gap:11,alignItems:"flex-start",padding:"13px 15px",borderRadius:16,border:"1px solid #DCE7EF",background:"#fff",boxShadow:"0 12px 36px rgba(20,45,65,.18)",textAlign:"left",cursor:"pointer",color:"#19334C"}}>
       <span style={{width:34,height:34,borderRadius:11,background:"#E8F6FC",color:"#1687B8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{React.createElement(iconFor(toast),{size:17})}</span>
       <span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:12.5,marginBottom:3}}>{toast.title}</b><span style={{fontSize:12,color:"#64748B",lineHeight:1.4,display:"block"}}>{toast.body}</span></span>
