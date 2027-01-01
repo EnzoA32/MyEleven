@@ -3,7 +3,7 @@ import {FileText,Download,Pin,RefreshCw,UploadCloud,Plus,KeyRound} from "lucide-
 
 export default function DocumentCenter({client,teamId,role,currentPlayer,players=[],accessCode}){
  const [cases,setCases]=useState([]),[shared,setShared]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const [target,setTarget]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState("Mutuelle");
+ const [target,setTarget]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState("Mutuelle"),[folders,setFolders]=useState([]),[folderName,setFolderName]=useState(""),[selectedFolder,setSelectedFolder]=useState("");
  const [lockerKey,setLockerKey]=useState(""),[activeLockerKey,setActiveLockerKey]=useState(""),[generatedKey,setGeneratedKey]=useState("");
  const coach=role==="coach";
  async function call(action,extra={}){
@@ -17,7 +17,7 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
   if(e)throw new Error((e.message||"Erreur Edge Function.")+" — vérifie le déploiement de my11-documents.");
   if(data?.error)throw new Error(data.error);return data;
  }
- async function refresh(){try{const d=await call("list");setCases(d.cases||[]);setShared(d.shared||[]);setError("");}catch(e){setError(e.message||"Chargement impossible.");}}
+ async function refresh(){try{const d=await call("list");setCases(d.cases||[]);setShared(d.shared||[]);setFolders(d.folders||[]);setError("");}catch(e){setError(e.message||"Chargement impossible.");}}
  useEffect(()=>{if(teamId)refresh();},[teamId,role,currentPlayer?.id,activeLockerKey]);
  async function upload(file,caseId,kind,docTitle,folder){
   if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf"))throw new Error("PDF uniquement.");
@@ -25,7 +25,7 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
   const d=await call("upload_url",{caseId,shared:kind==="shared",fileName:file.name});
   const {error:e}=await client.storage.from("my11-private-documents").uploadToSignedUrl(d.path,d.token,file,{contentType:"application/pdf"});
   if(e)throw e;
-  if(kind==="shared")await call("save_shared",{path:d.path,title:docTitle||file.name,category:folder||"Général"});
+  if(kind==="shared")await call("save_shared",{path:d.path,title:docTitle||file.name,category:folder||"Général",folderId:kind==="shared"?selectedFolder:""});
   else if(kind==="final")await call("finalize",{caseId,path:d.path});
   else await call("save_upload",{caseId,path:d.path});
  }
@@ -41,9 +41,13 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
   {error&&<p style={{padding:12,borderRadius:10,background:"#FFF1F0",color:"#A8322A"}}>{error}</p>}
   <section style={{background:"#fff",border:"1px solid #E1EAF0",borderRadius:14,padding:16,marginBottom:16}}>
    <h3 style={{fontSize:15,color:"#19334C"}}>Documents de l'équipe</h3>
-   {coach&&<div className="dc-form-row" style={{marginBottom:12}}>
-    <input value={category} onChange={e=>setCategory(e.target.value)} placeholder="Nom du dossier (ex. Mutuelle)" aria-label="Nom du dossier modèle"/>
-    <label className="dc-upload-btn"><UploadCloud size={16}/> Ajouter un PDF dans ce dossier<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,null,"shared",f.name.replace(/\.pdf$/i,""),category.trim()||"Général"));e.target.value="";}}/></label>
+   {coach&&<div className="dc-form-row" style={{marginBottom:10}}>
+    <input value={folderName} onChange={e=>setFolderName(e.target.value)} placeholder="Nom du nouveau dossier (ex. Mutuelle)"/>
+    <button className="dc-btn dc-btn-primary" disabled={busy||folderName.trim().length<2} onClick={()=>run(async()=>{const d=await call("create_folder",{name:folderName.trim()});setSelectedFolder(d.id);setFolderName("");})}><Plus size={15}/> Créer le dossier</button>
+   </div>
+   <div className="dc-form-row" style={{marginBottom:12}}>
+    <select value={selectedFolder} onChange={e=>setSelectedFolder(e.target.value)}><option value="">Choisir un dossier modèle</option>{folders.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
+    <label className="dc-upload-btn"><UploadCloud size={16}/> Ajouter un PDF dans ce dossier<input hidden type="file" accept="application/pdf,.pdf" disabled={busy||!selectedFolder} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,null,"shared",f.name.replace(/\.pdf$/i,""),folders.find(x=>x.id===selectedFolder)?.name||"Général"));e.target.value="";}}/></label>
    </div>}
    {shared.length?Object.entries(shared.reduce((groups,d)=>{(groups[d.category||"Général"]??=[]).push(d);return groups;},{})).map(([folder,docs])=><div key={folder} style={{marginBottom:12,border:"1px solid #E8EEF2",borderRadius:11,overflow:"hidden"}}>
     <div style={{padding:"9px 12px",background:"#F3F8FB",fontWeight:800,fontSize:13,color:"#29485F"}}>📁 {folder} <span style={{fontWeight:500,color:"#8295A4"}}>· {docs.length} document(s)</span></div>
