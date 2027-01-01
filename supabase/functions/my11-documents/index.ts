@@ -10,7 +10,8 @@ const json = (body: unknown, status = 200) =>
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const safeName = (s: string) => s.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 100);\nconst hashKey = async (value: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))).map(x => x.toString(16).padStart(2,"0")).join("");
+const safeName = (s: string) => s.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 100);
+const hashKey = async (value: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))).map(x => x.toString(16).padStart(2,"0")).join("");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
