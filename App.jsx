@@ -4092,7 +4092,7 @@ function FloatingNotificationBell({notifications,onOpen,teamId,session,player,ac
         <button onClick={()=>setOpen(false)} aria-label="Fermer" style={{border:0,background:"#F3F6F8",borderRadius:9,width:29,height:29,fontSize:18,color:"#64748B",cursor:"pointer"}}>×</button>
       </div>
       <div style={{padding:"12px 14px",borderBottom:"1px solid #EEF2F6",background:"#FAFCFD"}}>
-        <button onClick={enablePush} disabled={pushState==="working"||pushState==="enabled"} style={{width:"100%",padding:"10px 12px",border:0,borderRadius:11,background:pushState==="enabled"?"#E8F7EF":"#19334C",color:pushState==="enabled"?"#18794E":"#fff",fontWeight:700,fontSize:12,cursor:pushState==="enabled"?"default":"pointer",opacity:pushState==="working"?.7:1}}>
+        <button onClick={enablePush} disabled={pushState==="working"||pushState==="enabled"} style={{width:"100%",padding:"10px 12px",border:0,borderRadius:11,background:pushState==="enabled"?"#E8F7EF":"#19334C",color:pushState==="enabled"?"#18794E":"#fff",fontWeight:700,fontSize:12,cursor:pushState==="enabled"?"default":"pointer",opacity:pushState==="working"?0.7:1}}>
           {pushState==="working"?"Activation…":pushState==="enabled"?"✓ Notifications activées":"Activer les notifications sur cet appareil"}
         </button>
         {pushMessage&&<div style={{fontSize:11,color:pushState==="error"?"#B42318":"#64748B",marginTop:7,lineHeight:1.4}}>{pushMessage}</div>}
