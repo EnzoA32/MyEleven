@@ -1,9 +1,9 @@
 import React,{useEffect,useState} from "react";
-import {FileText,Download,Pin,RefreshCw,UploadCloud,Plus,KeyRound} from "lucide-react";
+import {FileText,Download,Pin,RefreshCw,UploadCloud,Plus,KeyRound,Folder,Trash2,Eye,ArrowLeft,X} from "lucide-react";
 
 export default function DocumentCenter({client,teamId,role,currentPlayer,players=[],accessCode}){
  const [cases,setCases]=useState([]),[shared,setShared]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const [target,setTarget]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState("Mutuelle"),[folders,setFolders]=useState([]),[folderName,setFolderName]=useState(""),[selectedFolder,setSelectedFolder]=useState("");
+ const [target,setTarget]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState("Mutuelle"),[folders,setFolders]=useState([]),[folderName,setFolderName]=useState(""),[selectedFolder,setSelectedFolder]=useState(""),[activeFolder,setActiveFolder]=useState(""),[previewDoc,setPreviewDoc]=useState(null);
  const [lockerKey,setLockerKey]=useState(""),[activeLockerKey,setActiveLockerKey]=useState(""),[generatedKey,setGeneratedKey]=useState("");
  const coach=role==="coach";
  async function call(action,extra={}){
@@ -31,7 +31,7 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
  }
  async function run(fn){setBusy(true);setError("");try{await fn();await refresh();}catch(e){setError(e.message||"Erreur.");}finally{setBusy(false);}}
  const labels={to_complete:"À compléter",club_processing:"À compléter par le club",finalized:"Finalisé"};
- const uiStyles=<style>{".dc-btn,.dc-upload-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:9px 14px;border:1px solid #DCE7EF;border-radius:11px;background:#fff;color:#29485F;font:700 12px inherit;cursor:pointer;transition:background .16s,border-color .16s;white-space:nowrap}.dc-btn:hover,.dc-upload-btn:hover{border-color:#9BD9EF;background:#F2FAFD}.dc-btn:disabled{opacity:.48;cursor:not-allowed}.dc-btn-primary{border-color:#087EAC;background:#087EAC;color:#fff;box-shadow:0 4px 10px rgba(8,126,172,.14)}.dc-btn-primary:hover{background:#066B94;border-color:#066B94}.dc-btn-light{background:#F5F9FB}.dc-btn-small{min-height:31px;padding:6px 10px;font-size:11px}.dc-upload-btn{border-color:#B9E4F2;background:#EFFAFF;color:#087EAC;margin:4px 0 10px}.dc-form-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dc-form-row input,.dc-form-row select{min-height:39px;border:1px solid #DCE7EF;border-radius:10px;padding:8px 11px;background:#fff;color:#29485F;font:500 12px inherit;outline:none}.dc-form-row input:focus,.dc-form-row select:focus{border-color:#65CBEA;box-shadow:0 0 0 3px rgba(0,166,226,.09)}@media(max-width:640px){.dc-form-row>*{width:100%;max-width:none!important}.dc-form-row .dc-btn{width:100%}.dc-upload-btn{width:100%;box-sizing:border-box}}"}</style>;
+ const uiStyles=<style>{".dc-btn,.dc-upload-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:9px 14px;border:1px solid #DCE7EF;border-radius:11px;background:#fff;color:#29485F;font:700 12px inherit;cursor:pointer;transition:background .16s,border-color .16s;white-space:nowrap}.dc-btn:hover,.dc-upload-btn:hover{border-color:#9BD9EF;background:#F2FAFD}.dc-btn:disabled{opacity:.48;cursor:not-allowed}.dc-btn-primary{border-color:#087EAC;background:#087EAC;color:#fff;box-shadow:0 4px 10px rgba(8,126,172,.14)}.dc-btn-primary:hover{background:#066B94;border-color:#066B94}.dc-btn-light{background:#F5F9FB}.dc-btn-small{min-height:31px;padding:6px 10px;font-size:11px}.dc-upload-btn{border-color:#B9E4F2;background:#EFFAFF;color:#087EAC;margin:4px 0 10px}.dc-form-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dc-form-row input,.dc-form-row select{min-height:39px;border:1px solid #DCE7EF;border-radius:10px;padding:8px 11px;background:#fff;color:#29485F;font:500 12px inherit;outline:none}.dc-form-row input:focus,.dc-form-row select:focus{border-color:#65CBEA;box-shadow:0 0 0 3px rgba(0,166,226,.09)}.dc-folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:12px 0}.dc-folder-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:94px;padding:13px;border:1px solid #E1EAF0;border-radius:12px;background:linear-gradient(180deg,#fff,#F8FBFD);color:#29485F;text-align:left;cursor:pointer}.dc-folder-card:hover{border-color:#8ED7EE;background:#F2FAFD;transform:translateY(-1px)}.dc-folder-card strong{font-size:12px}.dc-folder-card small{font-size:10px;color:#8295A4}.dc-file-row{display:flex;align-items:center;gap:10px;padding:11px 9px;border-top:1px solid #EDF1F4;flex-wrap:wrap}.dc-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid #DCE7EF;border-radius:9px;background:#fff;color:#456278;cursor:pointer}.dc-icon-btn:hover{background:#F2FAFD;border-color:#9BD9EF}.dc-preview-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(12,27,40,.68);display:flex;align-items:center;justify-content:center;padding:18px}.dc-preview-panel{width:min(980px,100%);height:min(88vh,850px);background:#fff;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(0,0,0,.25)}.dc-preview-panel iframe{width:100%;flex:1;border:0;background:#EDF2F5}@media(max-width:640px){.dc-form-row>*{width:100%;max-width:none!important}.dc-form-row .dc-btn{width:100%}.dc-upload-btn{width:100%;box-sizing:border-box}}"}</style>;
  return <div style={{maxWidth:1000,margin:"0 auto"}}>
   {uiStyles}
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
@@ -49,14 +49,29 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
     <select value={selectedFolder} onChange={e=>setSelectedFolder(e.target.value)}><option value="">Choisir un dossier modèle</option>{folders.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
     <label className="dc-upload-btn"><UploadCloud size={16}/> Ajouter un PDF dans ce dossier<input hidden type="file" accept="application/pdf,.pdf" disabled={busy||!selectedFolder} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,null,"shared",f.name.replace(/\.pdf$/i,""),folders.find(x=>x.id===selectedFolder)?.name||"Général"));e.target.value="";}}/></label>
    </div>}
-   {shared.length?Object.entries(shared.reduce((groups,d)=>{(groups[d.category||"Général"]??=[]).push(d);return groups;},{})).map(([folder,docs])=><div key={folder} style={{marginBottom:12,border:"1px solid #E8EEF2",borderRadius:11,overflow:"hidden"}}>
-    <div style={{padding:"9px 12px",background:"#F3F8FB",fontWeight:800,fontSize:13,color:"#29485F"}}>📁 {folder} <span style={{fontWeight:500,color:"#8295A4"}}>· {docs.length} document(s)</span></div>
-    {docs.map(d=><div key={d.id} style={{display:"flex",gap:10,alignItems:"center",padding:10,borderTop:"1px solid #EDF1F4",flexWrap:"wrap"}}><FileText size={17}/><b style={{flex:1,minWidth:130,fontSize:13}}>{d.title}</b>{d.pinned&&<Pin size={14}/>}<a href={d.url} target="_blank" rel="noreferrer">Télécharger le PDF</a>
-    {coach&&<button className="dc-btn dc-btn-light dc-btn-small" onClick={()=>run(()=>call("pin_shared",{documentId:d.id,pinned:!d.pinned}))}>{d.pinned?"Désépingler":"Épingler"}</button>}
-    {!coach&&activeLockerKey&&<label className="dc-upload-btn dc-btn-small">Déposer le PDF complété<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(async()=>{const created=await call("create_case_from_template",{documentId:d.id});await upload(f,created.id,"player");});e.target.value="";}}/></label>}
-    {!coach&&!activeLockerKey&&<span style={{fontSize:11,color:"#8295A4"}}>Ouvre ton casier pour déposer le formulaire</span>}
+   {activeFolder ? <div style={{border:"1px solid #E5EDF2",borderRadius:12,overflow:"hidden",marginTop:12}}>
+    <div style={{display:"flex",alignItems:"center",gap:9,padding:"11px 12px",background:"#F3F8FB"}}>
+     <button className="dc-icon-btn" title="Retour aux dossiers" onClick={()=>setActiveFolder("")}><ArrowLeft size={16}/></button>
+     <Folder size={20} color="#E4AD45"/><b style={{fontSize:13,color:"#29485F",flex:1}}>{folders.find(f=>f.id===activeFolder)?.name||"Dossier"}</b>
+     <span style={{fontSize:11,color:"#8295A4"}}>{shared.filter(d=>d.folder_id===activeFolder).length} PDF</span>
+    </div>
+    {shared.filter(d=>d.folder_id===activeFolder).map(d=><div className="dc-file-row" key={d.id}>
+     <FileText size={19} color="#C85D55"/><b style={{flex:1,minWidth:120,fontSize:12,color:"#29485F"}}>{d.title}</b>{d.pinned&&<Pin size={14}/>}
+     <button className="dc-icon-btn" title="Prévisualiser" onClick={()=>setPreviewDoc(d)}><Eye size={16}/></button>
+     <a className="dc-icon-btn" title="Télécharger" href={d.url} target="_blank" rel="noreferrer"><Download size={16}/></a>
+     {coach&&<button className="dc-icon-btn" title="Supprimer le PDF" disabled={busy} onClick={()=>{if(window.confirm("Supprimer ce PDF du dossier ?"))run(()=>call("delete_shared",{documentId:d.id}));}}><Trash2 size={15}/></button>}
+     {coach&&<button className="dc-btn dc-btn-light dc-btn-small" onClick={()=>run(()=>call("pin_shared",{documentId:d.id,pinned:!d.pinned}))}>{d.pinned?"Désépingler":"Épingler"}</button>}
+     {!coach&&activeLockerKey&&<label className="dc-upload-btn dc-btn-small">Déposer le PDF complété<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(async()=>{const created=await call("create_case_from_template",{documentId:d.id});await upload(f,created.id,"player");});e.target.value="";}}/></label>}
+     {!coach&&!activeLockerKey&&<span style={{fontSize:11,color:"#8295A4"}}>Ouvre ton casier pour déposer</span>}
     </div>)}
-   </div>):<p style={{fontSize:12,color:"#8A9AA8"}}>Aucun document partagé.</p>}
+    {!shared.some(d=>d.folder_id===activeFolder)&&<p style={{padding:14,fontSize:12,color:"#8295A4"}}>Ce dossier ne contient pas encore de PDF.</p>}
+   </div> : <div className="dc-folder-grid">
+    {folders.map(f=>{const count=shared.filter(d=>d.folder_id===f.id).length;return <div key={f.id} style={{position:"relative"}}>
+     <button className="dc-folder-card" style={{width:"100%"}} onClick={()=>setActiveFolder(f.id)}><Folder size={34} fill="#F5C96B" color="#D9A441" strokeWidth={1.5}/><strong>{f.name}</strong><small>{count} document{count>1?"s":""}</small></button>
+     {coach&&<button className="dc-icon-btn" title="Supprimer le dossier et ses PDF" disabled={busy} style={{position:"absolute",right:7,top:7,width:27,height:27}} onClick={()=>{if(window.confirm("Supprimer ce dossier et tous les PDF qu’il contient ? Les dossiers personnels déjà créés par les joueuses seront conservés."))run(()=>call("delete_folder",{folderId:f.id}));}}><Trash2 size={13}/></button>}
+    </div>;})}
+    {!folders.length&&<p style={{fontSize:12,color:"#8A9AA8"}}>Aucun dossier partagé pour le moment.</p>}
+   </div>}
   </section>
   <section style={{background:"#fff",border:"1px solid #E1EAF0",borderRadius:14,padding:16}}>
    {!coach&&<div style={{padding:14,background:"#F3F8FB",borderRadius:12,marginBottom:14}}>
