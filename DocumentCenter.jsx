@@ -65,9 +65,9 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
       {c.template_url&&<a href={c.template_url} target="_blank" rel="noreferrer">Télécharger le formulaire</a>}
       {coach&&c.player_url&&<a href={c.player_url} target="_blank" rel="noreferrer">Ouvrir le dépôt joueur</a>}
       {c.final_url&&<a href={c.final_url} target="_blank" rel="noreferrer">Document final</a>}
-      {!coach&&c.status==="to_complete"&&<label style={{cursor:"pointer"}}>Déposer mon PDF<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"player"));e.target.value="";}}/></label>}
-      {coach&&c.status==="to_complete"&&<label style={{cursor:"pointer"}}>Ajouter le formulaire<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"template"));e.target.value="";}}/></label>}
-      {coach&&c.status==="club_processing"&&<label style={{cursor:"pointer"}}>Déposer le document final<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"final"));e.target.value="";}}/></label>}
+      {!coach&&c.status==="to_complete"&&<label className="dc-upload-btn">Déposer mon PDF<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"player"));e.target.value="";}}/></label>}
+      {coach&&c.status==="to_complete"&&<label className="dc-upload-btn">Ajouter le formulaire<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"template"));e.target.value="";}}/></label>}
+      {coach&&c.status==="club_processing"&&<label className="dc-upload-btn">Déposer le document final<input hidden type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>upload(f,c.id,"final"));e.target.value="";}}/></label>}
      </div>
     </article>;}) : <p style={{fontSize:12,color:"#8A9AA8"}}>Aucun dossier pour le moment.</p>
    ) : null}
