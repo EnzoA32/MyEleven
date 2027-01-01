@@ -89,6 +89,28 @@ Deno.serve(async (req) => {
       return json({ ok: true, id });
     }
 
+    if (action === "upload_url" && body.shared === true) {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const name = safeName(String(body.fileName || "document.pdf"));
+      if (!name.toLowerCase().endsWith(".pdf")) return json({ error: "Seuls les PDF sont acceptés." }, 400);
+      const path = `${teamId}/shared/${Date.now()}_${name}`;
+      const { data, error } = await bucket.createSignedUploadUrl(path, { upsert: false });
+      if (error) throw error;
+      return json({ path, token: data.token, signedUrl: data.signedUrl });
+    }
+
+    if (action === "save_shared") {
+      if (!coach) return json({ error: "Action réservée au staff." }, 403);
+      const path = String(body.path || "");
+      if (!path.startsWith(`${teamId}/shared/`)) return json({ error: "Fichier invalide." }, 400);
+      const { error } = await admin.from("team_documents").insert({
+        id: crypto.randomUUID(), team_id: teamId, title: String(body.title || "Document").slice(0,160),
+        category: String(body.category || "Autres").slice(0,60), file_path: path, pinned: !!body.pinned, created_by: userId
+      });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
     if (action === "upload_url") {
       const caseId = String(body.caseId || "");
       const c = await ownsCase(caseId);
