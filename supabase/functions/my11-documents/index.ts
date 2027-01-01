@@ -71,20 +71,23 @@ Deno.serve(async (req) => {
     };
 
     if (action === "list") {
-      let q = admin.from("player_document_cases").select("*").eq("team_id", teamId).order("updated_at", { ascending: false });
-      if (!coach) q = q.eq("player_id", playerId);
-      const { data, error } = await q;
-      if (error) throw error;
-      const cases = await Promise.all((data || []).map(async (c) => ({
+      let data: any[] = [];
+      if (!sharedOnly) {
+        let q = admin.from("player_document_cases").select("*").eq("team_id", teamId).order("updated_at", { ascending: false });
+        if (!coach) q = q.eq("player_id", playerId);
+        const result = await q;
+        if (result.error) throw result.error;
+        data = result.data || [];
+      }
+      const cases = await Promise.all(data.map(async (c) => ({
         ...c,
         template_url: c.template_path ? await sign(c.template_path) : null,
         player_url: coach && c.player_path ? await sign(c.player_path) : null,
         final_url: c.final_path ? await sign(c.final_path) : null,
       })));
-      let shared: unknown[] = [];
       const { data: docs, error: docsError } = await admin.from("team_documents").select("*").eq("team_id", teamId).order("pinned", { ascending: false }).order("created_at", { ascending: false });
       if (docsError) throw docsError;
-      shared = await Promise.all((docs || []).map(async d => ({ ...d, url: await sign(d.file_path) })));
+      const shared = await Promise.all((docs || []).map(async d => ({ ...d, url: await sign(d.file_path) })));
       return json({ cases, shared });
     }
 
