@@ -36,7 +36,7 @@ export default function DocumentCenter({client,teamId,role,currentPlayer,players
    {shared.length?shared.map(d=><div key={d.id} style={{display:"flex",gap:10,alignItems:"center",padding:9,borderTop:"1px solid #EDF1F4"}}><FileText size={17}/><b style={{flex:1,fontSize:13}}>{d.title}</b>{d.pinned&&<Pin size={14}/>}<a href={d.url} target="_blank" rel="noreferrer"><Download size={17}/></a>{coach&&<button onClick={()=>run(()=>call("pin_shared",{documentId:d.id,pinned:!d.pinned}))}>Épingler</button>}</div>):<p style={{fontSize:12,color:"#8A9AA8"}}>Aucun document partagé.</p>}
   </section>
   <section style={{background:"#fff",border:"1px solid #E1EAF0",borderRadius:14,padding:16}}>
-   {!coach&&!lockerKey.trim()&&<div style={{padding:14,background:"#F3F8FB",borderRadius:12,marginBottom:14}}>
+   {!coach&&<div style={{padding:14,background:"#F3F8FB",borderRadius:12,marginBottom:14}}>
     <b style={{display:"block",fontSize:13,color:"#19334C",marginBottom:6}}>Accéder à mon casier</b>
     <p style={{fontSize:12,color:"#7890A2"}}>Entre le code personnel transmis par le staff. Ce code est différent du code de l'équipe.</p>
     <input value={lockerKey} onChange={e=>setLockerKey(e.target.value.trim())} placeholder="Code personnel du casier" style={{width:"100%",maxWidth:360,padding:10,border:"1px solid #DCE7EF",borderRadius:8}}/>
