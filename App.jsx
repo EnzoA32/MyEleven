@@ -824,7 +824,7 @@ function AuthScreen({onAuth,onWantInvite,onWantPlayerLogin}){
       <div style={{background:"#fff",borderRadius:20,padding:32,width:"100%",maxWidth:380,boxShadow:"0 8px 40px rgba(0,0,0,0.08)"}}>
         <div style={{textAlign:"center",marginBottom:26}}>
           <div style={{width:54,height:54,borderRadius:14,background:"#19334C",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}><Shield size={24} color="#00A9E8"/></div>
-          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#172B40",letterSpacing:-0.4}}>Portail équipes</h1>
+          <h1 style={{fontSize:21,fontWeight:800,margin:"0 0 3px",color:"#172B40",letterSpacing:-0.4}}>My Eleven</h1>
           <p style={{color:"#8e8e99",fontSize:12.5,margin:0}}>Tu es ici en tant que...</p>
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:10}}>
