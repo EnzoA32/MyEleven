@@ -4013,7 +4013,7 @@ function SubscriptionGate({isOwner,teamId,team,authUser,onSignOut}){
 }
 
 function NotificationCenter({notifications,onOpen,onMarkAllRead}){
-  const unread=notifications.filter(n=>!n.read_at);\n  useEffect(()=>{if(!("serviceWorker" in navigator))return;navigator.serviceWorker.getRegistration("/").then(reg=>reg?.pushManager.getSubscription()).then(sub=>{if(sub)setPushState("enabled");}).catch(()=>{});},[]);
+  const unread=notifications.filter(n=>!n.read_at);
   return <div>
     <SectionTitle title="Notifications" subtitle={unread.length?`${unread.length} non lue${unread.length>1?"s":""}`:"Tout est à jour"} action={unread.length>0&&<Btn size="sm" variant="ghost" onClick={onMarkAllRead}>Tout marquer comme lu</Btn>}/>
     {!notifications.length?<EmptyState icon={Bell} title="Aucune notification" body="Les nouveaux messages, entraînements, annonces et rappels apparaîtront ici."/>:
@@ -4043,6 +4043,7 @@ function FloatingNotificationBell({notifications,onOpen,teamId,session,player,ac
   const[pushMessage,setPushMessage]=useState("");
   const seenRef=useRef(null);
   const unread=notifications.filter(n=>!n.read_at);
+  useEffect(()=>{if(!("serviceWorker" in navigator))return;navigator.serviceWorker.getRegistration("/").then(reg=>reg?.pushManager.getSubscription()).then(sub=>{if(sub)setPushState("enabled");}).catch(()=>{});},[]);
   useEffect(()=>{
     const ids=new Set(notifications.map(n=>String(n.id)));
     if(seenRef.current===null){seenRef.current=ids;return;}
