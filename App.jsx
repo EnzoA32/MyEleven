@@ -896,6 +896,10 @@ function AuthScreen({onAuth,onWantInvite,onWantPlayerLogin}){
 
 function TeamPicker({teams,authUser,onSelect,onChanged,onSignOut}){
   const[mode,setMode]=useState(teams.length?"list":"create"); // list | create | join
+  // Après le login, la liste des équipes arrive de façon asynchrone.
+  // Si le composant a d’abord été monté avec teams=[], revenir automatiquement
+  // à la liste dès que les équipes du compte sont chargées.
+  useEffect(()=>{if(teams.length>0)setMode("list");},[teams.length]);
   const[personName,setPersonName]=useState("");
   const[name,setName]=useState("");
   const[category,setCategory]=useState("U14");
