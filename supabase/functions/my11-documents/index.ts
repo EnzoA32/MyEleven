@@ -105,6 +105,22 @@ Deno.serve(async (req) => {
       return json({ accessKey });
     }
 
+    if (action === "create_case_from_template") {
+      if (coach || !playerName || !playerId || !lockerKey) return json({ error: "Ouvre ton casier personnel avant de déposer un formulaire." }, 403);
+      const documentId = String(body.documentId || "");
+      const { data: template, error: templateError } = await admin.from("team_documents").select("id,title,category,file_path").eq("id", documentId).eq("team_id", teamId).maybeSingle();
+      if (templateError) throw templateError;
+      if (!template) return json({ error: "Formulaire modèle introuvable." }, 404);
+      const id = crypto.randomUUID();
+      const { error } = await admin.from("player_document_cases").insert({
+        id, team_id: teamId, player_id: playerId, title: template.title,
+        category: template.category || "Général", template_path: template.file_path,
+        status: "to_complete"
+      });
+      if (error) throw error;
+      return json({ ok: true, id });
+    }
+
     if (action === "create_case") {
       if (!coach) return json({ error: "Action réservée au staff." }, 403);
       const { playerId: targetId, title, category = "Administratif" } = body;
