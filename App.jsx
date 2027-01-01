@@ -527,6 +527,7 @@ const NAV_COACH=[
 const NAV_PLAYER=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
+ {id:"chat",label:"Vestiaire",icon:MessageCircle},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"career",label:"Ma progression",icon:Trophy},
  {id:"physical",label:"Préparation physique",icon:Activity},
@@ -3879,7 +3880,7 @@ function CommunicationPage({teamId,team,role,currentPlayer,memberName}){
   async function togglePin(message){const{error:err}=await supabase.rpc("my11_chat_pin_message",{p_team_id:teamId,p_message_id:message.id,p_pinned:!message.pinned});if(err){setError(err.message||"Action impossible.");return;}setMessages(old=>old.map(m=>m.id===message.id?{...m,pinned:!m.pinned}:m));}
   const fmtTime=v=>v?new Date(v).toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"}):"";
   const fmtDate=v=>v?new Date(v+"T12:00:00").toLocaleDateString("fr-BE",{day:"numeric",month:"long"}):"";
-  return <section style={{display:"grid",gridTemplateColumns:"minmax(210px,270px) minmax(0,1fr)",gap:16,minHeight:560}}>
+  return <section className="communication-layout" style={{display:"grid",gridTemplateColumns:"minmax(210px,270px) minmax(0,1fr)",gap:16,minHeight:560}}>
     <aside className="card" style={{padding:14,alignSelf:"start"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:13}}><div><b style={{fontSize:15,color:"#102D45"}}>Discussions</b><div style={{fontSize:11,color:"#8495A5",marginTop:3}}>Les échanges de l'équipe</div></div>{canCreate&&<button onClick={()=>setShowCreate(true)} title="Créer une discussion" style={{border:0,borderRadius:10,background:"#00A6E2",color:"white",width:34,height:34,display:"grid",placeItems:"center",cursor:"pointer"}}><Plus size={17}/></button>}</div>
       {loading?<p style={{fontSize:12,color:"#8192A2"}}>Chargement…</p>:rooms.map(room=><button key={room.id} onClick={()=>setActiveId(room.id)} style={{width:"100%",display:"block",textAlign:"left",padding:"11px 12px",marginBottom:7,borderRadius:12,border:activeId===room.id?"1px solid #00A6E2":"1px solid #E5EDF3",background:activeId===room.id?"#E8F8FE":"#fff",cursor:"pointer",fontFamily:"inherit"}}>
