@@ -52,3 +52,14 @@ comment on table public.player_document_cases is
 'Private player document workflow. Access only through my11-documents Edge Function.';
 comment on table public.team_documents is
 'Private team document library. Access only through my11-documents Edge Function.';
+
+-- Secret individuel du casier : le code n'est jamais stocké en clair.
+create table if not exists public.player_document_access (
+  team_id text not null references public.teams(id) on delete cascade,
+  player_id text not null references public.players(id) on delete cascade,
+  access_key_hash text not null,
+  updated_at timestamptz not null default now(),
+  primary key(team_id,player_id)
+);
+alter table public.player_document_access enable row level security;
+revoke all on public.player_document_access from anon, authenticated;
