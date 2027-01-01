@@ -550,16 +550,19 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 
 const NAV_SECTIONS_COACH=[
  {id:"home",section:"ACCUEIL",items:["dashboard"]},
- {id:"matchday",section:"PRÉPARER & SUIVRE",items:["matches","calendar"]},
- {id:"squad",section:"GÉRER L'EFFECTIF",items:["roster","attendance","profile"]},
- {id:"performance",section:"FAIRE PROGRESSER",items:["career","sessions","physical","challenges"]},
- {id:"club",section:"VIE DU GROUPE",items:["announcements","collective","vacations"]},
+ {id:"matchday",section:"MATCHS",items:["matches"]},
+ {id:"planning",section:"ORGANISATION",items:["calendar","sessions","attendance"]},
+ {id:"squad",section:"MON ÉQUIPE",items:["roster","profile"]},
+ {id:"performance",section:"PROGRESSION",items:["career","physical","challenges"]},
+ {id:"club",section:"COMMUNICATION",items:["announcements","collective","vacations"]},
  {id:"admin",section:"ESPACE CLUB",items:["settings"]}
 ];
 const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"ACCUEIL",items:["dashboard"]},
- {id:"matchday",section:"MATCHS & RENDEZ-VOUS",items:["matches","calendar"]},
+ {id:"matchday",section:"MATCHS",items:["matches"]},
+ {id:"planning",section:"ORGANISATION",items:["calendar"]},
  {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges"]},
+ {id:"profile",section:"MON PROFIL",items:["profile"]},
  {id:"club",section:"VIE DU GROUPE",items:["announcements","collective","vacations"]}
 ];
 
@@ -567,8 +570,8 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
   const allNav=role==="coach"?NAV_COACH:NAV_PLAYER;
   const sections=role==="coach"?NAV_SECTIONS_COACH:NAV_SECTIONS_PLAYER;
   const activeSection=sections.find(g=>g.items.includes(page))?.id||"home";
-  const [expanded,setExpanded]=useState(activeSection);
-  useEffect(()=>{setExpanded(activeSection);},[activeSection]);
+  const [expanded,setExpanded]=useState("all");
+  useEffect(()=>{setExpanded("all");},[activeSection]);
   return(
     <>
       {mobileOpen&&<div className="mobile-overlay" onClick={()=>setMobileOpen(false)} style={{position:"fixed",inset:0,background:"rgba(16,36,58,0.42)",zIndex:199,backdropFilter:"blur(4px)"}}/>}
@@ -593,7 +596,7 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
           {sections.map(group=>{
             const navItems=allNav.filter(n=>group.items.includes(n.id));
             if(!navItems.length)return null;
-            const open=expanded===group.id;
+            const open=true;
             const active=group.items.includes(page);
             const GroupIcon=({home:Home,matchday:CalendarDays,squad:Users,performance:TrendingUp,club:Megaphone,admin:Settings})[group.id]||Package;
             if(group.id==="home"){
@@ -601,8 +604,8 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
               return <button key={group.id} onClick={()=>setPage(item.id)} className={`snav-item nav-home${page===item.id?" active":""}`}><Icon size={17}/><span>{item.label}</span></button>;
             }
             return <div key={group.id} className={`sidebar-group${open?" is-open":""}`}>
-              <button type="button" className={`sidebar-group-trigger${active?" has-active":""}`} aria-expanded={open} onClick={()=>setExpanded(open?"":group.id)}>
-                <GroupIcon size={16}/><span>{group.section}</span><ChevronDown size={14} className="sidebar-group-chevron"/>
+              <button type="button" className={`sidebar-group-trigger${active?" has-active":""}`} aria-expanded="true" onClick={()=>setExpanded("all")}>
+                <GroupIcon size={16}/><span>{group.section}</span>
                 {active&&<i className="sidebar-group-dot"/>}
               </button>
               {open&&<div className="sidebar-group-items">{navItems.map(it=>{
@@ -643,7 +646,7 @@ function MobileTopbar({title,onMenuClick}){
 }
 
 // ── Main Header (MyOnze-style top bar inside white panel) ──
-function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSettings,onSignOut,memberFirstName}){
+function MainHeader({currentTeam,currentPlayer,role,clubLogo,page,allNav,onGoSettings,onGoProfile,onSignOut,memberFirstName}){
   const label=allNav.find(i=>i.id===page)?.label||"";
   const today=new Date().toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
   const todayCap=today.charAt(0).toUpperCase()+today.slice(1);
@@ -2916,6 +2919,27 @@ function PhotoPicker({value,onChange}){
     </>}
   </div>;
 }
+function PlayerSelfProfile({player,actions}){
+  const[form,setForm]=useState({photo:player?.photo||"",position:player?.position||"",number:player?.number??"",phone:player?.phone||player?.parentPhone||"",foot:player?.foot||"Droit",bio:player?.bio||"",preferredNumber:player?.preferredNumber??player?.number??""});
+  const[msg,setMsg]=useState("");
+  useEffect(()=>{if(player)setForm({photo:player.photo||"",position:player.position||"",number:player.number??"",phone:player.phone||player.parentPhone||"",foot:player.foot||"Droit",bio:player.bio||"",preferredNumber:player.preferredNumber??player.number??""});},[player?.id]);
+  if(!player)return <EmptyState icon={UserRound} title="Profil indisponible" body="Aucun profil joueur associé à cette session."/>;
+  const update=(key,value)=>setForm(f=>({...f,[key]:value}));
+  return <div><SectionTitle title="Mon profil" subtitle="Ta fiche personnelle au sein de l'équipe"/><Card>
+    <div style={{display:"flex",alignItems:"center",gap:16,marginBottom:18,flexWrap:"wrap"}}><Avatar player={{...player,...form}} size={82}/><div><h2 style={{margin:"0 0 4px",fontSize:21,color:"#071F35"}}>{player.firstName} {player.lastName}</h2><p style={{margin:0,color:"#688096",fontSize:13}}>Ton espace personnel · #{player.number||"—"} · {player.position||"Poste à définir"}</p></div></div>
+    <PhotoPicker value={form.photo} onChange={v=>update("photo",v)}/>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12,marginTop:16}}>
+      <Field label="Poste"><Select value={form.position} onChange={e=>update("position",e.target.value)}>{POSITIONS.map(p=><option key={p}>{p}</option>)}</Select></Field>
+      <Field label="Numéro de maillot préféré"><Input type="number" value={form.preferredNumber} onChange={e=>update("preferredNumber",e.target.value)}/></Field>
+      <Field label="Pied fort"><Select value={form.foot} onChange={e=>update("foot",e.target.value)}><option>Droit</option><option>Gauche</option><option>Les deux</option></Select></Field>
+      <Field label="Téléphone"><Input value={form.phone} onChange={e=>update("phone",e.target.value)}/></Field>
+    </div>
+    <Field label="Mon parcours / À propos"><TextArea value={form.bio} onChange={e=>update("bio",e.target.value)} placeholder="Ton parcours, tes clubs précédents, tes objectifs, ce que tu aimes dans le football…"/></Field>
+    <Btn variant="primary" onClick={()=>{actions.updatePlayer({...player,...form,preferredNumber:form.preferredNumber===""?null:Number(form.preferredNumber)});setMsg("Profil mis à jour.");}}>Enregistrer mon profil</Btn>
+    <p role="status" style={{fontSize:12,color:"#0876A7",marginTop:8}}>{msg}</p>
+  </Card></div>;
+}
+
 function CoachProfile({authUser,name,state}){
   const[f,setF]=useState({photo:"",role:"",phone:"",bio:""});const[msg,setMsg]=useState("");const[ready,setReady]=useState(false);
   useEffect(()=>{if(!authUser)return;supabase.from("coach_profiles").select("data").eq("user_id",authUser.id).maybeSingle().then(({data,error})=>{
@@ -3519,10 +3543,10 @@ const GlobalStyles=()=>(
     .pitch svg{position:absolute;inset:0;width:100%;height:100%}
     .spot{position:absolute;transform:translate(-50%,-50%);width:19%;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:inherit}
     .spot:disabled{cursor:default}
-    .spot i{width:42px;height:42px;border-radius:50%;background:#fff;color:#10243A;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;overflow:hidden}
+    .spot i{width:46px;height:46px;border-radius:16px;background:linear-gradient(145deg,#FFFFFF,#DDF5FF);color:#071F35;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:850;overflow:hidden;border:2px solid rgba(255,255,255,.92);box-shadow:0 5px 14px rgba(3,25,42,.22);transition:transform .16s ease,box-shadow .16s ease}
     .spot img{width:100%;height:100%;object-fit:cover}
-    .spot.on i{outline:3px solid #fff;background:#19334C;color:#fff}
-    .spot span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#19334C;color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:2px 7px}
+    .spot.on i{outline:3px solid #00A6E2;outline-offset:2px;background:#071F35;color:#fff;transform:translateY(-2px);box-shadow:0 7px 18px rgba(0,166,226,.28)}
+    .spot span{max-width:112%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(7,31,53,.88);color:#F4FAFF;font-size:10px;font-weight:750;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 8px;box-shadow:0 2px 7px rgba(3,25,42,.16)}
     .chooser{background:#fff;border-radius:18px;padding:14px;margin-bottom:14px}
     .chooser>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:10px 0;max-height:220px;overflow-y:auto}
     .chooser>div button{display:flex;align-items:center;gap:7px;border:0;background:#E8EAF4;border-radius:12px;padding:7px;font:600 12px inherit;cursor:pointer;text-align:left}
@@ -4050,7 +4074,7 @@ function App(){
       onSignOut={handleSignOut}
       onTeamDeleted={handleDeleteTeam}
     />:null,
-    profile:role==="coach"?<CoachProfile authUser={authUser} name={myMembership?.memberName} state={state}/>:null,
+    profile:role==="coach"?<CoachProfile authUser={authUser} name={myMembership?.memberName} state={state}/>:<PlayerSelfProfile player={currentPlayer} actions={actions}/>,
     dashboard:<DashboardPage role={role} currentPlayer={currentPlayer} state={state} goTo={setPage}/>,
     matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel}/>,
     calendar:<CalendarPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
@@ -4090,6 +4114,7 @@ function App(){
             currentTeam={teamProfile} currentPlayer={currentPlayer} role={role}
             clubLogo={clubLogo} page={page} allNav={allNavItems}
             onGoSettings={()=>setPage("settings")}
+            onGoProfile={()=>setPage("profile")}
             onSignOut={handleSignOut}
             memberFirstName={myMembership?.memberName?.split(" ")[0]}
           />
