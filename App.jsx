@@ -4029,9 +4029,18 @@ function NotificationCenter({notifications,onOpen,onMarkAllRead}){
 }
 
 
-function FloatingNotificationBell({notifications,onOpen}){
+function urlBase64ToUint8Array(base64String){
+  const padding="=".repeat((4-base64String.length%4)%4);
+  const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=window.atob(base64);
+  return Uint8Array.from([...raw].map(char=>char.charCodeAt(0)));
+}
+
+function FloatingNotificationBell({notifications,onOpen,teamId,session,player,accessCode}){
   const[open,setOpen]=useState(false);
   const[toast,setToast]=useState(null);
+  const[pushState,setPushState]=useState("idle");
+  const[pushMessage,setPushMessage]=useState("");
   const seenRef=useRef(null);
   const unread=notifications.filter(n=>!n.read_at);
   useEffect(()=>{
@@ -4045,18 +4054,49 @@ function FloatingNotificationBell({notifications,onOpen}){
       return()=>clearTimeout(timer);
     }
   },[notifications]);
-  const iconFor=n=>n?.kind==="message"?MessageCircle:n?.kind==="training"?CalendarDays:n?.kind==="announcement"?Megaphone:n?.kind==="attendance_reminder"?ClipboardCheck: n?.kind==="attendance_summary"?ClipboardCheck:Bell;
+  const iconFor=n=>n?.kind==="message"?MessageCircle:n?.kind==="training"?CalendarDays:n?.kind==="announcement"?Megaphone:n?.kind==="attendance_reminder"?ClipboardCheck:n?.kind==="attendance_summary"?ClipboardCheck:Bell;
   const openNotification=n=>{setToast(null);setOpen(false);onOpen(n);};
+  async function enablePush(){
+    try{
+      setPushState("working");setPushMessage("");
+      const vapidKey=import.meta.env.VITE_VAPID_PUBLIC_KEY;
+      if(!vapidKey) throw new Error("La clé publique push n'est pas encore configurée.");
+      if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)) throw new Error("Ce navigateur ne prend pas en charge les notifications push.");
+      if(!teamId||!session) throw new Error("Connecte-toi à ton équipe avant d'activer les notifications.");
+      if(session.role==="player"&&!player?.pin) throw new Error("Le profil joueuse n'est pas chargé. Reconnecte-toi puis réessaie.");
+      const permission=await Notification.requestPermission();
+      if(permission!=="granted") throw new Error("Autorisation refusée dans les réglages du navigateur.");
+      const registration=await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription) subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(vapidKey)});
+      const{error}=await supabase.functions.invoke("my11-push",{body:{
+        action:"subscribe",team_id:teamId,role:session.role,player_id:player?.id||null,
+        player_pin:player?.pin||null,access_code:accessCode||null,subscription:subscription.toJSON()
+      }});
+      if(error) throw error;
+      setPushState("enabled");setPushMessage("Notifications activées sur cet appareil.");
+    }catch(error){
+      setPushState("error");setPushMessage(error?.message||"Impossible d'activer les notifications.");
+    }
+  }
   return <div style={{position:"fixed",right:22,bottom:22,zIndex:650,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,fontFamily:"inherit"}}>
     {toast&&!open&&<button onClick={()=>openNotification(toast)} style={{width:"min(340px,calc(100vw - 32px))",display:"flex",gap:11,alignItems:"flex-start",padding:"13px 15px",borderRadius:16,border:"1px solid #DCE7EF",background:"#fff",boxShadow:"0 12px 36px rgba(20,45,65,.18)",textAlign:"left",cursor:"pointer",color:"#19334C"}}>
       <span style={{width:34,height:34,borderRadius:11,background:"#E8F6FC",color:"#1687B8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{React.createElement(iconFor(toast),{size:17})}</span>
       <span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:12.5,marginBottom:3}}>{toast.title}</b><span style={{fontSize:12,color:"#64748B",lineHeight:1.4,display:"block"}}>{toast.body}</span></span>
       <span onClick={e=>{e.stopPropagation();setToast(null);}} style={{fontSize:17,color:"#94A3B8",lineHeight:1}}>×</span>
     </button>}
-    {open&&<div style={{width:"min(360px,calc(100vw - 32px))",maxHeight:"min(480px,65vh)",overflow:"hidden",borderRadius:18,border:"1px solid #E2E8F0",background:"#fff",boxShadow:"0 16px 48px rgba(20,45,65,.2)",display:"flex",flexDirection:"column"}}>
+    {open&&<div style={{width:"min(360px,calc(100vw - 32px))",maxHeight:"min(520px,70vh)",overflow:"hidden",borderRadius:18,border:"1px solid #E2E8F0",background:"#fff",boxShadow:"0 16px 48px rgba(20,45,65,.2)",display:"flex",flexDirection:"column"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 16px",borderBottom:"1px solid #EEF2F6"}}>
         <div><b style={{fontSize:14,color:"#19334C"}}>Notifications</b><div style={{fontSize:11,color:"#8291A1",marginTop:2}}>{unread.length?unread.length+" non lue"+(unread.length>1?"s":""):"Tout est à jour"}</div></div>
         <button onClick={()=>setOpen(false)} aria-label="Fermer" style={{border:0,background:"#F3F6F8",borderRadius:9,width:29,height:29,fontSize:18,color:"#64748B",cursor:"pointer"}}>×</button>
+      </div>
+      <div style={{padding:"12px 14px",borderBottom:"1px solid #EEF2F6",background:"#FAFCFD"}}>
+        <button onClick={enablePush} disabled={pushState==="working"||pushState==="enabled"} style={{width:"100%",padding:"10px 12px",border:0,borderRadius:11,background:pushState==="enabled"?"#E8F7EF":"#19334C",color:pushState==="enabled"?"#18794E":"#fff",fontWeight:700,fontSize:12,cursor:pushState==="enabled"?"default":"pointer",opacity:pushState==="working"?.7:1}}>
+          {pushState==="working"?"Activation…":pushState==="enabled"?"✓ Notifications activées":"Activer les notifications sur cet appareil"}
+        </button>
+        {pushMessage&&<div style={{fontSize:11,color:pushState==="error"?"#B42318":"#64748B",marginTop:7,lineHeight:1.4}}>{pushMessage}</div>}
+        <div style={{fontSize:10.5,color:"#8291A1",marginTop:6}}>Autorise les notifications dans ton navigateur pour recevoir les alertes même lorsque My Eleven est fermé.</div>
       </div>
       <div style={{overflowY:"auto",padding:9}}>
         {!notifications.length?<div style={{padding:24,textAlign:"center",fontSize:12,color:"#8291A1"}}>Aucune notification pour le moment.</div>:notifications.slice(0,12).map(n=>{
@@ -4075,7 +4115,6 @@ function FloatingNotificationBell({notifications,onOpen}){
     </button>
   </div>;
 }
-
 function App(){
   const[loaded,setLoaded]=useState(false);
   const[authUser,setAuthUser]=useState(null);        // Supabase auth user (staff only)
@@ -4471,7 +4510,7 @@ function App(){
           </nav>
         </div>
       </div>
-      <FloatingNotificationBell notifications={notifications} onOpen={n=>{if(n.id&&!n.read_at)markNotificationRead(n.id);setPage(n.target_page||"dashboard");}}/>
+      <FloatingNotificationBell notifications={notifications} onOpen={n=>{if(n.id&&!n.read_at)markNotificationRead(n.id);setPage(n.target_page||"dashboard");}} teamId={teamId} session={session} player={session?.role==="player"?state.players.find(p=>p.id===session.playerId):null} accessCode={teamProfile?.playerAccessCode}/>
       {dbError&&<div style={{position:"fixed",left:"50%",bottom:22,transform:"translateX(-50%)",background:"#19334C",color:"#fff",padding:"12px 20px",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.3)",fontSize:13,fontWeight:600,zIndex:500,maxWidth:"90vw",display:"flex",alignItems:"center",gap:10}}>
         <AlertCircle size={16} color="#f87171" style={{flexShrink:0}}/>
         <span>{dbError}</span>
