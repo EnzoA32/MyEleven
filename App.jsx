@@ -1332,7 +1332,7 @@ function SharedMonthCalendar({trainings=[],matches=[],selectedDate=isoToday(),on
       {Array.from({length:firstOffset},(_,i)=><span className="shared-calendar-empty" key={"empty"+i}/>)}
       {Array.from({length:count},(_,i)=>{
         const date=toIso(i+1),hasTraining=trainingDates.has(date),hasMatch=matchDates.has(date);
-        return <button type="button" key={date} className={`shared-calendar-day ${date===selectedDate?"is-selected":""} ${date===isoToday()?"is-today":""}`} onClick={e=>{e.stopPropagation();onSelect?.(date);}}>
+        return <button type="button" key={date} className={`shared-calendar-day ${hasTraining?"is-training":""} ${hasMatch?"is-match":""} ${date===selectedDate?"is-selected":""} ${date===isoToday()?"is-today":""}`} aria-label={`${date}${hasTraining?", entraînement":""}${hasMatch?", match":""}`} onClick={e=>{e.stopPropagation();onSelect?.(date);}}>
           <span>{i+1}</span><i className="calendar-markers">{hasTraining&&<b className="training-marker"/>}{hasMatch&&<b className="match-marker"/>}</i>
         </button>;
       })}
@@ -1691,19 +1691,20 @@ function ClubCrest({logo,size=44}){
 
 function Pitch({rows,ids,players,active,onSlot,onDrop}){
   let n=0;
-  return<div className="pitch">
-    <svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.2">
+  return <div className="pitch">
+    <svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="rgba(255,255,255,.38)" strokeWidth="1.2">
       <rect x="8" y="8" width="184" height="284"/><path d="M8 150H192"/><circle cx="100" cy="150" r="30"/>
       <rect x="48" y="8" width="104" height="44"/><rect x="48" y="248" width="104" height="44"/>
       <rect x="76" y="8" width="48" height="16"/><rect x="76" y="276" width="48" height="16"/>
     </svg>
     {rows.flatMap((count,r)=>Array.from({length:count},(_,k)=>{
       const slot=n++,p=players.find(x=>x.id===ids[slot]);
-      return<button key={slot} type="button" disabled={!onSlot} className={`spot ${active===slot?"on":""}`}
-        style={{left:`${(k+0.5)/count*100}%`,top:`${90-r*(80/(rows.length-1))}%`}} onClick={()=>onSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const pid=e.dataTransfer.getData("text/player-id");if(pid)onDrop?.(slot,pid);}}>
-        <i>{p?.photo?<img src={p.photo} alt=""/>:p?<UserRound size={23} strokeWidth={1.8}/>:<Plus size={19}/>}</i>
-        {p&&<span>{p.lastName}</span>}
-      </button>;}))}
+      return <button key={slot} type="button" disabled={!onSlot} className={`pitch-slot ${active===slot?"is-active":""} ${p?"has-player":"is-empty"}`}
+        style={{left:`${(k+.5)/count*100}%`,top:`${90-r*(80/(rows.length-1))}%`}} onClick={()=>onSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const pid=e.dataTransfer.getData("text/player-id");if(pid)onDrop?.(slot,pid);}}>
+        <span className="pitch-avatar">{p?.photo?<img src={p.photo} alt=""/>:p?<UserRound size={19} strokeWidth={1.8}/>:<UserRound size={19} strokeWidth={1.7}/>}</span>
+        {p?<span className="pitch-player-name">{p.lastName}</span>:<span className="pitch-empty-label">Ajouter</span>}
+      </button>;
+    }))}
   </div>;
 }
 
@@ -3778,7 +3779,47 @@ const GlobalStyles=()=>(
     .spot.on i{background:#C9F0FF!important;border:2px solid #00A6E2!important;outline:2px solid rgba(0,166,226,.35)!important;outline-offset:2px;transform:scale(1.06);color:#075B7E!important}
     .spot span{max-width:100%;font-size:9px!important;padding:3px 7px!important;border-radius:999px!important}
     @media(max-width:768px){.sidebar-profile-cta{margin-bottom:10px}.spot{width:18%!important}.spot i{width:36px!important;height:36px!important}}
-  `}</style>
+  `}    /* Calendrier : les séances doivent être visibles au premier regard */
+    .shared-calendar{width:100%;background:#FFFFFF;border:1px solid #DCE7EF;border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 5px 18px rgba(7,31,53,.045)}
+    .shared-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .shared-calendar-head strong{font-size:16px;font-weight:800;color:#102D45;text-transform:capitalize}
+    .shared-calendar-controls{display:flex;align-items:center;gap:6px}
+    .shared-calendar-controls button{border:1px solid #DCE7EF;background:#F5F8FB;color:#19334C;border-radius:9px;min-width:32px;height:32px;padding:0 9px;font:700 12px inherit;cursor:pointer}
+    .shared-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+    .shared-calendar-weekday{display:flex;align-items:center;justify-content:center;height:25px;color:#00A6E2;font-size:10px;font-weight:850;letter-spacing:.5px}
+    .shared-calendar-empty{min-height:54px}
+    .shared-calendar-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:54px;border:1px solid transparent;border-radius:12px;background:#F2F6F9;color:#24445D;font:650 12px inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+    .shared-calendar-day>span{font-size:12px;line-height:1}
+    .shared-calendar-day.is-training{background:#DDF5FF;border:1px solid #8DDCF7;color:#075B7E;font-weight:850;box-shadow:inset 0 0 0 1px rgba(0,166,226,.08)}
+    .shared-calendar-day.is-training>span{color:#007EAE}
+    .shared-calendar-day.is-training::after{content:"SÉANCE";font-size:7px;letter-spacing:.35px;font-weight:900;color:#0876A7;line-height:1}
+    .shared-calendar-day.is-match{box-shadow:inset 0 -3px 0 #19334C}
+    .shared-calendar-day.is-selected{background:#0D304A;border-color:#00A6E2;color:#FFFFFF;box-shadow:0 4px 12px rgba(7,31,53,.17)}
+    .shared-calendar-day.is-selected>span,.shared-calendar-day.is-selected::after{color:#FFFFFF}
+    .shared-calendar-day.is-selected.is-training{background:#087BA8;border-color:#00A6E2}
+    .shared-calendar-day.is-today:not(.is-selected){outline:1px solid #00A6E2;outline-offset:-2px}
+    .calendar-markers{display:flex;align-items:center;justify-content:center;gap:3px;height:5px}
+    .calendar-markers .training-marker{width:5px;height:5px;border-radius:50%;background:#00A6E2}
+    .calendar-markers .match-marker{width:5px;height:5px;border-radius:50%;background:#19334C}
+    .shared-calendar-legend{display:flex;gap:14px;align-items:center;margin-top:11px;color:#6D8395;font-size:10px}
+    .shared-calendar-legend span{display:flex;align-items:center;gap:5px}
+    .shared-calendar-legend .training-marker,.shared-calendar-legend .match-marker{display:inline-block;width:7px;height:7px;border-radius:50%}
+    .shared-calendar-legend .training-marker{background:#00A6E2}.shared-calendar-legend .match-marker{background:#19334C}
+    .shared-calendar.is-compact{padding:12px;border-radius:16px}
+    .shared-calendar.is-compact .shared-calendar-day{min-height:38px;border-radius:9px}
+    .shared-calendar.is-compact .shared-calendar-day.is-training::after{content:"";width:5px;height:5px;border-radius:50%;background:#00A6E2}
+    .pitch{max-width:350px!important;border-radius:24px!important;background:repeating-linear-gradient(180deg,#218064 0%,#218064 16.66%,#1B7658 16.66%,#1B7658 33.33%)!important;box-shadow:0 12px 28px rgba(7,31,53,.16);border:1px solid rgba(255,255,255,.2)}
+    .pitch-slot{position:absolute!important;transform:translate(-50%,-50%)!important;width:68px!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#FFFFFF!important;cursor:pointer!important;z-index:2}
+    .pitch-slot:disabled{opacity:1!important;cursor:default!important}
+    .pitch-avatar{display:flex!important;align-items:center!important;justify-content:center!important;width:39px!important;height:39px!important;min-width:39px!important;border-radius:50%!important;overflow:hidden!important;background:#EAF8FD!important;color:#0876A7!important;border:2px solid rgba(255,255,255,.96)!important;box-shadow:0 4px 12px rgba(3,25,42,.25)!important;transition:transform .16s,background .16s,border-color .16s}
+    .pitch-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+    .pitch-slot.is-empty .pitch-avatar{background:rgba(239,249,253,.96)!important;color:#0876A7!important;border:1.5px dashed rgba(255,255,255,.95)!important}
+    .pitch-slot.is-empty .pitch-avatar svg{opacity:.82}
+    .pitch-slot.is-active .pitch-avatar{background:#BDEEFF!important;border-color:#00A6E2!important;transform:scale(1.12);box-shadow:0 0 0 4px rgba(0,166,226,.25),0 5px 14px rgba(3,25,42,.25)!important}
+    .pitch-player-name{max-width:78px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;padding:3px 7px!important;border-radius:999px!important;background:rgba(7,31,53,.88)!important;border:1px solid rgba(255,255,255,.22)!important;color:#FFFFFF!important;font-size:9px!important;font-weight:800!important;line-height:1.15!important}
+    .pitch-empty-label{color:rgba(255,255,255,.85)!important;font-size:8px!important;font-weight:700!important;line-height:1!important;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+    @media(max-width:768px){.shared-calendar{padding:11px}.shared-calendar-day{min-height:45px}.shared-calendar-day.is-training::after{font-size:6px}.pitch{max-width:310px!important}.pitch-avatar{width:35px!important;height:35px!important;min-width:35px!important}.pitch-slot{width:58px!important}}
+</style>
 );
 
 const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
