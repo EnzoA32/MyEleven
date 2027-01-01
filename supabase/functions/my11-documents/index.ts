@@ -40,17 +40,23 @@ Deno.serve(async (req) => {
     const playerId = typeof body.playerId === "string" ? body.playerId : "";
     const lockerKey = typeof body.lockerKey === "string" ? body.lockerKey.trim() : "";
     let playerName = "";
-    if (!coach && playerId && lockerKey) {
+    let sharedOnly = false;
+    if (!coach) {
       const { data: teamAccess } = await admin.from("teams").select("player_access_code").eq("id", teamId).maybeSingle();
-      if (!teamAccess || String(teamAccess.player_access_code || "").toUpperCase() !== String(body.accessCode || "").trim().toUpperCase()) return json({ error: "Code équipe invalide." }, 403);
-      const keyHash = await hashKey(lockerKey);
-      const { data: keyRow } = await admin.from("player_document_access").select("player_id").eq("team_id", teamId).eq("player_id", playerId).eq("access_key_hash", keyHash).maybeSingle();
-      if (keyRow) {
-        const { data: player } = await admin.from("players").select("id,first_name,last_name").eq("team_id", teamId).eq("id", playerId).maybeSingle();
-        if (player) playerName = [player.first_name, player.last_name].filter(Boolean).join(" ");
+      const validTeamCode = !!teamAccess && String(teamAccess.player_access_code || "").toUpperCase() === String(body.accessCode || "").trim().toUpperCase();
+      if (!validTeamCode) return json({ error: "Code équipe invalide." }, 403);
+      if (playerId && lockerKey) {
+        const keyHash = await hashKey(lockerKey);
+        const { data: keyRow } = await admin.from("player_document_access").select("player_id").eq("team_id", teamId).eq("player_id", playerId).eq("access_key_hash", keyHash).maybeSingle();
+        if (keyRow) {
+          const { data: player } = await admin.from("players").select("id,first_name,last_name").eq("team_id", teamId).eq("id", playerId).maybeSingle();
+          if (player) playerName = [player.first_name, player.last_name].filter(Boolean).join(" ");
+        }
+      } else if (action === "list") {
+        sharedOnly = true;
       }
     }
-    if (!coach && !playerName) return json({ error: "Code de casier invalide. Demande le code personnel au staff." }, 403);
+    if (!coach && !playerName && !sharedOnly) return json({ error: "Code de casier invalide. Demande le code personnel au staff." }, 403);
 
     const bucket = admin.storage.from("my11-private-documents");
     const ownsCase = async (caseId: string) => {
