@@ -3763,7 +3763,6 @@ const GlobalStyles=()=>(
     .week button.on b{color:#FFFFFF}
     .week button.on .week-training-label{background:#164E6B;color:#CFF3FF}
     @media(max-width:768px){.week{gap:4px!important}.week button{min-height:68px;border-radius:12px!important}.week button .week-training-label{font-size:7px;padding:3px 4px}}
-  `}
     /* Profil personnel en tête de navigation */
     .sidebar-profile-cta{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;margin:0 0 15px;border:1px solid rgba(133,190,220,.2);border-radius:14px;background:rgba(24,70,97,.58);color:#F5FAFF;text-align:left;cursor:pointer;font-family:inherit;transition:background .16s,border-color .16s}
     .sidebar-profile-cta:hover,.sidebar-profile-cta.active{background:#164762;border-color:rgba(0,166,226,.5)}
@@ -3779,7 +3778,7 @@ const GlobalStyles=()=>(
     .spot.on i{background:#C9F0FF!important;border:2px solid #00A6E2!important;outline:2px solid rgba(0,166,226,.35)!important;outline-offset:2px;transform:scale(1.06);color:#075B7E!important}
     .spot span{max-width:100%;font-size:9px!important;padding:3px 7px!important;border-radius:999px!important}
     @media(max-width:768px){.sidebar-profile-cta{margin-bottom:10px}.spot{width:18%!important}.spot i{width:36px!important;height:36px!important}}
-</style>
+  `}</style>
 );
 
 const initialState={trainings:[],players:[],weeklyGoals:[],kmLogs:{},kmProofs:{},collectiveGoal:{targetKm:250},attendanceConfirm:{},attendanceReasons:{},vacations:[],sessions:[],challenges:[],challengeCompletions:[],matches:[],matchEvents:[],announcements:[],timeTrials:[],objectiveHistory:[],manualBadges:[],lineups:{},convocations:{}};
