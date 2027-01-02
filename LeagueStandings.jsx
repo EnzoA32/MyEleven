@@ -181,6 +181,28 @@ function mergeStandingsWithNewMatches(baseStandings, matches) {
     b.points - a.points || b.gd - a.gd || b.gf - a.gf || b.wins - a.wins || a.name.localeCompare(b.name, "fr")
   ).map((team, index) => ({ ...team, position: index + 1 }));
 }
+export function getHensiesFoot24Matches(playedHtml, upcomingHtml) {
+  const all = [...parseMatches(playedHtml || "", "played"), ...parseMatches(upcomingHtml || "", "upcoming")];
+  const byKey = new Map();
+  for (const match of all) {
+    const isHome = match.home === "RUS Hensies", isAway = match.away === "RUS Hensies";
+    if (!isHome && !isAway) continue;
+    const timestamp = matchDateValue(match.date);
+    if (!Number.isFinite(timestamp)) continue;
+    const date = new Date(timestamp);
+    const isoDate = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    const opponent = isHome ? match.away : match.home;
+    const key = isoDate + "|" + normalize(opponent);
+    const previous = byKey.get(key);
+    byKey.set(key, {
+      id: "f24_" + isoDate.replace(/-/g, "") + "_" + normalize(opponent).slice(0, 24),
+      date: isoDate, opponent, type: "championship", venue: isHome ? "Domicile" : "Extérieur",
+      address: "", scoreUs: previous?.scoreUs ?? (match.score ? (isHome ? match.score[0] : match.score[1]) : null),
+      scoreThem: previous?.scoreThem ?? (match.score ? (isHome ? match.score[1] : match.score[0]) : null), opponentLogo: ""
+    });
+  }
+  return [...byKey.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 function buildStandings(matches) {
   const table = new Map(TEAMS.map(team => [team.name, { ...team, played: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, points: 0 }]));
   for (const match of matches) {
