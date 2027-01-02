@@ -51,7 +51,7 @@ function getDateLabel(doc, node) {
   };
   const month = Object.keys(monthNames).find(name => monthYear.includes(name));
   const year = monthYear.match(/20\d{2}/)?.[0];
-  const day = (node.textContent || "").match(/\b(?:ma|di|wo|do|vr|za|zo|lun|mar|mer|jeu|ven|sam|dim)\.?\s+(\d{1,2})\b/i)?.[1];
+  const day = (node.textContent || "").match(/\b(?:ma|di|wo|do|vr|sa|su|za|zo|lun|mar|mer|jeu|ven|sam|dim)\.?\s+(\d{1,2})\b/i)?.[1];
   if (month && year && day) return year + "-" + String(monthNames[month]).padStart(2, "0") + "-" + String(Number(day)).padStart(2, "0");
   return previous && !/fixtures|played|upcoming|dames 2|matches/i.test(previous) ? previous : "";
 }
