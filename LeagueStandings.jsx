@@ -1,0 +1,174 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { RefreshCw, Trophy, CalendarDays, Clock3, ExternalLink, AlertCircle, CheckCircle2 } from "lucide-react";
+
+const FOOT24_URL = "https://www.foot24.be/fr/competitions/dames-2-prov-a-7";
+const TEAMS = [
+  { name: "CS Pays Vert Ostiches-Ath", aliases: ["CS PAYS VERT OSTICHES-ATH", "CS PAYS VERT OSTICHES ATH"] },
+  { name: "RUS Hensies", aliases: ["R. UNION SPORTIVE HENSIES", "UNION SPORTIVE HENSIES"] },
+  { name: "Entente Mons Nord", aliases: ["R. ENTENTE MONS NORD", "ENTENTE MONS NORD"] },
+  { name: "Exc. Bievene", aliases: ["R. EXC. BIEVENE", "EXC. BIEVENE"] },
+  { name: "RFC Wiersien", aliases: ["RFC. WIERSIEN", "RFC WIERSIEN"] },
+  { name: "AS Obigies", aliases: ["AS. OBIGIES", "AS OIGIES", "AS OBIGIES"] },
+  { name: "JS Meslin Grand Marais", aliases: ["JS. MESLIN - GRAND MARAIS", "JS MESLIN GRAND MARAIS"] },
+  { name: "AS Havinnes", aliases: ["ASS. SP. CLUB HAVINNES", "AS HAVINNES", "SP CLUB HAVINNES"] },
+  { name: "FC Enghien", aliases: ["FC. ENGHIENNOIS", "FC ENGHIENNOIS", "FC ENGHIEN"] },
+  { name: "Lessines Acren", aliases: ["ENTENTE ACREN LESSINES", "LESSINES ACREN"] },
+  { name: "Baudour ASC", aliases: ["BAUDOUR ASC."] },
+  { name: "RSC Wasmes", aliases: ["RSC. WASMES", "RSC WASMES"] }
+];
+const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function canonicalTeam(raw) {
+  const key = normalize(raw);
+  return TEAMS.find(team => team.aliases.some(alias => normalize(alias) === key || (key.length > 8 && normalize(alias).includes(key))))?.name || null;
+}
+function anchorTeam(anchor) {
+  const text = (anchor.textContent || "").trim();
+  const imageAlt = anchor.querySelector("img")?.getAttribute("alt") || "";
+  const title = anchor.getAttribute("title") || "";
+  return canonicalTeam(text && text.toLowerCase() !== "image" ? text : imageAlt || title);
+}
+function getDateLabel(doc, node) {
+  const headings = [...doc.querySelectorAll("h2,h3,h4,time")];
+  let previous = "";
+  for (const heading of headings) {
+    if (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) previous = (heading.textContent || "").trim();
+    else break;
+  }
+  return previous && !/fixtures|played|upcoming|dames 2|matches/i.test(previous) ? previous : "";
+}
+function extractScore(container) {
+  const scoreElements = [...container.querySelectorAll("[class*='score'],[class*='result'],[data-score]")];
+  for (const element of scoreElements) {
+    const match = (element.textContent || "").trim().match(/^(\d{1,2})\s*(?:-|–|:)\s*(\d{1,2})$/);
+    if (match) return [Number(match[1]), Number(match[2])];
+    const leaves = [...element.querySelectorAll("*")].filter(el => el.children.length === 0).map(el => (el.textContent || "").trim()).filter(t => /^\d{1,2}$/.test(t));
+    if (leaves.length >= 2) return [Number(leaves[0]), Number(leaves[1])];
+  }
+  const combined = (container.textContent || "").match(/\b(\d{1,2})\s*[-–]\s*(\d{1,2})\b/);
+  if (combined) return [Number(combined[1]), Number(combined[2])];
+  const leaves = [...container.querySelectorAll("*")].filter(el => el.children.length === 0).map(el => (el.textContent || "").trim()).filter(t => /^\d{1,2}$/.test(t));
+  return leaves.length >= 2 ? [Number(leaves[0]), Number(leaves[1])] : null;
+}
+function parseMatches(html, mode) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const anchors = [...doc.querySelectorAll('a[href*="/clubs/"]')];
+  const matches = [];
+  const seenNodes = new WeakSet();
+  for (const anchor of anchors) {
+    let container = anchor.parentElement;
+    for (let depth = 0; container && depth < 9 && container !== doc.body; depth++, container = container.parentElement) {
+      const teamByName = new Map();
+      for (const link of container.querySelectorAll('a[href*="/clubs/"]')) {
+        const name = anchorTeam(link);
+        if (name && !teamByName.has(name)) teamByName.set(name, link);
+      }
+      if (teamByName.size > 2) break;
+      if (teamByName.size !== 2) continue;
+      const teams = [...teamByName.keys()];
+      const score = extractScore(container);
+      if (mode === "played" && !score) continue;
+      if (mode === "upcoming" && score) continue;
+      if (seenNodes.has(container)) break;
+      seenNodes.add(container);
+      const date = getDateLabel(doc, container);
+      const item = { home: teams[0], away: teams[1], date, score };
+      const key = [date, item.home, item.away, score ? score.join("-") : ""].join("|");
+      if (!matches.some(match => match.key === key)) matches.push({ ...item, key });
+      break;
+    }
+  }
+  return matches;
+}
+function buildStandings(matches) {
+  const table = new Map(TEAMS.map(team => [team.name, { ...team, played: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, points: 0 }]));
+  for (const match of matches) {
+    if (!match.score || !table.has(match.home) || !table.has(match.away)) continue;
+    const home = table.get(match.home), away = table.get(match.away);
+    const [hg, ag] = match.score;
+    home.played++; away.played++;
+    home.gf += hg; home.ga += ag; away.gf += ag; away.ga += hg;
+    if (hg > ag) { home.wins++; home.points += 3; away.losses++; }
+    else if (hg < ag) { away.wins++; away.points += 3; home.losses++; }
+    else { home.draws++; away.draws++; home.points++; away.points++; }
+  }
+  return [...table.values()].map(team => ({ ...team, gd: team.gf - team.ga }))
+    .sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || b.wins - a.wins || a.name.localeCompare(b.name, "fr"));
+}
+function shortName(name) {
+  return ({ "CS Pays Vert Ostiches-Ath": "CS Pays Vert", "RUS Hensies": "RUS Hensies", "Entente Mons Nord": "Mons Nord", "Exc. Bievene": "Bievene", "RFC Wiersien": "Wiersien", "AS Obigies": "Obigies", "JS Meslin Grand Marais": "JS Meslin", "AS Havinnes": "Havinnes", "FC Enghien": "FC Enghien", "Lessines Acren": "Lessines Acren", "Baudour ASC": "Baudour", "RSC Wasmes": "Wasmes" })[name] || name;
+}
+export default function LeagueStandings({ teamName }) {
+  const [played, setPlayed] = useState([]);
+  const [upcoming, setUpcoming] = useState([]);
+  const [updatedAt, setUpdatedAt] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [tab, setTab] = useState("table");
+  const [sourceCount, setSourceCount] = useState(0);
+  async function refresh() {
+    setLoading(true); setError("");
+    try {
+      const response = await fetch("/api/foot24-division");
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Erreur de synchronisation Foot24.");
+      const playedMatches = parseMatches(payload.playedHtml || "", "played");
+      const upcomingMatches = parseMatches(payload.upcomingHtml || "", "upcoming");
+      if (playedMatches.length < 1) throw new Error("Foot24 a répondu, mais My Eleven n'a pas reconnu les résultats. Le classement n'a pas été modifié.");
+      setPlayed(playedMatches);
+      setUpcoming(upcomingMatches);
+      setUpdatedAt(payload.fetchedAt || new Date().toISOString());
+      setSourceCount(playedMatches.length);
+    } catch (e) {
+      setError(e.message || "Impossible de charger le classement.");
+    } finally { setLoading(false); }
+  }
+  useEffect(() => { refresh(); }, []);
+  const standings = useMemo(() => buildStandings(played), [played]);
+  const recent = useMemo(() => [...played].reverse().slice(0, 10), [played]);
+  const myPosition = standings.findIndex(team => team.name === "RUS Hensies") + 1;
+  return <div style={{ maxWidth: 1120, margin: "0 auto", color: "#19334C" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+      <div>
+        <p style={{ margin: "0 0 4px", color: "#0785B6", fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase" }}>Championnat · Saison 2026–2027</p>
+        <h1 style={{ margin: 0, fontSize: 27, fontWeight: 900, letterSpacing: -0.7 }}>Classement</h1>
+        <p style={{ margin: "5px 0 0", color: "#8295A4", fontSize: 12 }}>{teamName || "RUS Hensies"} · Dames 2 ProvincieA</p>
+      </div>
+      <button onClick={refresh} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "1px solid #DCE7EF", background: "#fff", borderRadius: 10, padding: "9px 12px", color: "#29485F", fontWeight: 800, fontSize: 12, cursor: "pointer", opacity: loading ? .6 : 1 }}>
+        <RefreshCw size={15} style={{ animation: loading ? "spin 1s linear infinite" : "none" }} /> Actualiser
+      </button>
+    </div>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+      <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>ÉQUIPES</div><b style={{ fontSize: 20 }}>{TEAMS.length}</b></div>
+      <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>MATCHS COMPTÉS</div><b style={{ fontSize: 20 }}>{sourceCount}</b></div>
+      <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>POSITION RUS</div><b style={{ fontSize: 20 }}>{myPosition || "—"}<small style={{ fontSize: 11, color: "#8295A4" }}> / 12</small></b></div>
+    </div>
+    {error && <div style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: 12, borderRadius: 11, background: "#FFF4F2", color: "#A8322A", fontSize: 12, marginBottom: 13 }}><AlertCircle size={17} style={{ flexShrink: 0 }} /><span>{error}</span></div>}
+    <div style={{ display: "flex", gap: 6, padding: 4, background: "#EEF3F6", borderRadius: 11, width: "fit-content", marginBottom: 13 }}>
+      {[["table", "Classement"], ["results", "Résultats"], ["upcoming", "À venir"]].map(([key, label]) => <button key={key} onClick={() => setTab(key)} style={{ border: 0, borderRadius: 8, padding: "8px 12px", background: tab === key ? "#fff" : "transparent", color: tab === key ? "#19334C" : "#7A8E9E", fontWeight: 800, fontSize: 11, cursor: "pointer", boxShadow: tab === key ? "0 1px 4px rgba(20,40,60,.08)" : "none" }}>{label}</button>)}
+    </div>
+    {loading && !played.length ? <div style={{ padding: 30, textAlign: "center", color: "#8295A4" }}><RefreshCw size={20} /> <p>Récupération des résultats Foot24…</p></div> :
+      tab === "table" ? <div style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 14, overflow: "hidden" }}>
+        <div style={{ padding: "13px 15px", borderBottom: "1px solid #EDF1F4", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><b style={{ fontSize: 13 }}>Dames 2 ProvincieA</b><span style={{ fontSize: 10, color: "#8295A4" }}>3 pts victoire · 1 pt nul</span></div>
+        <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 690, fontSize: 11 }}>
+          <thead><tr style={{ background: "#F7F9FA", color: "#8295A4", textAlign: "center" }}>{["#", "Équipe", "MJ", "V", "N", "D", "BP", "BC", "Diff", "Pts"].map(label => <th key={label} style={{ padding: "10px 7px", fontSize: 10, fontWeight: 900 }}>{label}</th>)}</tr></thead>
+          <tbody>{standings.map((team, index) => <tr key={team.name} style={{ background: team.name === "RUS Hensies" ? "#EAF7FC" : "#fff", borderTop: "1px solid #EDF1F4", fontWeight: team.name === "RUS Hensies" ? 900 : 600 }}>
+            <td style={{ padding: "11px 8px", textAlign: "center", color: index < 3 ? "#0785B6" : "#8295A4" }}>{index + 1}</td>
+            <td style={{ padding: "11px 9px", whiteSpace: "nowrap", minWidth: 155 }}>{team.name}{team.name === "RUS Hensies" && <span style={{ marginLeft: 6, fontSize: 9, color: "#0785B6" }}>MON ÉQUIPE</span>}</td>
+            {[team.played, team.wins, team.draws, team.losses, team.gf, team.ga, team.gd, team.points].map((value, i) => <td key={i} style={{ padding: "11px 7px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: i === 7 ? "#19334C" : "#61788A" }}>{value > 0 && i === 6 ? "+" + value : value}</td>)}
+          </tr>)}</tbody>
+        </table></div>
+      </div> :
+      tab === "results" ? <div style={{ display: "grid", gap: 8 }}>{recent.map((match, index) => <div key={match.key} style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 11, padding: "11px 13px", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 11, fontWeight: match.home === "RUS Hensies" ? 900 : 650, textAlign: "right" }}>{shortName(match.home)}</span><b style={{ fontSize: 14, background: "#F0F4F7", borderRadius: 8, padding: "6px 9px", fontVariantNumeric: "tabular-nums" }}>{match.score?.[0]} - {match.score?.[1]}</b><span style={{ fontSize: 11, fontWeight: match.away === "RUS Hensies" ? 900 : 650 }}>{shortName(match.away)}</span>
+      </div>)}</div> :
+      <div style={{ display: "grid", gap: 8 }}>{upcoming.slice(0, 20).map(match => <div key={match.key} style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 11, padding: "11px 13px", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 11, fontWeight: match.home === "RUS Hensies" ? 900 : 650, textAlign: "right" }}>{shortName(match.home)}</span><span style={{ fontSize: 10, color: "#8295A4" }}>{match.date || "À venir"}</span><span style={{ fontSize: 11, fontWeight: match.away === "RUS Hensies" ? 900 : 650 }}>{shortName(match.away)}</span>
+      </div>)}
+      {!upcoming.length && <p style={{ color: "#8295A4", fontSize: 12 }}>Le calendrier des prochaines rencontres sera affiché dès que Foot24 publiera les affiches.</p>}</div>}
+    <div style={{ marginTop: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", color: "#8295A4", fontSize: 10 }}>
+      <span>{updatedAt ? "Mis à jour le " + new Date(updatedAt).toLocaleString("fr-BE") : "Source : Foot24"}</span>
+      <a href={FOOT24_URL} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#0785B6", textDecoration: "none", fontWeight: 800 }}>Voir Foot24 <ExternalLink size={12} /></a>
+    </div>
+    <p style={{ margin: "8px 0 0", color: "#A0AEB9", fontSize: 10, lineHeight: 1.45 }}>Classement calculé automatiquement à partir des résultats publiés pour les 12 clubs de cette division. Les autres équipes et compétitions Foot24 sont ignorées.</p>
+  </div>;
+}
