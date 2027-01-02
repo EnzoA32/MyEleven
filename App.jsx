@@ -139,7 +139,7 @@ function defaultSeasonLabel(){
 }
 function mapTeamRow(t,role,label,name){
   return{
-    id:t.id,name:t.name,category:t.category,coachPin:t.coach_pin||"1234",logoUrl:t.logo_url||"",
+    id:t.id,name:t.name,ownerId:t.owner_id||null,category:t.category,coachPin:t.coach_pin||"1234",logoUrl:t.logo_url||"",
     seasonLabel:t.season_label||defaultSeasonLabel(),
     role:role||"owner",
     label:label||(role==="owner"?"Entraîneur principal (T1)":"Entraîneur adjoint (T2)"),
@@ -164,7 +164,8 @@ async function fetchMyTeams(userId){
   const byId = new Map();
   for(const row of membersResult.data||[]){
     if(!row.teams) continue;
-    byId.set(row.teams.id,mapTeamRow(row.teams,row.role,row.label,row.name));
+    const isActualOwner=row.teams.owner_id===userId;
+    byId.set(row.teams.id,mapTeamRow(row.teams,isActualOwner?"owner":row.role,isActualOwner?"Entraîneur principal (T1)":row.label,row.name));
   }
   for(const team of ownedResult.data||[]){
     if(!byId.has(team.id)){
@@ -2926,6 +2927,7 @@ function PlayerForm({initial,onSave,onCancel}){
 
 function StaffModal({teamId,isOwner,authUser,coachPin,onClose}){
   const[coaches,setCoaches]=useState(null);
+  const[viewCoach,setViewCoach]=useState(null);
   const[error,setError]=useState("");
   const[confirmId,setConfirmId]=useState(null);
   const[roleTarget,setRoleTarget]=useState(null);
@@ -2970,18 +2972,30 @@ function StaffModal({teamId,isOwner,authUser,coachPin,onClose}){
        </div>:
        <div style={{width:"100%",display:"flex",flexDirection:"column",gap:0}}>
         {coaches.map(c=><div key={c.userId} style={{width:"100%",boxSizing:"border-box",display:"grid",gridTemplateColumns:"38px minmax(0,1fr) auto",alignItems:"center",columnGap:11,padding:"12px 2px",borderBottom:"1px solid #E8EEF2",color:"#19334C"}}>
-          <div style={{width:36,height:36,borderRadius:18,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={16} color="#19334C"/></div>
-          <div style={{minWidth:0,display:"block",color:"#19334C"}}>
-            <div style={{fontSize:13,fontWeight:800,lineHeight:1.35,color:"#19334C",overflowWrap:"anywhere"}}>{c.name||c.email||"Entraîneur"}</div>
-            <div style={{fontSize:11,fontWeight:700,lineHeight:1.4,color:"#0876A7",marginTop:2}}>{c.label||"Membre du staff"}</div>
-            {c.email&&c.name&&<div style={{fontSize:10,lineHeight:1.35,color:"#8291A1",overflowWrap:"anywhere"}}>{c.email}</div>}
-          </div>
+          <button onClick={()=>setViewCoach(c)} style={{display:"flex",alignItems:"center",gap:10,minWidth:0,textAlign:"left",border:0,padding:0,background:"transparent",cursor:"pointer",fontFamily:"inherit"}}>
+            <div style={{width:36,height:36,borderRadius:18,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={16} color="#19334C"/></div>
+            <div style={{minWidth:0,display:"block",color:"#19334C"}}>
+              <div style={{fontSize:13,fontWeight:800,lineHeight:1.35,color:"#19334C",overflowWrap:"anywhere"}}>{c.name||c.email||"Entraîneur"}</div>
+              <div style={{fontSize:11,fontWeight:700,lineHeight:1.4,color:"#0876A7",marginTop:2}}>{c.label||"Membre du staff"}</div>
+              {c.email&&c.name&&<div style={{fontSize:10,lineHeight:1.35,color:"#8291A1",overflowWrap:"anywhere"}}>{c.email}</div>}
+            </div>
+          </button>
           {isOwner&&c.userId!==authUser?.id?<div style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:5}}>
             <Btn size="sm" variant="ghost" onClick={()=>{setRoleTarget(c);setRoleLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setEnteredPin("");setRoleError("");}}>Rôle</Btn>
             {c.role!=="owner"&&(confirmId===c.userId?<Btn size="sm" variant="danger" disabled={busy} onClick={()=>remove(c.userId)}>Confirmer</Btn>:<Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>)}
           </div>:<span style={{fontSize:10,color:"#8291A1",fontWeight:700}}>{c.userId===authUser?.id?"Toi":""}</span>}
         </div>)}
        </div>}
+      {viewCoach&&<Modal title="Profil du staff" onClose={()=>setViewCoach(null)} width={520}>
+        <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:15}}>
+          <div style={{width:64,height:64,borderRadius:32,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={27} color="#19334C"/></div>
+          <div style={{minWidth:0}}><div style={{fontSize:18,fontWeight:800,color:"#19334C"}}>{viewCoach.name||"Entraîneur"}</div><div style={{fontSize:12,fontWeight:700,color:"#0876A7",marginTop:3}}>{viewCoach.label||"Membre du staff"}</div></div>
+        </div>
+        <div style={{display:"grid",gap:9}}>
+          <div style={{padding:12,borderRadius:10,background:"#F5F8FA"}}><div style={{fontSize:10,color:"#8291A1",fontWeight:700}}>EMAIL</div><div style={{fontSize:13,color:"#19334C",marginTop:3,overflowWrap:"anywhere"}}>{viewCoach.email||"Non renseigné"}</div></div>
+          <div style={{padding:12,borderRadius:10,background:"#F5F8FA"}}><div style={{fontSize:10,color:"#8291A1",fontWeight:700}}>RÔLE DANS L'ÉQUIPE</div><div style={{fontSize:13,color:"#19334C",marginTop:3}}>{viewCoach.label||"Membre du staff"}</div></div>
+        </div>
+      </Modal>}
       {roleTarget&&<div style={{marginTop:5,padding:13,background:"#F3F7FA",border:"1px solid #E4EBF0",borderRadius:12}}>
         <div style={{fontSize:13,fontWeight:800,color:"#19334C",marginBottom:10}}>Modifier le rôle de {roleTarget.name||"cet entraîneur"}</div>
         <Field label="Nouveau rôle"><Select value={roleLevel} onChange={e=>setRoleLevel(e.target.value)}><option value="T1">T1 — Entraîneur principal</option><option value="T2">T2 — Entraîneur adjoint</option><option value="T3">T3 — Troisième entraîneur</option></Select></Field>
