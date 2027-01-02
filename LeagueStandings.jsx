@@ -94,7 +94,7 @@ function parseDirectLiveStandings(html) {
   const addRow = rawText => {
     const name = canonicalTeam(rawText);
     if (!name || result.some(team => team.name === name)) return;
-    const numbers = (String(rawText).match(/\\d+/g) || []).map(Number);
+    const numbers = (String(rawText).match(/\d+/g) || []).map(Number);
     if (numbers.length < 6) return;
     const [position, played, wins, gf, ga, points] = numbers.slice(-6);
     const draws = points - wins * 3, losses = played - wins - draws;
@@ -102,16 +102,16 @@ function parseDirectLiveStandings(html) {
     result.push({ ...TEAMS.find(team => team.name === name), position, played, wins, draws, losses, gf, ga, gd: gf - ga, points });
   };
   for (const link of doc.querySelectorAll("a")) {
-    const text = (link.textContent || "").replace(/\\s+/g, " ").trim();
+    const text = (link.textContent || "").replace(/\s+/g, " ").trim();
     if (canonicalTeam(text)) addRow(text);
     let parent = link.parentElement;
     for (let depth = 0; parent && depth < 5; depth++, parent = parent.parentElement) {
-      const rowText = (parent.textContent || "").replace(/\\s+/g, " ").trim();
+      const rowText = (parent.textContent || "").replace(/\s+/g, " ").trim();
       if (canonicalTeam(rowText)) addRow(rowText);
     }
   }
   for (const row of doc.querySelectorAll("tr")) {
-    const text = (row.textContent || "").replace(/\\s+/g, " ").trim();
+    const text = (row.textContent || "").replace(/\s+/g, " ").trim();
     if (canonicalTeam(text)) addRow(text);
   }
   return result.sort((a, b) => a.position - b.position);
