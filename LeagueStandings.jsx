@@ -188,11 +188,18 @@ export function getHensiesFoot24Matches(playedHtml, upcomingHtml) {
   for (const match of all) {
     const isHome = match.home === "RUS Hensies", isAway = match.away === "RUS Hensies";
     if (!isHome && !isAway) continue;
-    const timestamp = matchDateValue(match.date);
+    const opponent = isHome ? match.away : match.home;
+    // Confirmed January 2027 fixtures supplied by the club.
+    const confirmedJanuaryDates = {
+      "Lessines Acren": "2027-01-09",
+      "FC Enghien": "2027-01-16",
+      "Baudour ASC": "2027-01-23"
+    };
+    const confirmedDate = confirmedJanuaryDates[opponent];
+    const timestamp = confirmedDate ? matchDateValue(confirmedDate) : matchDateValue(match.date);
     if (!Number.isFinite(timestamp)) continue;
     const date = new Date(timestamp);
     const isoDate = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-    const opponent = isHome ? match.away : match.home;
     const key = isoDate + "|" + normalize(opponent);
     const previous = byKey.get(key);
     byKey.set(key, {
