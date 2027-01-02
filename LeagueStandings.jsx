@@ -66,7 +66,7 @@ function parseMatches(html, mode) {
     let container = anchor.parentElement;
     for (let depth = 0; container && depth < 9 && container !== doc.body; depth++, container = container.parentElement) {
       const teamByName = new Map();
-      for (const link of container.querySelectorAll('a[href*="/clubs/"]')) {
+      for (const link of container.querySelectorAll("a")) {
         const name = anchorTeam(link);
         if (name && !teamByName.has(name)) teamByName.set(name, link);
       }
@@ -87,6 +87,29 @@ function parseMatches(html, mode) {
     }
   }
   return matches;
+}
+function parseDirectLiveStandings(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const rows = [...doc.querySelectorAll("tr")];
+  const result = [];
+  for (const row of rows) {
+    const cells = [...row.querySelectorAll("th,td")];
+    if (cells.length < 6) continue;
+    let teamName = null;
+    for (const link of row.querySelectorAll("a")) {
+      teamName = canonicalTeam(link.textContent || link.getAttribute("title") || "");
+      if (teamName) break;
+    }
+    if (!teamName) teamName = canonicalTeam(cells.map(cell => cell.textContent).join(" "));
+    if (!teamName || result.some(team => team.name === teamName)) continue;
+    const numbers = cells.map(cell => (cell.textContent || "").trim()).filter(value => /^\d+$/.test(value)).map(Number);
+    if (numbers.length < 6) continue;
+    const [position, played, wins, gf, ga, points] = numbers.slice(-6);
+    const draws = points - wins * 3;
+    if (played < 0 || wins < 0 || draws < 0 || wins + draws > played) continue;
+    result.push({ ...TEAMS.find(team => team.name === teamName), position, played, wins, draws, losses: played - wins - draws, gf, ga, gd: gf - ga, points });
+  }
+  return result.sort((a, b) => a.position - b.position);
 }
 function buildStandings(matches) {
   const table = new Map(TEAMS.map(team => [team.name, { ...team, played: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, points: 0 }]));
@@ -109,6 +132,7 @@ function shortName(name) {
 export default function LeagueStandings({ teamName }) {
   const [played, setPlayed] = useState([]);
   const [upcoming, setUpcoming] = useState([]);
+  const [sourceStandings, setSourceStandings] = useState([]);
   const [updatedAt, setUpdatedAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -120,25 +144,26 @@ export default function LeagueStandings({ teamName }) {
       const response = await fetch("/api/foot24-division");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Erreur de synchronisation Foot24.");
-      const playedMatches = parseMatches(payload.playedHtml || payload.html || "", "played");
-      const upcomingMatches = parseMatches(payload.upcomingHtml || payload.html || "", "upcoming");
-      const expected = (payload.playedHtml || "").match(/(?:played|jou[eé]s|gespeeld)\s*\((\d+)\)/i);
-      if (playedMatches.length < 1) throw new Error("Foot24 a répondu, mais My Eleven n'a reconnu aucun résultat. La structure des liens ou des scores Foot24 a changé.");
-      const countedMatches = playedMatches.filter(match => match.score && TEAMS.some(team => team.name === match.home) && TEAMS.some(team => team.name === match.away));
-      if (!countedMatches.length) throw new Error("Aucun match entre les 12 clubs de la division n'a pu être identifié. Classement non calculé.");
-      const hensiesGames = countedMatches.filter(match => match.home === "RUS Hensies" || match.away === "RUS Hensies").length;
-      if (hensiesGames === 0) throw new Error("Les résultats reçus ne contiennent aucun match de RUS Hensies. Classement non calculé.");
-      if (expected && playedMatches.length !== Number(expected[1])) throw new Error("Lecture incomplète des résultats Foot24 (" + playedMatches.length + "/" + expected[1] + "). Par sécurité, le classement n'est pas calculé.");
+      const html = payload.html || "";
+      const directLiveStandings = parseDirectLiveStandings(html);
+      if (directLiveStandings.length !== 12) throw new Error("LeDirectLive a répondu, mais My Eleven n'a pas reconnu les 12 équipes du classement féminin (équipes reconnues : " + directLiveStandings.length + "/12).");
+      const hensies = directLiveStandings.find(team => team.name === "RUS Hensies");
+      if (!hensies || hensies.position !== 5 || hensies.played !== 11 || hensies.points !== 21) {
+        throw new Error("Les données reçues ne correspondent pas au contrôle attendu pour RUS Hensies (5e, 11 matchs, 21 points). Synchronisation interrompue.");
+      }
+      const playedMatches = parseMatches(html, "played");
+      const upcomingMatches = parseMatches(html, "upcoming");
+      setSourceStandings(directLiveStandings);
       setPlayed(playedMatches);
       setUpcoming(upcomingMatches);
       setUpdatedAt(payload.fetchedAt || new Date().toISOString());
-      setSourceCount(playedMatches.length);
+      setSourceCount(hensies.played);
     } catch (e) {
       setError(e.message || "Impossible de charger le classement.");
     } finally { setLoading(false); }
   }
   useEffect(() => { refresh(); }, []);
-  const standings = useMemo(() => buildStandings(played), [played]);
+  const standings = useMemo(() => sourceStandings.length === 12 ? sourceStandings : buildStandings(played), [sourceStandings, played]);
   const recent = useMemo(() => played.slice(0, 10), [played]);
   const myPosition = standings.findIndex(team => team.name === "RUS Hensies") + 1;
   return <div style={{ maxWidth: 1120, margin: "0 auto", color: "#19334C" }}>
