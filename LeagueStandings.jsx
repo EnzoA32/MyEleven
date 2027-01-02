@@ -191,8 +191,9 @@ export default function LeagueStandings({ teamName }) {
       if (!hensies || hensies.played < 1 || hensies.points < 1) {
         throw new Error("Le classement reçu ne contient pas de statistiques valides pour RUS Hensies. Synchronisation interrompue.");
       }
-      const playedMatches = parseMatches(html, "played");
-      const upcomingMatches = parseMatches(html, "upcoming");
+      const playedMatches = foot24Html ? parseMatches(foot24Html, "played") : [];
+      const upcomingMatches = foot24Html ? parseMatches(foot24Html, "upcoming") : [];
+      if (!foot24Html) setError(payload.foot24Error || "Le classement officiel est chargé, mais les résultats Foot24 ne sont pas disponibles.");
       setSourceStandings(directLiveStandings);
       setPlayed(playedMatches);
       setUpcoming(upcomingMatches);
@@ -228,7 +229,7 @@ export default function LeagueStandings({ teamName }) {
     </div>
     {loading && !sourceStandings.length ? <div style={{ padding: 30, textAlign: "center", color: "#8295A4" }}><RefreshCw size={20} /> <p>Récupération du classement officiel et des résultats Foot24…</p></div> :
       tab === "table" ? sourceStandings.length !== 12 ? <div style={{ padding: 22, background: "#FFF8EE", border: "1px solid #F3DFC0", borderRadius: 14, color: "#805B24", fontSize: 13, lineHeight: 1.5 }}>Le classement officiel n'a pas pu être lu intégralement depuis LeDirectLive. Aucun point fictif n'est affiché.</div> : <div style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 14, overflow: "hidden" }}>
-        <div style={{ padding: "13px 15px", borderBottom: "1px solid #EDF1F4", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><b style={{ fontSize: 13 }}>Dames 2 ProvincieA</b><span style={{ fontSize: 10, color: "#8295A4" }}>3 pts victoire · 1 pt nul</span></div>
+        <div style={{ padding: "13px 15px", borderBottom: "1px solid #EDF1F4", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><b style={{ fontSize: 13 }}>Dames 2 Prov. A</b><span style={{ fontSize: 10, color: "#8295A4" }}>3 pts victoire · 1 pt nul</span></div>
         <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 690, fontSize: 11 }}>
           <thead><tr style={{ background: "#F7F9FA", color: "#8295A4", textAlign: "center" }}>{["#", "Équipe", "MJ", "V", "N", "D", "BP", "BC", "Diff", "Pts"].map(label => <th key={label} style={{ padding: "10px 7px", fontSize: 10, fontWeight: 900 }}>{label}</th>)}</tr></thead>
           <tbody>{standings.map((team, index) => <tr key={team.name} style={{ background: team.name === "RUS Hensies" ? "#EAF7FC" : "#fff", borderTop: "1px solid #EDF1F4", fontWeight: team.name === "RUS Hensies" ? 900 : 600 }}>
