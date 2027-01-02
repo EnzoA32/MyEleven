@@ -10,7 +10,7 @@ const TEAMS = [
   { name: "RFC Wiersien", aliases: ["RFC. WIERSIEN", "RFC WIERSIEN"] },
   { name: "AS Obigies", aliases: ["AS. OBIGIES", "AS OIGIES", "AS OBIGIES"] },
   { name: "JS Meslin Grand Marais", aliases: ["JS. MESLIN - GRAND MARAIS", "JS MESLIN GRAND MARAIS"] },
-  { name: "AS Havinnes", aliases: ["ASS. SP. CLUB HAVINNES", "AS HAVINNES", "SP CLUB HAVINNES"] },
+  { name: "AS Havinnes", aliases: ["ASS. SP. CLUB HAVINNES", "AS HAVINNES", "SP CLUB HAVINNES", "ASC HAVINNES", "A.S.C. HAVINNES"] },
   { name: "FC Enghien", aliases: ["FC. ENGHIENNOIS", "FC ENGHIENNOIS", "FC ENGHIEN"] },
   { name: "Lessines Acren", aliases: ["ENTENTE ACREN LESSINES", "LESSINES ACREN"] },
   { name: "Baudour ASC", aliases: ["BAUDOUR ASC."] },
@@ -148,8 +148,8 @@ export default function LeagueStandings({ teamName }) {
       const directLiveStandings = parseDirectLiveStandings(html);
       if (directLiveStandings.length !== 12) throw new Error("LeDirectLive a répondu, mais My Eleven n'a pas reconnu les 12 équipes du classement féminin (équipes reconnues : " + directLiveStandings.length + "/12).");
       const hensies = directLiveStandings.find(team => team.name === "RUS Hensies");
-      if (!hensies || hensies.position !== 5 || hensies.played !== 11 || hensies.points !== 21) {
-        throw new Error("Les données reçues ne correspondent pas au contrôle attendu pour RUS Hensies (5e, 11 matchs, 21 points). Synchronisation interrompue.");
+      if (!hensies || hensies.played < 1 || hensies.points < 1) {
+        throw new Error("Le classement reçu ne contient pas de statistiques valides pour RUS Hensies. Synchronisation interrompue.");
       }
       const playedMatches = parseMatches(html, "played");
       const upcomingMatches = parseMatches(html, "upcoming");
