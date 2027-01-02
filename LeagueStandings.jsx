@@ -128,7 +128,7 @@ export default function LeagueStandings({ teamName }) {
   }
   useEffect(() => { refresh(); }, []);
   const standings = useMemo(() => buildStandings(played), [played]);
-  const recent = useMemo(() => [...played].reverse().slice(0, 10), [played]);
+  const recent = useMemo(() => played.slice(0, 10), [played]);
   const myPosition = standings.findIndex(team => team.name === "RUS Hensies") + 1;
   return <div style={{ maxWidth: 1120, margin: "0 auto", color: "#19334C" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
