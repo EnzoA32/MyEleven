@@ -510,8 +510,8 @@ function ImageLightbox({src,alt,fileName,onClose}){
     window.addEventListener("keydown",onKey);
     return()=>window.removeEventListener("keydown",onKey);
   },[]);
-  return<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(10,10,11,0.94)",zIndex:400,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
-    <button onClick={onClose} style={{position:"absolute",top:20,right:20,background:"rgba(255,255,255,0.1)",border:"none",borderRadius:10,width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#fff"}}><X size={18}/></button>
+  return<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(10,10,11,0.94)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:"calc(env(safe-area-inset-top, 0px) + 72px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px)"}}>
+    <button type="button" aria-label="Fermer l’aperçu" onClick={e=>{e.stopPropagation();onClose();}} style={{position:"fixed",top:"calc(env(safe-area-inset-top, 0px) + 12px)",right:16,zIndex:1201,background:"#19334C",border:"1px solid rgba(255,255,255,.35)",borderRadius:14,width:48,height:48,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#fff",boxShadow:"0 4px 18px rgba(0,0,0,.35)",touchAction:"manipulation"}}><X size={22}/></button>
     {fileName&&<a href={src} download={fileName} onClick={e=>e.stopPropagation()} style={{position:"absolute",top:20,left:20,background:"rgba(255,255,255,0.1)",border:"none",borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:7,cursor:"pointer",color:"#fff",fontSize:12.5,fontWeight:700,textDecoration:"none",fontFamily:"inherit"}}><Download size={15}/> Télécharger</a>}
     <img src={src} alt={alt||""} onClick={e=>e.stopPropagation()} style={{maxWidth:"92vw",maxHeight:"88vh",objectFit:"contain",borderRadius:10,boxShadow:"0 24px 80px rgba(0,0,0,0.5)"}}/>
   </div>;
