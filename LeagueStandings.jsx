@@ -4,7 +4,7 @@ import { RefreshCw, Trophy, CalendarDays, Clock3, ExternalLink, AlertCircle, Che
 const FOOT24_URL = "https://www.foot24.be/fr/iframe/r-union-sportive-hensies/1-vrouwen-905?per_page=999";
 const TEAMS = [
   { name: "CS Pays Vert Ostiches-Ath", aliases: ["CS PAYS VERT OSTICHES-ATH", "CS PAYS VERT OSTICHES ATH"] },
-  { name: "RUS Hensies", aliases: ["R. UNION SPORTIVE HENSIES", "UNION SPORTIVE HENSIES"] },
+  { name: "RUS Hensies", aliases: ["RUS HENSIES", "R. UNION SPORTIVE HENSIES", "UNION SPORTIVE HENSIES", "R UNION SPORTIVE HENSIES"] },
   { name: "Entente Mons Nord", aliases: ["R. ENTENTE MONS NORD", "ENTENTE MONS NORD"] },
   { name: "Exc. Bievene", aliases: ["R. EXC. BIEVENE", "EXC. BIEVENE"] },
   { name: "RFC Wiersien", aliases: ["RFC. WIERSIEN", "RFC WIERSIEN"] },
@@ -19,7 +19,7 @@ const TEAMS = [
 const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 function canonicalTeam(raw) {
   const key = normalize(raw);
-  return TEAMS.find(team => team.aliases.some(alias => normalize(alias) === key || (key.length > 8 && normalize(alias).includes(key))))?.name || null;
+  return TEAMS.find(team => team.aliases.some(alias => { const candidate = normalize(alias); return candidate === key || (key.length >= 9 && candidate.includes(key)) || (candidate.length >= 9 && key.includes(candidate)); }))?.name || null;
 }
 function anchorTeam(anchor) {
   const text = (anchor.textContent || "").trim();
@@ -27,7 +27,7 @@ function anchorTeam(anchor) {
   const title = anchor.getAttribute("title") || "";
   const direct = canonicalTeam(text && text.toLowerCase() !== "image" ? text : imageAlt || title);
   if (direct) return direct;
-  const slug = (anchor.getAttribute("href") || "").match(/\/clubs\/([^/?#]+)/i)?.[1] || "";
+  const slug = (anchor.getAttribute("href") || "").match(/\/clubs?\/([^/?#]+)/i)?.[1] || "";
   return canonicalTeam(slug.replace(/-/g, " "));
 }
 function getDateLabel(doc, node) {
@@ -54,7 +54,7 @@ function extractScore(container) {
 }
 function parseMatches(html, mode) {
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const anchors = [...doc.querySelectorAll('a[href*="/clubs/"]')];
+  const anchors = [...doc.querySelectorAll('a[href*="/clubs/"],a[href*="/club/"]')];
   const matches = [];
   const seenNodes = new WeakSet();
   for (const anchor of anchors) {
@@ -118,7 +118,11 @@ export default function LeagueStandings({ teamName }) {
       const playedMatches = parseMatches(payload.playedHtml || payload.html || "", "played");
       const upcomingMatches = parseMatches(payload.upcomingHtml || payload.html || "", "upcoming");
       const expected = (payload.playedHtml || "").match(/(?:played|jou[eé]s|gespeeld)\s*\((\d+)\)/i);
-      if (playedMatches.length < 1) throw new Error("Foot24 a répondu, mais My Eleven n'a pas reconnu les résultats. Le classement n'a pas été modifié.");
+      if (playedMatches.length < 1) throw new Error("Foot24 a répondu, mais My Eleven n'a reconnu aucun résultat. La structure des liens ou des scores Foot24 a changé.");
+      const countedMatches = playedMatches.filter(match => match.score && TEAMS.some(team => team.name === match.home) && TEAMS.some(team => team.name === match.away));
+      if (!countedMatches.length) throw new Error("Aucun match entre les 12 clubs de la division n'a pu être identifié. Classement non calculé.");
+      const hensiesGames = countedMatches.filter(match => match.home === "RUS Hensies" || match.away === "RUS Hensies").length;
+      if (hensiesGames === 0) throw new Error("Les résultats reçus ne contiennent aucun match de RUS Hensies. Classement non calculé.");
       if (expected && playedMatches.length !== Number(expected[1])) throw new Error("Lecture incomplète des résultats Foot24 (" + playedMatches.length + "/" + expected[1] + "). Par sécurité, le classement n'est pas calculé.");
       setPlayed(playedMatches);
       setUpcoming(upcomingMatches);
