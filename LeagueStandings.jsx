@@ -184,7 +184,8 @@ export default function LeagueStandings({ teamName }) {
       const response = await fetch("/api/foot24-division");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Erreur de synchronisation Foot24.");
-      const html = payload.directLiveHtml || payload.html || "";\n      const foot24Html = payload.foot24Html || "";
+      const html = payload.directLiveHtml || payload.html || "";
+      const foot24Html = payload.foot24Html || "";
       const directLiveStandings = parseDirectLiveStandings(html);
       if (directLiveStandings.length !== 12) throw new Error("LeDirectLive a répondu, mais My Eleven n'a pas reconnu les 12 équipes du classement féminin (équipes reconnues : " + directLiveStandings.length + "/12).");
       const hensies = directLiveStandings.find(team => team.name === "RUS Hensies");
