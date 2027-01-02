@@ -3107,9 +3107,9 @@ function RosterPage({state,actions,teamId,isOwner,authUser,coachPin,role="coach"
         </button>)}
       </div>
     }
-    {viewing&&<Modal title="" onClose={()=>setViewing(null)}>
-      <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:18}}>
-        <Avatar player={viewing} size={58}/>
+    {viewing&&<Modal title="" width={680} onClose={()=>setViewing(null)}>
+      <div style={{display:"flex",alignItems:"center",gap:16,marginBottom:20,padding:"8px 0 16px",borderBottom:"1px solid #E8EEF2"}}>
+        <Avatar player={viewing} size={88}/>
         <div style={{minWidth:0}}><p style={{fontSize:19,fontWeight:800,margin:"0 0 5px",color:"#172B40",letterSpacing:-0.3}}>{viewing.firstName} {viewing.lastName}</p>
           <div style={{display:"flex",gap:4,flexWrap:"wrap"}}><Badge tone="accent">#{viewing.number}</Badge><span style={{display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:700,color:positionColor(viewing.position).text,background:positionColor(viewing.position).bg,padding:"3px 8px",borderRadius:6}}>{viewing.position}</span><Badge>{role==="player"?(viewing.birthYear?"Née en "+viewing.birthYear:"Date non renseignée"):(viewing.birthDate?new Date(viewing.birthDate+"T12:00:00").toLocaleDateString("fr-BE"):(viewing.birthYear?"Née en "+viewing.birthYear:"Date non renseignée"))}</Badge></div>
         </div>
