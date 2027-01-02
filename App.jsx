@@ -3092,7 +3092,7 @@ function CoachProfile({authUser,name,state}){
 
 function RosterPage({state,actions,teamId,isOwner,authUser,coachPin,role="coach"}){
   const[q,setQ]=useState("");const[posFilter,setPosFilter]=useState("");const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);const[viewing,setViewing]=useState(null);const[showStaff,setShowStaff]=useState(false);const[staff,setStaff]=useState([]);const[viewCoach,setViewCoach]=useState(null);
-  useEffect(()=>{let alive=true;fetchTeamCoaches(teamId).then(list=>{if(alive)setStaff(list);}).catch(e=>console.warn("Chargement staff:",e.message));return()=>{alive=false;};},[teamId]);
+  useEffect(()=>{let alive=true;(async()=>{try{const list=await fetchTeamCoaches(teamId);const ids=list.map(c=>c.userId).filter(Boolean);let profiles=[];if(ids.length){const{data}=await supabase.from("coach_profiles").select("user_id,data").in("user_id",ids);profiles=data||[];}const merged=list.map(c=>({...c,profile:profiles.find(p=>p.user_id===c.userId)?.data||{}}));if(alive)setStaff(merged);}catch(e){console.warn("Chargement staff:",e.message);}})();return()=>{alive=false;};},[teamId]);
   const filtered=useMemo(()=>state.players.filter(p=>(!posFilter||posFilter==="staff"||p.position===posFilter)&&\`\${p.firstName} \${p.lastName} \${p.number} \${p.position}\`.toLowerCase().includes(q.toLowerCase())),[state.players,q,posFilter]);
   return<div>
     <SectionTitle title="Effectif" subtitle={`${state.players.length} joueuses`} action={<div style={{display:"flex",gap:8}}>{role==="coach"&&<><Btn variant="ghost" onClick={()=>setShowStaff(true)}><Shield size={13}/> Staff</Btn><Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn></>}</div>}/>
@@ -3110,10 +3110,10 @@ function RosterPage({state,actions,teamId,isOwner,authUser,coachPin,role="coach"
     {posFilter==="staff"?(
       staff.filter(c=>\`\${c.name||""} \${c.email||""} \${c.label||""}\`.toLowerCase().includes(q.toLowerCase())).length===0?<EmptyState icon={Shield} title="Aucun membre du staff" body="Les entraîneurs de l'équipe apparaîtront ici."/>:
       <div className="cards">{staff.filter(c=>\`\${c.name||""} \${c.email||""} \${c.label||""}\`.toLowerCase().includes(q.toLowerCase())).map(c=><button key={c.userId} className="tile player" onClick={()=>setViewCoach(c)} style={{textAlign:"left"}}>
-        <div className="player-top" style={{display:"flex",alignItems:"center",justifyContent:"center",background:"#EEF5F9"}}><div style={{width:76,height:76,borderRadius:40,display:"flex",alignItems:"center",justifyContent:"center",background:"#fff"}}><Shield size={34} color="#19334C"/></div></div>
+        <div className="player-top" style={{display:"flex",alignItems:"center",justifyContent:"center",background:"#EEF5F9"}}>{c.profile?.photo?<img src={c.profile.photo} alt="" style={{width:82,height:82,borderRadius:50,objectFit:"cover",border:"3px solid white"}}/>:<div style={{width:76,height:76,borderRadius:40,display:"flex",alignItems:"center",justifyContent:"center",background:"#fff"}}><Shield size={34} color="#19334C"/></div>}</div>
         <div style={{padding:"12px 14px"}}><p style={{margin:0,fontSize:17,fontWeight:800,color:"#19334C"}}>{c.name||"Entraîneur"}</p><p style={{margin:"4px 0 0",fontSize:11,fontWeight:700,color:"#0876A7"}}>{c.label||"Membre du staff"}</p><p style={{margin:"7px 0 0",fontSize:11,color:"#8291A1"}}>Consulter le profil →</p></div>
       </button>)}</div>
-    ):    {filtered.length===0?<EmptyState icon={Users} title="Aucun joueur" body="Ajoute tes joueurs."/>:
+    ):filtered.length===0?<EmptyState icon={Users} title="Aucun joueur" body="Ajoute tes joueurs."/>:
       <div className="cards">
         {filtered.map(p=><button key={p.id} className="tile player" onClick={()=>setViewing(p)}>
           <div className="player-top">
@@ -3150,12 +3150,16 @@ function RosterPage({state,actions,teamId,isOwner,authUser,coachPin,role="coach"
     </Modal>}
     {viewCoach&&<Modal title="Profil du staff" width={560} onClose={()=>setViewCoach(null)}>
       <div style={{display:"flex",alignItems:"center",gap:15,padding:"6px 0 16px",borderBottom:"1px solid #E8EEF2",marginBottom:15}}>
-        <div style={{width:76,height:76,borderRadius:40,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={32} color="#19334C"/></div>
-        <div style={{minWidth:0}}><div style={{fontSize:20,fontWeight:800,color:"#19334C"}}>{viewCoach.name||"Entraîneur"}</div><div style={{fontSize:12,fontWeight:700,color:"#0876A7",marginTop:4}}>{viewCoach.label||"Membre du staff"}</div></div>
+        {viewCoach.profile?.photo?<img src={viewCoach.profile.photo} alt="" style={{width:76,height:76,borderRadius:40,objectFit:"cover"}}/>:<div style={{width:76,height:76,borderRadius:40,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={32} color="#19334C"/></div>}
+        <div style={{minWidth:0}}><div style={{fontSize:20,fontWeight:800,color:"#19334C"}}>{viewCoach.name||"Entraîneur"}</div><div style={{fontSize:12,fontWeight:700,color:"#0876A7",marginTop:4}}>{viewCoach.label||"Membre du staff"}</div>{viewCoach.profile?.role&&<div style={{fontSize:11,color:"#688096",marginTop:3}}>{viewCoach.profile.role}</div>}</div>
       </div>
       <div style={{display:"grid",gap:9}}>
         <div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>RÔLE</div><div style={{fontSize:13,color:"#19334C"}}>{viewCoach.label||"Membre du staff"}</div></div>
         <div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>EMAIL</div><div style={{fontSize:13,color:"#19334C",overflowWrap:"anywhere"}}>{role==="coach"?(viewCoach.email||"Non renseigné"):"Masqué"}</div></div>
+        {viewCoach.profile?.position&&<div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>SPÉCIALITÉ</div><div style={{fontSize:13,color:"#19334C"}}>{viewCoach.profile.position}</div></div>}
+        {viewCoach.profile?.preferredNumber&&<div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>NUMÉRO PRÉFÉRÉ</div><div style={{fontSize:13,color:"#19334C"}}>{viewCoach.profile.preferredNumber}</div></div>}
+        {viewCoach.profile?.bio&&<div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>À PROPOS</div><div style={{fontSize:13,color:"#19334C",whiteSpace:"pre-wrap",lineHeight:1.5}}>{viewCoach.profile.bio}</div></div>}
+        {role==="coach"&&viewCoach.profile?.phone&&<div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>TÉLÉPHONE</div><div style={{fontSize:13,color:"#19334C"}}>{viewCoach.profile.phone}</div></div>}
       </div>
     </Modal>}
     {showStaff&&<StaffModal teamId={teamId} isOwner={isOwner} authUser={authUser} coachPin={coachPin} onClose={()=>setShowStaff(false)}/>}
