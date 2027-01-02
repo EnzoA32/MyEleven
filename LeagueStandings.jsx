@@ -124,18 +124,20 @@ function mergeStandingsWithNewMatches(baseStandings, matches) {
     .map(match => ({ ...match, _date: matchDateValue(match.date) }));
   if (!ordered.length || ordered.some(match => !Number.isFinite(match._date))) return baseStandings;
   ordered.sort((a, b) => a._date - b._date);
-  const seen = new Map(TEAMS.map(team => [team.name, 0]));
+  const totals = new Map(TEAMS.map(team => [team.name, 0]));
   for (const match of ordered) {
-    seen.set(match.home, (seen.get(match.home) || 0) + 1);
-    seen.set(match.away, (seen.get(match.away) || 0) + 1);
+    totals.set(match.home, (totals.get(match.home) || 0) + 1);
+    totals.set(match.away, (totals.get(match.away) || 0) + 1);
   }
-  if (baseStandings.some(team => (seen.get(team.name) || 0) < team.played)) return baseStandings;
+  if (baseStandings.some(team => (totals.get(team.name) || 0) < team.played)) return baseStandings;
+  const baselinePlayed = new Map(baseStandings.map(team => [team.name, team.played]));
+  const processed = new Map(TEAMS.map(team => [team.name, 0]));
   for (const match of ordered) {
     const home = table.get(match.home), away = table.get(match.away);
-    const alreadyInBaseline = (seen.get("__processed_" + match.home) || 0) < home.played ||
-      (seen.get("__processed_" + match.away) || 0) < away.played;
-    seen.set("__processed_" + match.home, (seen.get("__processed_" + match.home) || 0) + 1);
-    seen.set("__processed_" + match.away, (seen.get("__processed_" + match.away) || 0) + 1);
+    const alreadyInBaseline = processed.get(match.home) < baselinePlayed.get(match.home) ||
+      processed.get(match.away) < baselinePlayed.get(match.away);
+    processed.set(match.home, processed.get(match.home) + 1);
+    processed.set(match.away, processed.get(match.away) + 1);
     if (alreadyInBaseline) continue;
     const [hg, ag] = match.score;
     home.played++; away.played++;
