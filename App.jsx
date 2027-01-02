@@ -3091,13 +3091,15 @@ function CoachProfile({authUser,name,state}){
 }
 
 function RosterPage({state,actions,teamId,isOwner,authUser,coachPin,role="coach"}){
-  const[q,setQ]=useState("");const[posFilter,setPosFilter]=useState("");const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);const[viewing,setViewing]=useState(null);const[showStaff,setShowStaff]=useState(false);
-  const filtered=useMemo(()=>state.players.filter(p=>(!posFilter||p.position===posFilter)&&`${p.firstName} ${p.lastName} ${p.number} ${p.position}`.toLowerCase().includes(q.toLowerCase())),[state.players,q,posFilter]);
+  const[q,setQ]=useState("");const[posFilter,setPosFilter]=useState("");const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);const[viewing,setViewing]=useState(null);const[showStaff,setShowStaff]=useState(false);const[staff,setStaff]=useState([]);const[viewCoach,setViewCoach]=useState(null);
+  useEffect(()=>{let alive=true;fetchTeamCoaches(teamId).then(list=>{if(alive)setStaff(list);}).catch(e=>console.warn("Chargement staff:",e.message));return()=>{alive=false;};},[teamId]);
+  const filtered=useMemo(()=>state.players.filter(p=>(!posFilter||posFilter==="staff"||p.position===posFilter)&&\`\${p.firstName} \${p.lastName} \${p.number} \${p.position}\`.toLowerCase().includes(q.toLowerCase())),[state.players,q,posFilter]);
   return<div>
     <SectionTitle title="Effectif" subtitle={`${state.players.length} joueuses`} action={<div style={{display:"flex",gap:8}}>{role==="coach"&&<><Btn variant="ghost" onClick={()=>setShowStaff(true)}><Shield size={13}/> Staff</Btn><Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn></>}</div>}/>
     <div style={{position:"relative",marginBottom:11}}><Search size={13} color="#a0a0ab" style={{position:"absolute",left:11,top:"50%",transform:"translateY(-50%)"}}/><Input placeholder="Rechercher..." value={q} onChange={e=>setQ(e.target.value)} style={{paddingLeft:32}}/></div>
     <div style={{display:"flex",gap:6,marginBottom:16,flexWrap:"wrap"}}>
       <button onClick={()=>setPosFilter("")} style={{padding:"6px 13px",borderRadius:999,border:`1.5px solid ${!posFilter?"#19334C":"#ebebed"}`,background:!posFilter?"#19334C":"#fff",color:!posFilter?"#fff":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Tous ({state.players.length})</button>
+      <button onClick={()=>setPosFilter(posFilter==="staff"?"":"staff")} style={{padding:"6px 13px",borderRadius:999,border:\`1.5px solid \${posFilter==="staff"?"#19334C":"#ebebed"}\`,background:posFilter==="staff"?"#19334C":"#fff",color:posFilter==="staff"?"#fff":"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Staff ({staff.length})</button>
       {POSITIONS.map(pos=>{
         const pc=positionColor(pos);const count=state.players.filter(p=>p.position===pos).length;const active=posFilter===pos;
         return<button key={pos} onClick={()=>setPosFilter(active?"":pos)} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 13px",borderRadius:999,border:`1.5px solid ${active?pc.ring:"#ebebed"}`,background:active?pc.bg:"#fff",color:active?pc.text:"#6b6b7a",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
@@ -3105,7 +3107,13 @@ function RosterPage({state,actions,teamId,isOwner,authUser,coachPin,role="coach"
         </button>;
       })}
     </div>
-    {filtered.length===0?<EmptyState icon={Users} title="Aucun joueur" body="Ajoute tes joueurs."/>:
+    {posFilter==="staff"?(
+      staff.filter(c=>\`\${c.name||""} \${c.email||""} \${c.label||""}\`.toLowerCase().includes(q.toLowerCase())).length===0?<EmptyState icon={Shield} title="Aucun membre du staff" body="Les entraîneurs de l'équipe apparaîtront ici."/>:
+      <div className="cards">{staff.filter(c=>\`\${c.name||""} \${c.email||""} \${c.label||""}\`.toLowerCase().includes(q.toLowerCase())).map(c=><button key={c.userId} className="tile player" onClick={()=>setViewCoach(c)} style={{textAlign:"left"}}>
+        <div className="player-top" style={{display:"flex",alignItems:"center",justifyContent:"center",background:"#EEF5F9"}}><div style={{width:76,height:76,borderRadius:40,display:"flex",alignItems:"center",justifyContent:"center",background:"#fff"}}><Shield size={34} color="#19334C"/></div></div>
+        <div style={{padding:"12px 14px"}}><p style={{margin:0,fontSize:17,fontWeight:800,color:"#19334C"}}>{c.name||"Entraîneur"}</p><p style={{margin:"4px 0 0",fontSize:11,fontWeight:700,color:"#0876A7"}}>{c.label||"Membre du staff"}</p><p style={{margin:"7px 0 0",fontSize:11,color:"#8291A1"}}>Consulter le profil →</p></div>
+      </button>)}</div>
+    ):    {filtered.length===0?<EmptyState icon={Users} title="Aucun joueur" body="Ajoute tes joueurs."/>:
       <div className="cards">
         {filtered.map(p=><button key={p.id} className="tile player" onClick={()=>setViewing(p)}>
           <div className="player-top">
@@ -3139,6 +3147,16 @@ function RosterPage({state,actions,teamId,isOwner,authUser,coachPin,role="coach"
     </Modal>}
     {role==="coach"&&showForm&&<Modal title={editing?"Modifier le joueur":"Nouveau joueur"} onClose={()=>setShowForm(false)} width={500}>
       <PlayerForm initial={editing} onCancel={()=>setShowForm(false)} onSave={d=>{editing?actions.updatePlayer({...editing,...d}):actions.addPlayer(d);setShowForm(false);}}/>
+    </Modal>}
+    {viewCoach&&<Modal title="Profil du staff" width={560} onClose={()=>setViewCoach(null)}>
+      <div style={{display:"flex",alignItems:"center",gap:15,padding:"6px 0 16px",borderBottom:"1px solid #E8EEF2",marginBottom:15}}>
+        <div style={{width:76,height:76,borderRadius:40,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={32} color="#19334C"/></div>
+        <div style={{minWidth:0}}><div style={{fontSize:20,fontWeight:800,color:"#19334C"}}>{viewCoach.name||"Entraîneur"}</div><div style={{fontSize:12,fontWeight:700,color:"#0876A7",marginTop:4}}>{viewCoach.label||"Membre du staff"}</div></div>
+      </div>
+      <div style={{display:"grid",gap:9}}>
+        <div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>RÔLE</div><div style={{fontSize:13,color:"#19334C"}}>{viewCoach.label||"Membre du staff"}</div></div>
+        <div style={{padding:13,borderRadius:11,background:"#F5F8FA"}}><div style={{fontSize:10,fontWeight:800,color:"#8291A1",marginBottom:4}}>EMAIL</div><div style={{fontSize:13,color:"#19334C",overflowWrap:"anywhere"}}>{role==="coach"?(viewCoach.email||"Non renseigné"):"Masqué"}</div></div>
+      </div>
     </Modal>}
     {showStaff&&<StaffModal teamId={teamId} isOwner={isOwner} authUser={authUser} coachPin={coachPin} onClose={()=>setShowStaff(false)}/>}
   </div>;
