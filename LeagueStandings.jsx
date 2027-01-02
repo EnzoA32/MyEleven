@@ -90,24 +90,29 @@ function parseMatches(html, mode) {
 }
 function parseDirectLiveStandings(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const rows = [...doc.querySelectorAll("tr")];
   const result = [];
-  for (const row of rows) {
-    const cells = [...row.querySelectorAll("th,td")];
-    if (cells.length < 6) continue;
-    let teamName = null;
-    for (const link of row.querySelectorAll("a")) {
-      teamName = canonicalTeam(link.textContent || link.getAttribute("title") || "");
-      if (teamName) break;
-    }
-    if (!teamName) teamName = canonicalTeam(cells.map(cell => cell.textContent).join(" "));
-    if (!teamName || result.some(team => team.name === teamName)) continue;
-    const numbers = cells.map(cell => (cell.textContent || "").trim()).filter(value => /^\d+$/.test(value)).map(Number);
-    if (numbers.length < 6) continue;
+  const addRow = rawText => {
+    const name = canonicalTeam(rawText);
+    if (!name || result.some(team => team.name === name)) return;
+    const numbers = (String(rawText).match(/\\d+/g) || []).map(Number);
+    if (numbers.length < 6) return;
     const [position, played, wins, gf, ga, points] = numbers.slice(-6);
-    const draws = points - wins * 3;
-    if (played < 0 || wins < 0 || draws < 0 || wins + draws > played) continue;
-    result.push({ ...TEAMS.find(team => team.name === teamName), position, played, wins, draws, losses: played - wins - draws, gf, ga, gd: gf - ga, points });
+    const draws = points - wins * 3, losses = played - wins - draws;
+    if (position < 1 || position > 12 || played < 0 || wins < 0 || draws < 0 || losses < 0 || gf < 0 || ga < 0) return;
+    result.push({ ...TEAMS.find(team => team.name === name), position, played, wins, draws, losses, gf, ga, gd: gf - ga, points });
+  };
+  for (const link of doc.querySelectorAll("a")) {
+    const text = (link.textContent || "").replace(/\\s+/g, " ").trim();
+    if (canonicalTeam(text)) addRow(text);
+    let parent = link.parentElement;
+    for (let depth = 0; parent && depth < 5; depth++, parent = parent.parentElement) {
+      const rowText = (parent.textContent || "").replace(/\\s+/g, " ").trim();
+      if (canonicalTeam(rowText)) addRow(rowText);
+    }
+  }
+  for (const row of doc.querySelectorAll("tr")) {
+    const text = (row.textContent || "").replace(/\\s+/g, " ").trim();
+    if (canonicalTeam(text)) addRow(text);
   }
   return result.sort((a, b) => a.position - b.position);
 }
@@ -179,20 +184,20 @@ export default function LeagueStandings({ teamName }) {
     </div>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
       <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>ÉQUIPES</div><b style={{ fontSize: 20 }}>{TEAMS.length}</b></div>
-      <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>MATCHS COMPTÉS</div><b style={{ fontSize: 20 }}>{sourceCount}</b></div>
+      <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>MATCHS JOUÉS (RUS)</div><b style={{ fontSize: 20 }}>{sourceCount}</b></div>
       <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>POSITION RUS</div><b style={{ fontSize: 20 }}>{myPosition || "—"}<small style={{ fontSize: 11, color: "#8295A4" }}> / 12</small></b></div>
     </div>
     {error && <div style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: 12, borderRadius: 11, background: "#FFF4F2", color: "#A8322A", fontSize: 12, marginBottom: 13 }}><AlertCircle size={17} style={{ flexShrink: 0 }} /><span>{error}</span></div>}
     <div style={{ display: "flex", gap: 6, padding: 4, background: "#EEF3F6", borderRadius: 11, width: "fit-content", marginBottom: 13 }}>
       {[["table", "Classement"], ["results", "Résultats"], ["upcoming", "À venir"]].map(([key, label]) => <button key={key} onClick={() => setTab(key)} style={{ border: 0, borderRadius: 8, padding: "8px 12px", background: tab === key ? "#fff" : "transparent", color: tab === key ? "#19334C" : "#7A8E9E", fontWeight: 800, fontSize: 11, cursor: "pointer", boxShadow: tab === key ? "0 1px 4px rgba(20,40,60,.08)" : "none" }}>{label}</button>)}
     </div>
-    {loading && !played.length ? <div style={{ padding: 30, textAlign: "center", color: "#8295A4" }}><RefreshCw size={20} /> <p>Récupération des résultats Foot24…</p></div> :
-      tab === "table" ? played.length === 0 ? <div style={{ padding: 22, background: "#FFF8EE", border: "1px solid #F3DFC0", borderRadius: 14, color: "#805B24", fontSize: 13, lineHeight: 1.5 }}>Le classement n'est pas disponible : My Eleven n'a pas encore récupéré les résultats Foot24. Les points ne sont pas remplacés par des zéros fictifs. Réessaie après la prochaine synchronisation.</div> : <div style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 14, overflow: "hidden" }}>
+    {loading && !sourceStandings.length ? <div style={{ padding: 30, textAlign: "center", color: "#8295A4" }}><RefreshCw size={20} /> <p>Récupération des résultats Foot24…</p></div> :
+      tab === "table" ? sourceStandings.length !== 12 ? <div style={{ padding: 22, background: "#FFF8EE", border: "1px solid #F3DFC0", borderRadius: 14, color: "#805B24", fontSize: 13, lineHeight: 1.5 }}>Le classement officiel n'a pas pu être lu intégralement depuis LeDirectLive. Aucun point fictif n'est affiché.</div> : <div style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 14, overflow: "hidden" }}>
         <div style={{ padding: "13px 15px", borderBottom: "1px solid #EDF1F4", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><b style={{ fontSize: 13 }}>Dames 2 ProvincieA</b><span style={{ fontSize: 10, color: "#8295A4" }}>3 pts victoire · 1 pt nul</span></div>
         <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 690, fontSize: 11 }}>
           <thead><tr style={{ background: "#F7F9FA", color: "#8295A4", textAlign: "center" }}>{["#", "Équipe", "MJ", "V", "N", "D", "BP", "BC", "Diff", "Pts"].map(label => <th key={label} style={{ padding: "10px 7px", fontSize: 10, fontWeight: 900 }}>{label}</th>)}</tr></thead>
           <tbody>{standings.map((team, index) => <tr key={team.name} style={{ background: team.name === "RUS Hensies" ? "#EAF7FC" : "#fff", borderTop: "1px solid #EDF1F4", fontWeight: team.name === "RUS Hensies" ? 900 : 600 }}>
-            <td style={{ padding: "11px 8px", textAlign: "center", color: index < 3 ? "#0785B6" : "#8295A4" }}>{index + 1}</td>
+            <td style={{ padding: "11px 8px", textAlign: "center", color: index < 3 ? "#0785B6" : "#8295A4" }}>{team.position || index + 1}</td>
             <td style={{ padding: "11px 9px", whiteSpace: "nowrap", minWidth: 155 }}>{team.name}{team.name === "RUS Hensies" && <span style={{ marginLeft: 6, fontSize: 9, color: "#0785B6" }}>MON ÉQUIPE</span>}</td>
             {[team.played, team.wins, team.draws, team.losses, team.gf, team.ga, team.gd, team.points].map((value, i) => <td key={i} style={{ padding: "11px 7px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: i === 7 ? "#19334C" : "#61788A" }}>{value > 0 && i === 6 ? "+" + value : value}</td>)}
           </tr>)}</tbody>
@@ -206,8 +211,8 @@ export default function LeagueStandings({ teamName }) {
       </div>)}
       {!upcoming.length && <p style={{ color: "#8295A4", fontSize: 12 }}>Le calendrier des prochaines rencontres sera affiché dès que Foot24 publiera les affiches.</p>}</div>}
     <div style={{ marginTop: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", color: "#8295A4", fontSize: 10 }}>
-      <span>{updatedAt ? "Mis à jour le " + new Date(updatedAt).toLocaleString("fr-BE") : "Source : Foot24"}</span>
-      <a href={FOOT24_URL} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#0785B6", textDecoration: "none", fontWeight: 800 }}>Voir Foot24 <ExternalLink size={12} /></a>
+      <span>{updatedAt ? "Mis à jour le " + new Date(updatedAt).toLocaleString("fr-BE") : "Source : LeDirectLive"}</span>
+      <a href="https://ledirectlive.be/classements?province=hai" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#0785B6", textDecoration: "none", fontWeight: 800 }}>Voir LeDirectLive <ExternalLink size={12} /></a>
     </div>
     <p style={{ margin: "8px 0 0", color: "#A0AEB9", fontSize: 10, lineHeight: 1.45 }}>Classement calculé automatiquement à partir des résultats publiés pour les 12 clubs de cette division. Les autres équipes et compétitions Foot24 sont ignorées.</p>
   </div>;
