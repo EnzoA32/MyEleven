@@ -1864,7 +1864,7 @@ function MatchesPage({state,actions,role,currentPlayer,teamId,clubLogo,teamName,
     if (!isHensiesTeam || foot24Syncing) return;
     setFoot24Syncing(true); setFoot24SyncMessage("");
     try {
-      const response = await fetch("/api/foot24-division");
+      const response = await fetch("/api/foot24-hensies-matches");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Foot24 est momentanément indisponible.");
       const imported = getHensiesFoot24Matches(payload.foot24PlayedHtml, payload.foot24UpcomingHtml);
