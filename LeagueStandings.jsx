@@ -73,10 +73,13 @@ function parseMatches(html, mode) {
       if (teamByName.size > 2) break;
       if (teamByName.size !== 2) continue;
       const teams = [...teamByName.keys()];
+      const cardText = (container.textContent || "").replace(/\\s+/g, " ");
+      if (!/Dames\\s*2\\s*ProvincieA/i.test(cardText)) continue;
       const detectedScore = extractScore(container);
       if (mode === "played" && !detectedScore) continue;
-      if (mode === "upcoming" && detectedScore) continue;
-      const score = detectedScore;
+      // The upcoming view may include the previous-leg score in its description.
+      // Never interpret that historical score as the score of the upcoming fixture.
+      const score = mode === "upcoming" ? null : detectedScore;
       if (seenNodes.has(container)) break;
       seenNodes.add(container);
       const date = getDateLabel(doc, container);
@@ -201,19 +204,22 @@ export default function LeagueStandings({ teamName }) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Erreur de synchronisation Foot24.");
       const html = payload.directLiveHtml || payload.html || "";
-      const foot24Html = payload.foot24Html || "";
+      const foot24PlayedHtml = payload.foot24PlayedHtml || payload.foot24Html || "";
+      const foot24UpcomingHtml = payload.foot24UpcomingHtml || payload.foot24Html || "";
       const directLiveStandings = parseDirectLiveStandings(html);
       if (directLiveStandings.length !== 12) throw new Error("LeDirectLive a répondu, mais My Eleven n'a pas reconnu les 12 équipes du classement féminin (équipes reconnues : " + directLiveStandings.length + "/12).");
       const hensies = directLiveStandings.find(team => team.name === "RUS Hensies");
       if (!hensies || hensies.played < 1 || hensies.points < 1) {
         throw new Error("Le classement reçu ne contient pas de statistiques valides pour RUS Hensies. Synchronisation interrompue.");
       }
-      const playedMatches = foot24Html ? parseMatches(foot24Html, "played") : [];
-      const upcomingMatches = foot24Html ? parseMatches(foot24Html, "upcoming") : [];
-      if (!foot24Html) {
-        setError(payload.foot24Error || "Le classement officiel est chargé, mais les résultats Foot24 ne sont pas disponibles.");
+      const playedMatches = foot24PlayedHtml ? parseMatches(foot24PlayedHtml, "played") : [];
+      const upcomingMatches = foot24UpcomingHtml ? parseMatches(foot24UpcomingHtml, "upcoming") : [];
+      if (!foot24PlayedHtml || !foot24UpcomingHtml) {
+        setError(payload.foot24Error || "Le classement officiel est chargé, mais les vues Foot24 des matchs joués et à venir ne sont pas disponibles.");
+      } else if (!playedMatches.length && !upcomingMatches.length) {
+        setError("Le classement officiel est chargé. Foot24 n'a fourni aucune rencontre exploitable pour Dames 2 Prov. A.");
       } else if (!playedMatches.length) {
-        setError("Le classement officiel est chargé. Foot24 n'a toutefois fourni aucun résultat exploitable : le classement reste celui de LeDirectLive.");
+        setError("Les prochaines rencontres Foot24 sont chargées, mais aucun résultat passé n'a pu être lu. Le classement officiel LeDirectLive est conservé.");
       } else {
         const matchCounts = new Map(TEAMS.map(team => [team.name, 0]));
         playedMatches.forEach(match => {
