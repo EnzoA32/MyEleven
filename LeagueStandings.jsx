@@ -196,7 +196,22 @@ export default function LeagueStandings({ teamName }) {
       }
       const playedMatches = foot24Html ? parseMatches(foot24Html, "played") : [];
       const upcomingMatches = foot24Html ? parseMatches(foot24Html, "upcoming") : [];
-      if (!foot24Html) setError(payload.foot24Error || "Le classement officiel est chargé, mais les résultats Foot24 ne sont pas disponibles.");
+      if (!foot24Html) {
+        setError(payload.foot24Error || "Le classement officiel est chargé, mais les résultats Foot24 ne sont pas disponibles.");
+      } else if (!playedMatches.length) {
+        setError("Le classement officiel est chargé. Foot24 n'a toutefois fourni aucun résultat exploitable : le classement reste celui de LeDirectLive.");
+      } else {
+        const matchCounts = new Map(TEAMS.map(team => [team.name, 0]));
+        playedMatches.forEach(match => {
+          if (matchCounts.has(match.home)) matchCounts.set(match.home, matchCounts.get(match.home) + 1);
+          if (matchCounts.has(match.away)) matchCounts.set(match.away, matchCounts.get(match.away) + 1);
+        });
+        if (playedMatches.some(match => !Number.isFinite(matchDateValue(match.date)))) {
+          setError("Les résultats Foot24 sont reçus, mais leurs dates ne sont pas toutes identifiables. Le classement officiel est conservé pour éviter un double comptage.");
+        } else if (directLiveStandings.some(team => (matchCounts.get(team.name) || 0) < team.played)) {
+          setError("L'historique Foot24 est incomplet pour cette division. Le classement officiel LeDirectLive est conservé jusqu'à ce que tous les matchs déjà comptabilisés puissent être identifiés.");
+        }
+      }
       setSourceStandings(directLiveStandings);
       setPlayed(playedMatches);
       setUpcoming(upcomingMatches);
