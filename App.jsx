@@ -2980,10 +2980,10 @@ function StaffModal({teamId,isOwner,authUser,coachPin,onClose}){
               {c.email&&c.name&&<div style={{fontSize:10,lineHeight:1.35,color:"#8291A1",overflowWrap:"anywhere"}}>{c.email}</div>}
             </div>
           </button>
-          {isOwner&&c.userId!==authUser?.id?<div style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:5}}>
-            <Btn size="sm" variant="ghost" onClick={()=>{setRoleTarget(c);setRoleLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setEnteredPin("");setRoleError("");}}>Rôle</Btn>
-            {c.role!=="owner"&&(confirmId===c.userId?<Btn size="sm" variant="danger" disabled={busy} onClick={()=>remove(c.userId)}>Confirmer</Btn>:<Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>)}
-          </div>:<span style={{fontSize:10,color:"#8291A1",fontWeight:700}}>{c.userId===authUser?.id?"Toi":""}</span>}
+          {c.userId!==authUser?.id?<div style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:5}}>
+            <Btn size="sm" variant="ghost" onClick={()=>{setRoleTarget(c);setRoleLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setEnteredPin("");setRoleError("");}}>Modifier le rôle</Btn>
+            {isOwner&&c.role!=="owner"&&(confirmId===c.userId?<Btn size="sm" variant="danger" disabled={busy} onClick={()=>remove(c.userId)}>Confirmer</Btn>:<Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>)}
+          </div>:<span style={{fontSize:10,color:"#8291A1",fontWeight:700}}>Toi</span>}
         </div>)}
        </div>}
       {viewCoach&&<Modal title="Profil du staff" onClose={()=>setViewCoach(null)} width={520}>
@@ -3498,7 +3498,6 @@ function CoachRolesSettingsCard({teamId,isOwner,authUser,coachPin}){
     setCoaches(list=>list.map(c=>c.userId===editing.userId?{...c,label:labels[level]}:c));
     setEditing(null);setPin("");setMessage("Rôle enregistré.");
   }
-  if(!isOwner)return null;
   return <Card style={{marginBottom:14}}>
     <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:.5,margin:"0 0 7px",display:"flex",alignItems:"center",gap:6}}><Users2 size={13}/> Rôles du staff</p>
     <p style={{fontSize:12,color:"#6b6b7a",lineHeight:1.5,margin:"0 0 12px"}}>Définis la fonction de chaque entraîneur. Le rôle T1, T2 ou T3 décrit sa fonction et ne change pas les droits de propriétaire du compte.</p>
