@@ -42,7 +42,7 @@ function getDateLabel(doc, node) {
     if (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) previous = (heading.textContent || "").trim();
     else break;
   }
-  const monthYear = previous.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  const monthYear = previous.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const monthNames = {
     janvier: 1, januari: 1, februari: 2, fevrier: 2, maart: 3, mars: 3,
     avril: 4, april: 4, mei: 5, mai: 5, juni: 6, juin: 6, juli: 7, juillet: 7,
@@ -50,8 +50,8 @@ function getDateLabel(doc, node) {
     novembre: 11, november: 11, decembre: 12, december: 12
   };
   const month = Object.keys(monthNames).find(name => monthYear.includes(name));
-  const year = monthYear.match(/20\\d{2}/)?.[0];
-  const day = (node.textContent || "").match(/\\b(?:ma|di|wo|do|vr|za|zo|lun|mar|mer|jeu|ven|sam|dim)\\.?\\s+(\\d{1,2})\\b/i)?.[1];
+  const year = monthYear.match(/20\d{2}/)?.[0];
+  const day = (node.textContent || "").match(/\b(?:ma|di|wo|do|vr|za|zo|lun|mar|mer|jeu|ven|sam|dim)\\.?\s+(\d{1,2})\b/i)?.[1];
   if (month && year && day) return year + "-" + String(monthNames[month]).padStart(2, "0") + "-" + String(Number(day)).padStart(2, "0");
   return previous && !/fixtures|played|upcoming|dames 2|matches/i.test(previous) ? previous : "";
 }
@@ -84,8 +84,8 @@ function parseMatches(html, mode) {
       if (teamByName.size > 2) break;
       if (teamByName.size !== 2) continue;
       const teams = [...teamByName.keys()];
-      const cardText = (container.textContent || "").replace(/\\s+/g, " ");
-      if (!/Dames\\s*2\\s*ProvincieA/i.test(cardText)) continue;
+      const cardText = (container.textContent || "").replace(/\s+/g, " ");
+      if (!/Dames\s*2\s*ProvincieA/i.test(cardText)) continue;
       const detectedScore = extractScore(container);
       if (mode === "played" && !detectedScore) continue;
       // The upcoming view may include the previous-leg score in its description.
