@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
   if (req.method !== "GET") return res.status(405).json({ error: "Méthode non autorisée." });
-  const source = "https://ledirectlive.be/equipe/6700?genre=1";
+  const source = "https://ledirectlive.be/classements?province=hai";
   try {
     const response = await fetch(source, {
       headers: {
@@ -17,6 +17,7 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({
       competition: "Dames 2 Prov. A",
+      sourceName: "LeDirectLive",
       season: "2026-2027",
       html,
       fetchedAt: new Date().toISOString(),
