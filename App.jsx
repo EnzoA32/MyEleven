@@ -2920,20 +2920,71 @@ function PlayerForm({initial,onSave,onCancel}){
 }
 
 function StaffModal({teamId,isOwner,authUser,coachPin,onClose}){
-  const[coaches,setCoaches]=useState(null);const[error,setError]=useState("");const[confirmId,setConfirmId]=useState(null);
-  const[roleTarget,setRoleTarget]=useState(null);const[roleLevel,setRoleLevel]=useState("T2");const[enteredPin,setEnteredPin]=useState("");const[roleError,setRoleError]=useState("");
-  useEffect(()=>{let alive=true;fetchTeamCoaches(teamId).then(l=>{if(alive)setCoaches(l);}).catch(e=>{if(alive){setError(e.message||"Impossible de charger le staff.");setCoaches([]);}});return()=>{alive=false;};},[teamId]);
-  async function remove(userId){const{error:e}=await removeCoach(teamId,userId);if(e){setError(e.message);return;}setCoaches(l=>l.filter(c=>c.userId!==userId));setConfirmId(null);}
-  async function saveRole(){if(enteredPin!==(coachPin||"1234")){setRoleError("Code PIN incorrect.");return;}const{error:e}=await updateCoachRole(teamId,roleTarget.userId,roleLevel);if(e){setRoleError(e.message||"Modification impossible.");return;}const labels={T1:"Entraîneur principal (T1)",T2:"Entraîneur adjoint (T2)",T3:"Entraîneur adjoint (T3)"};setCoaches(l=>l.map(c=>c.userId===roleTarget.userId?{...c,label:labels[roleLevel]}:c));setRoleTarget(null);setEnteredPin("");setRoleError("");}
-  return<Modal title="Staff de l'équipe" onClose={onClose} width={440}>
-    {error&&<p role="alert" style={{fontSize:12,color:"#B42318",background:"#FFF1F0",padding:10,borderRadius:9}}>{error}</p>}
-    {coaches===null?<p style={{fontSize:13,color:"#8291A1",textAlign:"center",padding:"14px 0"}}>Chargement du staff…</p>:coaches.length===0?<p style={{fontSize:13,color:"#8291A1",textAlign:"center",padding:"14px 0"}}>{error?"Le staff n'a pas pu être chargé.":"Aucun entraîneur enregistré."}</p>:
-      <div style={{display:"flex",flexDirection:"column",gap:2}}>{coaches.map(c=><div key={c.userId} style={{display:"flex",alignItems:"center",gap:10,padding:"11px 0",borderBottom:"1px solid #edf1f4"}}>
-        <div style={{width:36,height:36,borderRadius:"50%",background:"#eef5f9",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={15} color="#19334C"/></div>
-        <div style={{flex:1,minWidth:0}}><p style={{margin:0,fontSize:13,fontWeight:700,color:"#172B40"}}>{c.name||"Entraîneur"}</p><p style={{margin:0,fontSize:11,color:"#0876A7",fontWeight:700}}>{c.label}</p>{c.email&&<p style={{margin:0,fontSize:10,color:"#8291A1"}}>{c.email}</p>}</div>
-        {isOwner&&<div style={{display:"flex",flexDirection:"column",gap:5}}>{c.userId!==authUser?.id&&<Btn size="sm" variant="ghost" onClick={()=>{setRoleTarget(c);setRoleLevel(c.label.includes("(T3)")?"T3":c.label.includes("(T1)")?"T1":"T2");setEnteredPin("");setRoleError("");}}>Rôle</Btn>}{c.role!=="owner"&&c.userId!==authUser?.id&&(confirmId===c.userId?<Btn size="sm" variant="danger" onClick={()=>remove(c.userId)}>Confirmer retrait</Btn>:<Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>)}</div>}
-      </div>)}</div>}
-    {roleTarget&&<div style={{marginTop:14,padding:13,background:"#F3F7FA",borderRadius:12}}><b style={{fontSize:13,color:"#19334C"}}>Modifier le rôle de {roleTarget.name||"cet entraîneur"}</b><Field label="Nouveau rôle"><Select value={roleLevel} onChange={e=>setRoleLevel(e.target.value)}><option value="T1">T1 — Entraîneur principal</option><option value="T2">T2 — Entraîneur adjoint</option><option value="T3">T3 — Entraîneur adjoint</option></Select></Field><Field label="PIN entraîneur"><Input type="password" inputMode="numeric" value={enteredPin} onChange={e=>setEnteredPin(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="Code à 4 chiffres"/></Field>{roleError&&<p role="alert" style={{fontSize:11,color:"#B42318"}}>{roleError}</p>}<div style={{display:"flex",gap:7}}><Btn size="sm" onClick={saveRole}>Valider</Btn><Btn size="sm" variant="ghost" onClick={()=>setRoleTarget(null)}>Annuler</Btn></div></div>}
+  const[coaches,setCoaches]=useState(null);
+  const[error,setError]=useState("");
+  const[confirmId,setConfirmId]=useState(null);
+  const[roleTarget,setRoleTarget]=useState(null);
+  const[roleLevel,setRoleLevel]=useState("T2");
+  const[enteredPin,setEnteredPin]=useState("");
+  const[roleError,setRoleError]=useState("");
+  const[busy,setBusy]=useState(false);
+  useEffect(()=>{
+    let alive=true;
+    setCoaches(null);setError("");
+    fetchTeamCoaches(teamId).then(list=>{if(alive)setCoaches(list);})
+      .catch(e=>{if(alive){setError(e?.message||"Impossible de charger le staff.");setCoaches([]);}});
+    return()=>{alive=false;};
+  },[teamId]);
+  async function remove(userId){
+    setBusy(true);setError("");
+    const{error:e}=await removeCoach(teamId,userId);
+    setBusy(false);
+    if(e){setError(e.message||"Impossible de retirer ce membre.");return;}
+    setCoaches(list=>list.filter(c=>c.userId!==userId));setConfirmId(null);
+  }
+  async function saveRole(){
+    setRoleError("");
+    if(!enteredPin||enteredPin!==(coachPin||"1234")){setRoleError("Code PIN incorrect.");return;}
+    setBusy(true);
+    const{error:e}=await updateCoachRole(teamId,roleTarget.userId,roleLevel);
+    setBusy(false);
+    if(e){setRoleError(e.message||"Modification impossible.");return;}
+    const labels={T1:"Entraîneur principal (T1)",T2:"Entraîneur adjoint (T2)",T3:"Troisième entraîneur (T3)"};
+    setCoaches(list=>list.map(c=>c.userId===roleTarget.userId?{...c,label:labels[roleLevel]}:c));
+    setRoleTarget(null);setEnteredPin("");
+  }
+  return <Modal title="Staff de l'équipe" onClose={onClose} width={480}>
+    <div style={{width:"100%",display:"flex",flexDirection:"column",gap:10,color:"#19334C"}}>
+      <div style={{fontSize:12,color:"#688096",lineHeight:1.45}}>Entraîneurs et responsabilités de l'équipe.</div>
+      {error&&<div role="alert" style={{width:"100%",boxSizing:"border-box",fontSize:12,color:"#B42318",background:"#FFF1F0",padding:11,borderRadius:10,overflowWrap:"anywhere"}}>{error}</div>}
+      {coaches===null?<div style={{padding:18,textAlign:"center",fontSize:13,color:"#52677B"}}>Chargement des entraîneurs…</div>:
+       coaches.length===0?<div style={{padding:18,textAlign:"center",border:"1px dashed #D9E2EA",borderRadius:12}}>
+         <Shield size={22} color="#8291A1" style={{marginBottom:8}}/>
+         <div style={{fontSize:13,fontWeight:700,color:"#19334C"}}>Aucun entraîneur trouvé</div>
+         <div style={{fontSize:11,color:"#688096",marginTop:4}}>Vérifie les membres associés à cette équipe.</div>
+       </div>:
+       <div style={{width:"100%",display:"flex",flexDirection:"column",gap:0}}>
+        {coaches.map(c=><div key={c.userId} style={{width:"100%",boxSizing:"border-box",display:"grid",gridTemplateColumns:"38px minmax(0,1fr) auto",alignItems:"center",columnGap:11,padding:"12px 2px",borderBottom:"1px solid #E8EEF2",color:"#19334C"}}>
+          <div style={{width:36,height:36,borderRadius:18,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center"}}><Shield size={16} color="#19334C"/></div>
+          <div style={{minWidth:0,display:"block",color:"#19334C"}}>
+            <div style={{fontSize:13,fontWeight:800,lineHeight:1.35,color:"#19334C",overflowWrap:"anywhere"}}>{c.name||c.email||"Entraîneur"}</div>
+            <div style={{fontSize:11,fontWeight:700,lineHeight:1.4,color:"#0876A7",marginTop:2}}>{c.label||"Membre du staff"}</div>
+            {c.email&&c.name&&<div style={{fontSize:10,lineHeight:1.35,color:"#8291A1",overflowWrap:"anywhere"}}>{c.email}</div>}
+          </div>
+          {isOwner&&c.userId!==authUser?.id?<div style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:5}}>
+            <Btn size="sm" variant="ghost" onClick={()=>{setRoleTarget(c);setRoleLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setEnteredPin("");setRoleError("");}}>Rôle</Btn>
+            {c.role!=="owner"&&(confirmId===c.userId?<Btn size="sm" variant="danger" disabled={busy} onClick={()=>remove(c.userId)}>Confirmer</Btn>:<Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>)}
+          </div>:<span style={{fontSize:10,color:"#8291A1",fontWeight:700}}>{c.userId===authUser?.id?"Toi":""}</span>}
+        </div>)}
+       </div>}
+      {roleTarget&&<div style={{marginTop:5,padding:13,background:"#F3F7FA",border:"1px solid #E4EBF0",borderRadius:12}}>
+        <div style={{fontSize:13,fontWeight:800,color:"#19334C",marginBottom:10}}>Modifier le rôle de {roleTarget.name||"cet entraîneur"}</div>
+        <Field label="Nouveau rôle"><Select value={roleLevel} onChange={e=>setRoleLevel(e.target.value)}><option value="T1">T1 — Entraîneur principal</option><option value="T2">T2 — Entraîneur adjoint</option><option value="T3">T3 — Troisième entraîneur</option></Select></Field>
+        <Field label="PIN entraîneur"><Input type="password" inputMode="numeric" value={enteredPin} onChange={e=>setEnteredPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} placeholder="Code à 4 chiffres"/></Field>
+        {roleError&&<div role="alert" style={{fontSize:11,color:"#B42318",marginBottom:8}}>{roleError}</div>}
+        <div style={{display:"flex",gap:7}}><Btn size="sm" disabled={busy||enteredPin.length!==4} onClick={saveRole}>{busy?"Enregistrement…":"Valider"}</Btn><Btn size="sm" variant="ghost" onClick={()=>setRoleTarget(null)}>Annuler</Btn></div>
+      </div>}
+    </div>
   </Modal>;
 }
 
