@@ -91,33 +91,45 @@ function parseMatches(html, mode) {
 function parseDirectLiveStandings(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const result = [];
-  const addRow = rawText => {
-    const normalized = normalize(rawText);
-    const candidates = TEAMS.filter(team => team.aliases.some(alias => normalized.includes(normalize(alias))));
-    if (candidates.length !== 1) return;
-    const name = candidates[0].name;
-    if (result.some(team => team.name === name)) return;
-    const numbers = (String(rawText).match(/\d+/g) || []).map(Number);
-    if (numbers.length < 6) return;
-    const [position, played, wins, gf, ga, points] = numbers.slice(-6);
-    const draws = points - wins * 3, losses = played - wins - draws;
-    if (position < 1 || position > 12 || played < 0 || wins < 0 || draws < 0 || losses < 0 || gf < 0 || ga < 0) return;
-    result.push({ ...TEAMS.find(team => team.name === name), position, played, wins, draws, losses, gf, ga, gd: gf - ga, points });
-  };
-  for (const link of doc.querySelectorAll("a")) {
-    const text = (link.textContent || "").replace(/\s+/g, " ").trim();
-    if (canonicalTeam(text)) addRow(text);
-    let parent = link.parentElement;
-    for (let depth = 0; parent && depth < 5; depth++, parent = parent.parentElement) {
-      const rowText = (parent.textContent || "").replace(/\s+/g, " ").trim();
-      if (canonicalTeam(rowText)) addRow(rowText);
-    }
-  }
   for (const row of doc.querySelectorAll("tr")) {
-    const text = (row.textContent || "").replace(/\s+/g, " ").trim();
-    if (canonicalTeam(text)) addRow(text);
+    const cells = [...row.querySelectorAll("th,td")];
+    if (cells.length < 7) continue;
+    const teamCell = cells.find(cell => canonicalTeam(cell.textContent));
+    if (!teamCell) continue;
+    const name = canonicalTeam(teamCell.textContent);
+    if (result.some(team => team.name === name)) continue;
+    const values = cells.filter(cell => cell !== teamCell)
+      .map(cell => (cell.textContent || "").trim())
+      .filter(text => /^\d+$/.test(text)).map(Number);
+    if (values.length < 6) continue;
+    const [position, played, wins, gf, ga, points] = values;
+    const draws = points - wins * 3, losses = played - wins - draws;
+    if (position < 1 || position > 12 || played < 0 || wins < 0 || draws < 0 || losses < 0) continue;
+    result.push({ ...TEAMS.find(team => team.name === name), position, played, wins, draws, losses, gf, ga, gd: gf - ga, points });
   }
   return result.sort((a, b) => a.position - b.position);
+}
+function mergeStandingsWithNewMatches(baseStandings, matches) {
+  const table = new Map(baseStandings.map(team => [team.name, { ...team }]));
+  const seen = new Map(TEAMS.map(team => [team.name, 0]));
+  for (const match of matches) {
+    if (!match.score || !table.has(match.home) || !table.has(match.away)) continue;
+    const home = table.get(match.home), away = table.get(match.away);
+    const alreadyInBaseline = seen.get(match.home) < home.played || seen.get(match.away) < away.played;
+    seen.set(match.home, seen.get(match.home) + 1);
+    seen.set(match.away, seen.get(match.away) + 1);
+    if (alreadyInBaseline) continue;
+    const [hg, ag] = match.score;
+    home.played++; away.played++;
+    home.gf += hg; home.ga += ag; away.gf += ag; away.ga += hg;
+    if (hg > ag) { home.wins++; home.points += 3; away.losses++; }
+    else if (hg < ag) { away.wins++; away.points += 3; home.losses++; }
+    else { home.draws++; away.draws++; home.points++; away.points++; }
+    home.gd = home.gf - home.ga; away.gd = away.gf - away.ga;
+  }
+  return [...table.values()].sort((a, b) =>
+    b.points - a.points || b.gd - a.gd || b.gf - a.gf || b.wins - a.wins || a.name.localeCompare(b.name, "fr")
+  ).map((team, index) => ({ ...team, position: index + 1 }));
 }
 function buildStandings(matches) {
   const table = new Map(TEAMS.map(team => [team.name, { ...team, played: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, points: 0 }]));
@@ -152,7 +164,7 @@ export default function LeagueStandings({ teamName }) {
       const response = await fetch("/api/foot24-division");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Erreur de synchronisation Foot24.");
-      const html = payload.html || "";
+      const html = payload.directLiveHtml || payload.html || "";\n      const foot24Html = payload.foot24Html || "";
       const directLiveStandings = parseDirectLiveStandings(html);
       if (directLiveStandings.length !== 12) throw new Error("LeDirectLive a répondu, mais My Eleven n'a pas reconnu les 12 équipes du classement féminin (équipes reconnues : " + directLiveStandings.length + "/12).");
       const hensies = directLiveStandings.find(team => team.name === "RUS Hensies");
@@ -171,7 +183,7 @@ export default function LeagueStandings({ teamName }) {
     } finally { setLoading(false); }
   }
   useEffect(() => { refresh(); }, []);
-  const standings = useMemo(() => sourceStandings.length === 12 ? sourceStandings : buildStandings(played), [sourceStandings, played]);
+  const standings = useMemo(() => sourceStandings.length === 12 ? mergeStandingsWithNewMatches(sourceStandings, played) : [], [sourceStandings, played]);
   const recent = useMemo(() => played.slice(0, 10), [played]);
   const myPosition = standings.findIndex(team => team.name === "RUS Hensies") + 1;
   return <div style={{ maxWidth: 1120, margin: "0 auto", color: "#19334C" }}>
@@ -179,7 +191,7 @@ export default function LeagueStandings({ teamName }) {
       <div>
         <p style={{ margin: "0 0 4px", color: "#0785B6", fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase" }}>Championnat · Saison 2026–2027</p>
         <h1 style={{ margin: 0, fontSize: 27, fontWeight: 900, letterSpacing: -0.7 }}>Classement</h1>
-        <p style={{ margin: "5px 0 0", color: "#8295A4", fontSize: 12 }}>{teamName || "RUS Hensies"} · Dames 2 ProvincieA</p>
+        <p style={{ margin: "5px 0 0", color: "#8295A4", fontSize: 12 }}>{teamName || "RUS Hensies"} · Dames 2 Prov. A</p>
       </div>
       <button onClick={refresh} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "1px solid #DCE7EF", background: "#fff", borderRadius: 10, padding: "9px 12px", color: "#29485F", fontWeight: 800, fontSize: 12, cursor: "pointer", opacity: loading ? .6 : 1 }}>
         <RefreshCw size={15} style={{ animation: loading ? "spin 1s linear infinite" : "none" }} /> Actualiser
@@ -187,14 +199,14 @@ export default function LeagueStandings({ teamName }) {
     </div>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
       <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>ÉQUIPES</div><b style={{ fontSize: 20 }}>{TEAMS.length}</b></div>
-      <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>MATCHS JOUÉS (RUS)</div><b style={{ fontSize: 20 }}>{sourceCount}</b></div>
+      <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>MATCHS JOUÉS (RUS)</div><b style={{ fontSize: 20 }}>{standings.find(team => team.name === "RUS Hensies")?.played ?? sourceCount}</b></div>
       <div style={{ padding: "10px 13px", borderRadius: 11, background: "#F1F6F9", minWidth: 105 }}><div style={{ color: "#8295A4", fontSize: 10, fontWeight: 800 }}>POSITION RUS</div><b style={{ fontSize: 20 }}>{myPosition || "—"}<small style={{ fontSize: 11, color: "#8295A4" }}> / 12</small></b></div>
     </div>
     {error && <div style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: 12, borderRadius: 11, background: "#FFF4F2", color: "#A8322A", fontSize: 12, marginBottom: 13 }}><AlertCircle size={17} style={{ flexShrink: 0 }} /><span>{error}</span></div>}
     <div style={{ display: "flex", gap: 6, padding: 4, background: "#EEF3F6", borderRadius: 11, width: "fit-content", marginBottom: 13 }}>
       {[["table", "Classement"], ["results", "Résultats"], ["upcoming", "À venir"]].map(([key, label]) => <button key={key} onClick={() => setTab(key)} style={{ border: 0, borderRadius: 8, padding: "8px 12px", background: tab === key ? "#fff" : "transparent", color: tab === key ? "#19334C" : "#7A8E9E", fontWeight: 800, fontSize: 11, cursor: "pointer", boxShadow: tab === key ? "0 1px 4px rgba(20,40,60,.08)" : "none" }}>{label}</button>)}
     </div>
-    {loading && !sourceStandings.length ? <div style={{ padding: 30, textAlign: "center", color: "#8295A4" }}><RefreshCw size={20} /> <p>Récupération des résultats Foot24…</p></div> :
+    {loading && !sourceStandings.length ? <div style={{ padding: 30, textAlign: "center", color: "#8295A4" }}><RefreshCw size={20} /> <p>Récupération du classement officiel et des résultats Foot24…</p></div> :
       tab === "table" ? sourceStandings.length !== 12 ? <div style={{ padding: 22, background: "#FFF8EE", border: "1px solid #F3DFC0", borderRadius: 14, color: "#805B24", fontSize: 13, lineHeight: 1.5 }}>Le classement officiel n'a pas pu être lu intégralement depuis LeDirectLive. Aucun point fictif n'est affiché.</div> : <div style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 14, overflow: "hidden" }}>
         <div style={{ padding: "13px 15px", borderBottom: "1px solid #EDF1F4", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><b style={{ fontSize: 13 }}>Dames 2 ProvincieA</b><span style={{ fontSize: 10, color: "#8295A4" }}>3 pts victoire · 1 pt nul</span></div>
         <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 690, fontSize: 11 }}>
@@ -217,6 +229,6 @@ export default function LeagueStandings({ teamName }) {
       <span>{updatedAt ? "Mis à jour le " + new Date(updatedAt).toLocaleString("fr-BE") : "Source : LeDirectLive"}</span>
       <a href="https://ledirectlive.be/classements?province=hai" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#0785B6", textDecoration: "none", fontWeight: 800 }}>Voir LeDirectLive <ExternalLink size={12} /></a>
     </div>
-    <p style={{ margin: "8px 0 0", color: "#A0AEB9", fontSize: 10, lineHeight: 1.45 }}>Classement officiel repris depuis LeDirectLive pour les 12 clubs de cette division.</p>
+    <p style={{ margin: "8px 0 0", color: "#A0AEB9", fontSize: 10, lineHeight: 1.45 }}>Classement officiel LeDirectLive, actualisé avec les nouveaux résultats Foot24.</p>
   </div>;
 }
