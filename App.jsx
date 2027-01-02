@@ -1,6 +1,7 @@
 import React,{useState,useEffect,useMemo,useRef}from"react";
 import{createClient}from"@supabase/supabase-js";
 import DocumentCenter from "./DocumentCenter.jsx";
+import LeagueStandings from "./LeagueStandings.jsx";
 import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw,MessageCircle,Send,Pin,Archive,Bell}from"lucide-react";
 
 /* SUPABASE */
@@ -553,6 +554,7 @@ function Avatar({player,size=36}){
 const NAV_COACH=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
+ {id:"standings",label:"Classement",icon:Medal},
  {id:"chat",label:"Vestiaire",icon:MessageCircle},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"roster",label:"Effectif",icon:Users},
@@ -571,6 +573,7 @@ const NAV_COACH=[
 const NAV_PLAYER=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
+ {id:"standings",label:"Classement",icon:Medal},
  {id:"roster",label:"Effectif",icon:Users},
  {id:"chat",label:"Vestiaire",icon:MessageCircle},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
@@ -599,7 +602,7 @@ function useClubLogo(teamProfile, teamId, onProfileUpdate){
 
 const NAV_SECTIONS_COACH=[
  {id:"home",section:"",items:["dashboard"]},
- {id:"matchday",section:"LE TERRAIN",items:["matches","calendar","sessions","attendance"]},
+ {id:"matchday",section:"LE TERRAIN",items:["matches","standings","calendar","sessions","attendance"]},
  {id:"communication",section:"COMMUNICATION",items:["chat"]},
  {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","vacations","documents"]},
  {id:"performance",section:"PROGRESSION",items:["career","physical","challenges","collective"]},
@@ -607,7 +610,7 @@ const NAV_SECTIONS_COACH=[
 ];
 const NAV_SECTIONS_PLAYER=[
  {id:"home",section:"",items:["dashboard"]},
- {id:"matchday",section:"LE TERRAIN",items:["matches","calendar"]},
+ {id:"matchday",section:"LE TERRAIN",items:["matches","standings","calendar"]},
  {id:"communication",section:"COMMUNICATION",items:["chat"]},
  {id:"squad",section:"L'ÉQUIPE",items:["roster","announcements","vacations","documents"]},
  {id:"performance",section:"MA PROGRESSION",items:["career","physical","challenges","collective"]},
@@ -616,6 +619,7 @@ const NAV_SECTIONS_PLAYER=[
 
 function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobileOpen,clubLogo,onLogoChange,currentTeam,teamsCount,onSwitchTeam,memberName,memberLabel,unreadChatCount=0,unreadAnnouncementCount=0}){
   const allNav=role==="coach"?NAV_COACH:NAV_PLAYER;
+  const visibleNav=allNav.filter(item=>item.id!=="standings"||/hensies/i.test(currentTeam?.name||""));
   const sections=role==="coach"?NAV_SECTIONS_COACH:NAV_SECTIONS_PLAYER;
   const activeSection=sections.find(g=>g.items.includes(page))?.id||"home";
   const [expanded,setExpanded]=useState("all");
@@ -648,7 +652,7 @@ function Sidebar({role,currentPlayer,page,setPage,onSignOut,mobileOpen,setMobile
         {/* Nav */}
         <nav className="sidebar-nav">
           {sections.map(group=>{
-            const navItems=allNav.filter(n=>group.items.includes(n.id));
+            const navItems=visibleNav.filter(n=>group.items.includes(n.id));
             if(!navItems.length)return null;
             const open=true;
             const active=group.items.includes(page);
@@ -4669,6 +4673,7 @@ function App(){
     profile:role==="coach"?<CoachProfile authUser={authUser} name={myMembership?.memberName} state={state}/>:<PlayerSelfProfile player={currentPlayer} actions={actions}/>,
     dashboard:<DashboardPage role={role} currentPlayer={currentPlayer} state={state} goTo={setPage}/>,
     matches:<MatchesPage role={role} currentPlayer={currentPlayer} state={state} actions={actions} teamId={teamId} clubLogo={clubLogo} teamName={teamProfile?.name} seasonLabel={teamProfile?.seasonLabel} teamAccessCode={teamProfile?.playerAccessCode}/>,
+    standings:/hensies/i.test(teamProfile?.name||"")?<LeagueStandings teamName={teamProfile?.name}/>:<div style={{padding:20,color:"#8295A4"}}>Ce classement est réservé à l'équipe RUS Hensies.</div>,
     chat:<CommunicationPage teamId={teamId} team={teamProfile} role={role} currentPlayer={currentPlayer} memberName={myMembership?.memberName}/>,
     notifications:<NotificationCenter notifications={notifications} onOpen={n=>{if(!n.read_at)markNotificationRead(n.id);setPage(n.target_page||"dashboard");}} onMarkAllRead={markAllNotificationsRead}/>,
     calendar:<CalendarPage role={role} currentPlayer={currentPlayer} state={state} actions={actions}/>,
