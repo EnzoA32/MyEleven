@@ -44,9 +44,10 @@ const db={
   async updateTraining(t){await supabase.from("trainings").update({date:t.date,time:t.time,field:t.field,address:t.address,info:t.info,gear:t.gear}).eq("id",t.id);},
   async deleteTraining(id){await supabase.from("trainings").delete().eq("id",id);await supabase.from("attendance").delete().eq("training_id",id);},
   async deleteRecurringSeries(recurringId,fromDate){const{data}=await supabase.from("trainings").select("id").eq("recurring_id",recurringId).gte("date",fromDate);const ids=(data||[]).map(r=>r.id);if(ids.length){await supabase.from("attendance").delete().in("training_id",ids);await supabase.from("trainings").delete().in("id",ids);}return ids;},
-  async getAnnouncements(teamId="default"){const{data,error}=await supabase.from("announcements").select("*").eq("team_id",teamId);if(error)return[];return data.map(a=>({id:a.id,title:a.title,description:a.description,location:a.location,date:a.date,endDate:a.end_date,time:a.time,image:a.image||"",createdAt:a.created_at}));},
+  async getAnnouncements(teamId="default"){const{data,error}=await supabase.from("announcements").select("*").eq("team_id",teamId);if(error)return[];return data.map(a=>({id:a.id,title:a.title,description:a.description,location:a.location,date:a.date,endDate:a.end_date,time:a.time,image:a.image||"",createdAt:a.created_at,isPinned:!!a.is_pinned}));},
   async addAnnouncement(d,teamId="default"){const r=await supabase.from("announcements").insert({id:d.id||uid("an"),team_id:teamId,title:d.title,description:d.description||"",location:d.location||"",date:d.date,end_date:d.endDate||null,time:d.time||"",image:d.image||null});if(r.error)console.error("addAnnouncement error:",r.error);return r;},
   async updateAnnouncement(a){const r=await supabase.from("announcements").update({title:a.title,description:a.description||"",location:a.location||"",date:a.date,end_date:a.endDate||null,time:a.time||"",image:a.image||null}).eq("id",a.id);if(r.error)console.error("updateAnnouncement error:",r.error);return r;},
+  async setAnnouncementPinned(id,isPinned){const r=await supabase.from("announcements").update({is_pinned:isPinned}).eq("id",id);if(r.error)console.error("setAnnouncementPinned error:",r.error);return r;},
   async deleteAnnouncement(id){await supabase.from("announcements").delete().eq("id",id);},
   async getTimeTrials(teamId="default"){const{data,error}=await supabase.from("time_trials").select("*").eq("team_id",teamId).order("date",{ascending:true});if(error)return[];return data.map(t=>({id:t.id,playerId:t.player_id,date:t.date,timeSeconds:t.time_seconds,note:t.note||"",status:t.status||"approved",submittedBy:t.submitted_by||"coach"}));},
   async addTimeTrial(d,teamId="default"){const r=await supabase.from("time_trials").insert({id:d.id||uid("tt"),team_id:teamId,player_id:d.playerId,date:d.date,time_seconds:d.timeSeconds,note:d.note||"",status:d.status||"approved",submitted_by:d.submittedBy||"coach"});if(r.error)console.error("addTimeTrial error:",r.error);return r;},
@@ -2231,7 +2232,7 @@ function fmtAnnounceBadge(a){
   return{small,big};
 }
 
-function AnnouncementCard({a,role,idx,onEdit,onDelete}){
+function AnnouncementCard({a,role,idx,onEdit,onDelete,onTogglePin}){
   const[confirmDel,setConfirmDel]=useState(false);
   const[lightbox,setLightbox]=useState(false);
   const[open,setOpen]=useState(false);
@@ -2239,15 +2240,16 @@ function AnnouncementCard({a,role,idx,onEdit,onDelete}){
   const c=ANNOUNCE_COLORS[idx%ANNOUNCE_COLORS.length];
   const{small,big}=fmtAnnounceBadge(a);
   const long=(a.description||"").length>160;
-  return<article className="tile" style={{opacity:isPast?0.6:1}}>
+  return<article className="tile" style={{opacity:isPast?0.6:1,border:a.isPinned?"1.5px solid #e6b84b":undefined,position:"relative"}}>
     {a.image&&<img src={a.image} alt="" onClick={()=>setLightbox(true)} style={{width:"100%",height:open?"auto":180,objectFit:"cover",display:"block",cursor:"pointer"}}/>}
     <div style={{padding:20}}>
+      {a.isPinned&&<p style={{margin:"0 0 8px",fontSize:10,fontWeight:800,color:"#9a6b0a",textTransform:"uppercase",letterSpacing:.6,display:"flex",alignItems:"center",gap:5}}><Pin size={12}/> Annonce épinglée</p>}
       <p style={{margin:0,fontSize:12,color:"#10243A",fontWeight:700}}>{small.toLowerCase()}{a.time?`, ${a.time}`:""}{a.location?`, ${a.location}`:""}</p>
       <h3 style={{fontSize:20,fontWeight:800,letterSpacing:-0.4,lineHeight:1.25,margin:"6px 0 8px"}}>{a.title}</h3>
       {a.description&&<p style={{fontSize:14,color:"#55555f",lineHeight:1.6,margin:0,whiteSpace:"pre-line",...(open?{}:{overflow:"hidden",display:"-webkit-box",WebkitLineClamp:3,WebkitBoxOrient:"vertical"})}}>{a.description}</p>}
       <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}>
         {long&&<Btn size="sm" variant="accent" onClick={()=>setOpen(!open)}>{open?"Réduire":"Lire la suite"}</Btn>}
-        {role==="coach"&&(!confirmDel?<><Btn size="sm" variant="ghost" onClick={()=>onEdit(a)}>Modifier</Btn><Btn size="sm" variant="danger" onClick={()=>setConfirmDel(true)}>Supprimer</Btn></>
+        {role==="coach"&&(!confirmDel?<><Btn size="sm" variant="ghost" onClick={()=>onTogglePin(a)}><Pin size={12}/>{a.isPinned?"Désépingler":"Épingler"}</Btn><Btn size="sm" variant="ghost" onClick={()=>onEdit(a)}>Modifier</Btn><Btn size="sm" variant="danger" onClick={()=>setConfirmDel(true)}>Supprimer</Btn></>
         :<><Btn size="sm" variant="danger" onClick={()=>onDelete(a.id)}>Confirmer la suppression</Btn><Btn size="sm" variant="ghost" onClick={()=>setConfirmDel(false)}>Annuler</Btn></>)}
       </div>
     </div>
@@ -2258,16 +2260,16 @@ function AnnouncementCard({a,role,idx,onEdit,onDelete}){
 function AnnouncementsPage({role,state,actions}){
   const[showForm,setShowForm]=useState(false);const[editing,setEditing]=useState(null);
   const today=isoToday();
-  const sorted=useMemo(()=>[...state.announcements].sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))),[state.announcements]);
+  const sorted=useMemo(()=>[...state.announcements].sort((a,b)=>Number(!!b.isPinned)-Number(!!a.isPinned)||(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))),[state.announcements]);
   const upcoming=sorted.filter(a=>(a.endDate||a.date)>=today);
-  const past=sorted.filter(a=>(a.endDate||a.date)<today).reverse();
+  const past=sorted.filter(a=>(a.endDate||a.date)<today);
   return<div>
     <SectionTitle title="Annonces" subtitle={`${upcoming.length} à venir`} action={role==="coach"&&<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Publier</Btn>}/>
     {upcoming.length===0?<EmptyState icon={Megaphone} title="Aucune annonce" body={role==="coach"?"Publie un événement, un souper, un tournoi...":"Aucune annonce du club pour le moment."}/>:
-      <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:past.length?26:0}}>{upcoming.map((a,i)=><AnnouncementCard key={a.id} a={a} idx={i} role={role} onEdit={x=>{setEditing(x);setShowForm(true);}} onDelete={actions.deleteAnnouncement}/>)}</div>
+      <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:past.length?26:0}}>{upcoming.map((a,i)=><AnnouncementCard key={a.id} a={a} idx={i} role={role} onEdit={x=>{setEditing(x);setShowForm(true);}} onDelete={actions.deleteAnnouncement} onTogglePin={a=>actions.setAnnouncementPinned(a.id,!a.isPinned)}/>)}</div>
     }
     {past.length>0&&<><p style={{color:"#a0a0ab",fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 10px"}}>Passées</p>
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>{past.slice(0,6).map((a,i)=><AnnouncementCard key={a.id} a={a} idx={i} role={role} onEdit={x=>{setEditing(x);setShowForm(true);}} onDelete={actions.deleteAnnouncement}/>)}</div>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>{past.slice(0,6).map((a,i)=><AnnouncementCard key={a.id} a={a} idx={i} role={role} onEdit={x=>{setEditing(x);setShowForm(true);}} onDelete={actions.deleteAnnouncement} onTogglePin={a=>actions.setAnnouncementPinned(a.id,!a.isPinned)}/>)}</div>
     </>}
     {showForm&&<Modal title={editing?"Modifier l'annonce":"Nouvelle annonce"} onClose={()=>setShowForm(false)}>
       <AnnouncementForm initial={editing} onCancel={()=>setShowForm(false)} onSave={d=>{editing?actions.updateAnnouncement({...editing,...d}):actions.addAnnouncement(d);setShowForm(false);}}/>
@@ -4624,6 +4626,7 @@ function App(){
     addAnnouncement:(d)=>{const id=uid("an");patch("announcements",l=>[{id,...d},...l],()=>db.addAnnouncement({...d,id},teamId));},
     updateAnnouncement:(a)=>patch("announcements",l=>l.map(x=>x.id===a.id?a:x),()=>db.updateAnnouncement(a)),
     deleteAnnouncement:(id)=>patch("announcements",l=>l.filter(x=>x.id!==id),()=>db.deleteAnnouncement(id)),
+    setAnnouncementPinned:(id,isPinned)=>patch("announcements",l=>l.map(x=>x.id===id?{...x,isPinned}:x),()=>db.setAnnouncementPinned(id,isPinned)),
     addTimeTrial:(playerId,d)=>{const id=uid("tt");patch("timeTrials",l=>[...l,{id,playerId,...d}],()=>db.addTimeTrial({id,playerId,...d},teamId));},
     deleteTimeTrial:(id)=>patch("timeTrials",l=>l.filter(x=>x.id!==id),()=>db.deleteTimeTrial(id)),
     approveTimeTrial:(id)=>patch("timeTrials",l=>l.map(x=>x.id===id?{...x,status:"approved"}:x),()=>db.approveTimeTrial(id)),
