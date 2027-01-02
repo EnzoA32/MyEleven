@@ -214,6 +214,6 @@ export default function LeagueStandings({ teamName }) {
       <span>{updatedAt ? "Mis à jour le " + new Date(updatedAt).toLocaleString("fr-BE") : "Source : LeDirectLive"}</span>
       <a href="https://ledirectlive.be/classements?province=hai" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#0785B6", textDecoration: "none", fontWeight: 800 }}>Voir LeDirectLive <ExternalLink size={12} /></a>
     </div>
-    <p style={{ margin: "8px 0 0", color: "#A0AEB9", fontSize: 10, lineHeight: 1.45 }}>Classement calculé automatiquement à partir des résultats publiés pour les 12 clubs de cette division. Les autres équipes et compétitions Foot24 sont ignorées.</p>
+    <p style={{ margin: "8px 0 0", color: "#A0AEB9", fontSize: 10, lineHeight: 1.45 }}>Classement officiel repris depuis LeDirectLive pour les 12 clubs de cette division.</p>
   </div>;
 }
