@@ -90,22 +90,36 @@ function parseMatches(html, mode) {
 }
 function parseDirectLiveStandings(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
+  const headings = [...doc.querySelectorAll("h1,h2,h3,h4,[role='heading']")];
+  const targetHeading = headings.find(node => normalize(node.textContent) === normalize("Dames 2 Prov. A"));
+  const headingFor = node => {
+    let previous = "";
+    for (const heading of headings) {
+      if (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) previous = normalize(heading.textContent);
+      else break;
+    }
+    return previous;
+  };
   const result = [];
-  for (const row of doc.querySelectorAll("tr")) {
-    const cells = [...row.querySelectorAll("th,td")];
-    if (cells.length < 7) continue;
-    const teamCell = cells.find(cell => canonicalTeam(cell.textContent));
-    if (!teamCell) continue;
-    const name = canonicalTeam(teamCell.textContent);
-    if (result.some(team => team.name === name)) continue;
-    const values = cells.filter(cell => cell !== teamCell)
-      .map(cell => (cell.textContent || "").trim())
-      .filter(text => /^\d+$/.test(text)).map(Number);
-    if (values.length < 6) continue;
-    const [position, played, wins, gf, ga, points] = values;
-    const draws = points - wins * 3, losses = played - wins - draws;
+  for (const anchor of doc.querySelectorAll("a")) {
+    const raw = (anchor.textContent || "").replace(/\s+/g, " ").trim();
+    if (!raw) continue;
+    if (targetHeading && headingFor(anchor) !== normalize("Dames 2 Prov. A")) continue;
+    const team = TEAMS.find(item => item.aliases.some(alias => {
+      const candidate = normalize(alias);
+      const text = normalize(raw);
+      return candidate.length >= 7 && text.includes(candidate);
+    }));
+    if (!team || result.some(item => item.name === team.name)) continue;
+    const positionMatch = raw.match(/^\s*(\d{1,2})\b/);
+    const numbers = raw.match(/\d+/g)?.map(Number) || [];
+    if (!positionMatch || numbers.length < 6) continue;
+    const position = Number(positionMatch[1]);
+    const [played, wins, gf, ga, points] = numbers.slice(-5);
+    const draws = points - wins * 3;
+    const losses = played - wins - draws;
     if (position < 1 || position > 12 || played < 0 || wins < 0 || draws < 0 || losses < 0) continue;
-    result.push({ ...TEAMS.find(team => team.name === name), position, played, wins, draws, losses, gf, ga, gd: gf - ga, points });
+    result.push({ ...team, position, played, wins, draws, losses, gf, ga, gd: gf - ga, points });
   }
   return result.sort((a, b) => a.position - b.position);
 }
