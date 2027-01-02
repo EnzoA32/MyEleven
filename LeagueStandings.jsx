@@ -25,10 +25,15 @@ function anchorTeam(anchor) {
   const text = (anchor.textContent || "").trim();
   const imageAlt = anchor.querySelector("img")?.getAttribute("alt") || "";
   const title = anchor.getAttribute("title") || "";
-  const direct = canonicalTeam(text && text.toLowerCase() !== "image" ? text : imageAlt || title);
-  if (direct) return direct;
-  const slug = (anchor.getAttribute("href") || "").match(/\/clubs?\/([^/?#]+)/i)?.[1] || "";
-  return canonicalTeam(slug.replace(/-/g, " "));
+  const aria = anchor.getAttribute("aria-label") || "";
+  const dataName = anchor.getAttribute("data-team") || anchor.getAttribute("data-club") || "";
+  for (const candidate of [text, imageAlt, title, aria, dataName]) {
+    const found = canonicalTeam(candidate);
+    if (found) return found;
+  }
+  const href = anchor.getAttribute("href") || "";
+  const slug = href.split("?")[0].split("#")[0].split("/").filter(Boolean).pop() || "";
+  return canonicalTeam(decodeURIComponent(slug).replace(/[-_]/g, " "));
 }
 function getDateLabel(doc, node) {
   const headings = [...doc.querySelectorAll("h2,h3,h4,time")];
@@ -54,7 +59,7 @@ function extractScore(container) {
 }
 function parseMatches(html, mode) {
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const anchors = [...doc.querySelectorAll('a[href*="/clubs/"],a[href*="/club/"]')];
+  const anchors = [...doc.querySelectorAll("a")];
   const matches = [];
   const seenNodes = new WeakSet();
   for (const anchor of anchors) {
