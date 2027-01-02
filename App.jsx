@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useMemo,useRef}from"react";
 import{createClient}from"@supabase/supabase-js";
 import DocumentCenter from "./DocumentCenter.jsx";
-import LeagueStandings, { getHensiesFoot24Matches } from "./LeagueStandings.jsx";
+import LeagueStandings from "./LeagueStandings.jsx";
 import{Home,CalendarDays,Users,UserRound,Activity,Target,Plane,ClipboardCheck,BookOpen,Flame,Shield,LogOut,Plus,X,Pencil,Trash2,Search,ChevronRight,ChevronDown,Check,MapPin,Phone,Mail,Clock,Footprints,Star,Trophy,AlertCircle,CheckCircle2,XCircle,MinusCircle,Menu,Swords,Settings,Building2,Key,Users2,Repeat,Megaphone,CreditCard,Eye,EyeOff,Download,Maximize2,Award,Zap,TrendingUp,Sparkles,Calendar,Package,Ticket,Timer,FileText,Image as ImageIcon,CircleDot,Dumbbell,Rocket,Gem,Crown,Medal,Clipboard,PartyPopper,RotateCcw,MessageCircle,Send,Pin,Archive,Bell}from"lucide-react";
 
 /* SUPABASE */
@@ -1857,41 +1857,6 @@ function PlayerUsageCard({player,matches,matchEvents,lineups}){
 }
 
 function MatchesPage({state,actions,role,currentPlayer,teamId,clubLogo,teamName,seasonLabel,teamAccessCode}){
-  const [foot24Syncing, setFoot24Syncing] = useState(false);
-  const [foot24SyncMessage, setFoot24SyncMessage] = useState("");
-  const foot24SyncStarted = useRef(false);
-  const isHensiesTeam = /hensies/i.test(teamName || "");
-  async function syncHensiesFixtures() {
-    if (!isHensiesTeam || foot24Syncing) return;
-    setFoot24Syncing(true); setFoot24SyncMessage("");
-    try {
-      const response = await fetch("/api/foot24-hensies-matches");
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Foot24 est momentanément indisponible.");
-      const imported = getHensiesFoot24Matches(payload.foot24PlayedHtml, payload.foot24UpcomingHtml);
-      if (!imported.length) throw new Error("Aucun match de RUS Hensies n'a pu être identifié dans les données Foot24.");
-      let created = 0, scoresUpdated = 0;
-      for (const fixture of imported) {
-        const normalizeName = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const existing = state.matches.find(match => match.date === fixture.date && normalizeName(match.opponent) === normalizeName(fixture.opponent));
-        if (!existing) { actions.addMatch(fixture); created++; }
-        else if (existing.scoreUs == null && existing.scoreThem == null && fixture.scoreUs != null) {
-          actions.updateMatch({ ...existing, scoreUs: fixture.scoreUs, scoreThem: fixture.scoreThem }); scoresUpdated++;
-        }
-      }
-      setFoot24SyncMessage(created || scoresUpdated
-        ? created + " match(s) ajouté(s), " + scoresUpdated + " score(s) actualisé(s)."
-        : imported.length + " match(s) déjà présent(s) — aucune modification nécessaire.");
-    } catch (error) {
-      setFoot24SyncMessage(error.message || "Échec de la synchronisation Foot24.");
-    } finally { setFoot24Syncing(false); }
-  }
-  useEffect(() => {
-    if (role !== "coach" || !isHensiesTeam || foot24SyncStarted.current) return;
-    foot24SyncStarted.current = true;
-    syncHensiesFixtures();
-  }, [role, isHensiesTeam, teamId]);
-
   const[showForm,setShowForm]=useState(false);
   const[editing,setEditing]=useState(null);
   const[viewing,setViewing]=useState(null);
@@ -1920,11 +1885,11 @@ function MatchesPage({state,actions,role,currentPlayer,teamId,clubLogo,teamName,
   return<div>
     <SectionTitle title="Matchs" subtitle={`Saison ${seasonLabel||defaultSeasonLabel()} · ${played.length} joué${played.length!==1?"s":""}`}
       action={<div style={{display:"flex",gap:7,flexWrap:"wrap",justifyContent:"flex-end"}}>
-        {role==="coach"&&isHensiesTeam&&<Btn variant="secondary" onClick={syncHensiesFixtures} disabled={foot24Syncing}><Repeat size={13}/>{foot24Syncing?"Synchronisation…":"Sync Foot24"}</Btn>}
+        
         {role==="coach"&&<Btn variant="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={14}/> Ajouter</Btn>}
       </div>}
     />
-    {isHensiesTeam&&foot24SyncMessage&&<p style={{fontSize:11.5,color:foot24SyncMessage.includes("Aucun")||foot24SyncMessage.includes("Échec")?"#b45309":"#688096",margin:"-5px 0 12px"}}>{foot24SyncMessage}</p>}
+    
     {played.length>0&&<div style={{background:"#19334C",borderRadius:14,padding:"18px 22px",marginBottom:14,color:"#fff"}}>
       <p style={{fontSize:10,fontWeight:700,color:"rgba(255,255,255,0.4)",textTransform:"uppercase",letterSpacing:0.6,margin:"0 0 13px"}}>Bilan saison</p>
       <div style={{display:"flex",gap:0,marginBottom:14}}>
