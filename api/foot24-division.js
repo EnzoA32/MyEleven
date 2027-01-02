@@ -16,8 +16,18 @@ export default async function handler(req, res) {
     ]);
     if (!directLiveResponse.ok) return res.status(502).json({ error: "LeDirectLive a répondu avec le statut " + directLiveResponse.status + "." });
     const directLiveHtml = await directLiveResponse.text();
-    if (!/Dames\s*2\s*Prov\.?\s*A/i.test(directLiveHtml) || !/R\.?\s*UNION SPORTIVE HENSIES/i.test(directLiveHtml)) {
-      return res.status(502).json({ error: "La page reçue ne correspond pas au classement Dames 2 Prov. A de RUS Hensies." });
+    const normalizedDirectLive = directLiveHtml
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ")
+      .replace(/[^a-z0-9]+/gi, " ").toLowerCase();
+    const isTargetDivision = /dames.*2.*prov.*a/.test(normalizedDirectLive);
+    const containsHensies = /hensies/.test(normalizedDirectLive);
+    const containsKnownClub = /obigies|ostiches|wasmes|meslin|enghien|wiers|mons nord|baudour|lessines|bievene/.test(normalizedDirectLive);
+    if (!isTargetDivision || (!containsHensies && !containsKnownClub)) {
+      return res.status(502).json({
+        error: "LeDirectLive a renvoyé une page dont la compétition n'a pas pu être confirmée.",
+        diagnostic: { isTargetDivision, containsHensies, containsKnownClub, pageTitle: directLiveHtml.match(/<title[^>]*>(.*?)<\/title>/i)?.[1] || "" }
+      });
     }
     const foot24PlayedHtml = playedResponse.ok ? await playedResponse.text() : "";
     const foot24UpcomingHtml = upcomingResponse.ok ? await upcomingResponse.text() : "";
