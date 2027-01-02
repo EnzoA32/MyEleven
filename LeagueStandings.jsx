@@ -68,9 +68,8 @@ function parseMatches(html, mode) {
       if (teamByName.size > 2) break;
       if (teamByName.size !== 2) continue;
       const teams = [...teamByName.keys()];
-      const score = extractScore(container);
+      const score = mode === "played" ? extractScore(container) : null;
       if (mode === "played" && !score) continue;
-      if (mode === "upcoming" && score) continue;
       if (seenNodes.has(container)) break;
       seenNodes.add(container);
       const date = getDateLabel(doc, container);
@@ -116,7 +115,9 @@ export default function LeagueStandings({ teamName }) {
       if (!response.ok) throw new Error(payload.error || "Erreur de synchronisation Foot24.");
       const playedMatches = parseMatches(payload.playedHtml || "", "played");
       const upcomingMatches = parseMatches(payload.upcomingHtml || "", "upcoming");
+      const expected = (payload.playedHtml || "").match(/(?:played|jou[eé]s|gespeeld)\s*\((\d+)\)/i);
       if (playedMatches.length < 1) throw new Error("Foot24 a répondu, mais My Eleven n'a pas reconnu les résultats. Le classement n'a pas été modifié.");
+      if (expected && playedMatches.length !== Number(expected[1])) throw new Error("Lecture incomplète des résultats Foot24 (" + playedMatches.length + "/" + expected[1] + "). Par sécurité, le classement n'est pas calculé.");
       setPlayed(playedMatches);
       setUpcoming(upcomingMatches);
       setUpdatedAt(payload.fetchedAt || new Date().toISOString());
