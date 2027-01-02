@@ -92,8 +92,11 @@ function parseDirectLiveStandings(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const result = [];
   const addRow = rawText => {
-    const name = canonicalTeam(rawText);
-    if (!name || result.some(team => team.name === name)) return;
+    const normalized = normalize(rawText);
+    const candidates = TEAMS.filter(team => team.aliases.some(alias => normalized.includes(normalize(alias))));
+    if (candidates.length !== 1) return;
+    const name = candidates[0].name;
+    if (result.some(team => team.name === name)) return;
     const numbers = (String(rawText).match(/\d+/g) || []).map(Number);
     if (numbers.length < 6) return;
     const [position, played, wins, gf, ga, points] = numbers.slice(-6);
