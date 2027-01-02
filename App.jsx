@@ -3698,7 +3698,7 @@ const GlobalStyles=()=>(
     .modal-panel{max-height:min(88vh,88dvh);}
     .modal-panel-head{position:sticky;top:0;background:#fff;z-index:2;border-radius:18px 18px 0 0;}
     .modal-panel-body{overscroll-behavior:contain;scroll-padding-top:14px;padding-top:2px;}
-    .modal-panel-body :focus{scroll-margin-top:14px;}
+    .modal-panel-body :focus{scroll-margin-top:14px;}\n    /* Les styles de titres de page ne doivent jamais blanchir le texte des modales. */\n    .modal-panel-head h2,.modal-panel-body p{color:#172B40!important;}
     @media(max-width:640px){
       .modal-overlay{padding:0!important;align-items:flex-end!important;}
       .modal-panel{max-width:100%!important;width:100%!important;border-radius:18px 18px 0 0!important;max-height:min(85vh,85dvh);}
