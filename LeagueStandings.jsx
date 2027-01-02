@@ -25,7 +25,10 @@ function anchorTeam(anchor) {
   const text = (anchor.textContent || "").trim();
   const imageAlt = anchor.querySelector("img")?.getAttribute("alt") || "";
   const title = anchor.getAttribute("title") || "";
-  return canonicalTeam(text && text.toLowerCase() !== "image" ? text : imageAlt || title);
+  const direct = canonicalTeam(text && text.toLowerCase() !== "image" ? text : imageAlt || title);
+  if (direct) return direct;
+  const slug = (anchor.getAttribute("href") || "").match(/\/clubs\/([^/?#]+)/i)?.[1] || "";
+  return canonicalTeam(slug.replace(/-/g, " "));
 }
 function getDateLabel(doc, node) {
   const headings = [...doc.querySelectorAll("h2,h3,h4,time")];
