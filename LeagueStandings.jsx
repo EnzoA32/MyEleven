@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Trophy, CalendarDays, Clock3, ExternalLink, AlertCircle, CheckCircle2 } from "lucide-react";
 
-const FOOT24_URL = "https://www.foot24.be/fr/competitions/dames-2-prov-a-7";
+const FOOT24_URL = "https://www.foot24.be/fr/iframe/r-union-sportive-hensies/1-vrouwen-905?per_page=999";
 const TEAMS = [
   { name: "CS Pays Vert Ostiches-Ath", aliases: ["CS PAYS VERT OSTICHES-ATH", "CS PAYS VERT OSTICHES ATH"] },
   { name: "RUS Hensies", aliases: ["R. UNION SPORTIVE HENSIES", "UNION SPORTIVE HENSIES"] },
