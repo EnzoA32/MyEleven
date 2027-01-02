@@ -274,8 +274,12 @@ async function fetchTeamCoaches(teamId){
   return (data||[]).map(m=>({userId:m.user_id,role:m.role,label:m.label||(m.role==="owner"?"Entraîneur principal (T1)":"Entraîneur adjoint (T2)"),email:m.email||"",name:m.name||"",joinedAt:m.joined_at}));
 }
 async function updateCoachRole(teamId,userId,level){
-  const labels={T1:"Entraîneur principal (T1)",T2:"Entraîneur adjoint (T2)",T3:"Entraîneur adjoint (T3)"};
-  return supabase.from("team_members").update({label:labels[level]}).eq("team_id",teamId).eq("user_id",userId);
+  const labels={T1:"Entraîneur principal (T1)",T2:"Entraîneur adjoint (T2)",T3:"Troisième entraîneur (T3)"};
+  if(!labels[level])return{error:{message:"Rôle non valide."}};
+  const{data,error}=await supabase.from("team_members").update({label:labels[level]}).eq("team_id",teamId).eq("user_id",userId).select("user_id,label").maybeSingle();
+  if(error)return{error};
+  if(!data)return{error:{message:"Aucun membre modifié. Vérifie les droits d'accès au staff dans Supabase."}};
+  return{data};
 }
 async function removeCoach(teamId,userId){
   return supabase.from("team_members").delete().eq("team_id",teamId).eq("user_id",userId);
@@ -566,6 +570,7 @@ const NAV_COACH=[
 const NAV_PLAYER=[
  {id:"dashboard",label:"Accueil",icon:Home},
  {id:"matches",label:"Matchs",icon:Swords},
+ {id:"roster",label:"Effectif",icon:Users},
  {id:"chat",label:"Vestiaire",icon:MessageCircle},
  {id:"calendar",label:"Calendrier",icon:CalendarDays},
  {id:"career",label:"Ma progression",icon:Trophy},
@@ -3434,6 +3439,51 @@ function CoachesCard({teamId,isOwner,authUser}){
   </Card>;
 }
 
+function CoachRolesSettingsCard({teamId,isOwner,authUser,coachPin}){
+  const[coaches,setCoaches]=useState(null);
+  const[editing,setEditing]=useState(null);
+  const[level,setLevel]=useState("T2");
+  const[pin,setPin]=useState("");
+  const[message,setMessage]=useState("");
+  const[busy,setBusy]=useState(false);
+  useEffect(()=>{
+    let alive=true;
+    fetchTeamCoaches(teamId).then(list=>{if(alive)setCoaches(list);}).catch(e=>{if(alive){setCoaches([]);setMessage(e?.message||"Impossible de charger le staff.");}});
+    return()=>{alive=false;};
+  },[teamId]);
+  async function save(){
+    setMessage("");
+    if(pin.length!==4||pin!==(coachPin||"1234")){setMessage("Code PIN incorrect.");return;}
+    setBusy(true);
+    const result=await updateCoachRole(teamId,editing.userId,level);
+    setBusy(false);
+    if(result.error){setMessage(result.error.message||"Le rôle n'a pas pu être enregistré.");return;}
+    const labels={T1:"Entraîneur principal (T1)",T2:"Entraîneur adjoint (T2)",T3:"Troisième entraîneur (T3)"};
+    setCoaches(list=>list.map(c=>c.userId===editing.userId?{...c,label:labels[level]}:c));
+    setEditing(null);setPin("");setMessage("Rôle enregistré.");
+  }
+  if(!isOwner)return null;
+  return <Card style={{marginBottom:14}}>
+    <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:.5,margin:"0 0 7px",display:"flex",alignItems:"center",gap:6}}><Users2 size={13}/> Rôles du staff</p>
+    <p style={{fontSize:12,color:"#6b6b7a",lineHeight:1.5,margin:"0 0 12px"}}>Définis la fonction de chaque entraîneur. Le rôle T1, T2 ou T3 décrit sa fonction et ne change pas les droits de propriétaire du compte.</p>
+    {message&&<p role="status" style={{fontSize:11.5,color:message==="Rôle enregistré."?"#18794E":"#B42318",margin:"0 0 10px",overflowWrap:"anywhere"}}>{message}</p>}
+    {coaches===null?<p style={{fontSize:12,color:"#8291A1"}}>Chargement du staff…</p>:coaches.length===0?<p style={{fontSize:12,color:"#8291A1"}}>Aucun membre du staff trouvé.</p>:
+      coaches.map(c=><div key={c.userId} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"10px 0",borderBottom:"1px solid #EEF1F4"}}>
+        <div style={{minWidth:0}}>
+          <div style={{fontSize:13,fontWeight:700,color:"#19334C"}}>{c.name||c.email||"Entraîneur"}</div>
+          <div style={{fontSize:11,color:"#0876A7",fontWeight:700,marginTop:2}}>{c.label||"Membre du staff"}</div>
+        </div>
+        {c.userId!==authUser?.id?<Btn size="sm" variant="ghost" onClick={()=>{setEditing(c);setLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setPin("");setMessage("");}}>Modifier le rôle</Btn>:<span style={{fontSize:10,color:"#8291A1"}}>Ton compte</span>}
+      </div>)}
+    {editing&&<div style={{marginTop:13,padding:12,borderRadius:12,background:"#F3F7FA"}}>
+      <div style={{fontSize:13,fontWeight:800,color:"#19334C",marginBottom:8}}>Rôle de {editing.name||editing.email||"l'entraîneur"}</div>
+      <Field label="Fonction"><Select value={level} onChange={e=>setLevel(e.target.value)}><option value="T1">T1 — Entraîneur principal</option><option value="T2">T2 — Entraîneur adjoint</option><option value="T3">T3 — Troisième entraîneur</option></Select></Field>
+      <Field label="PIN de l'équipe"><Input type="password" inputMode="numeric" value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} placeholder="4 chiffres"/></Field>
+      <div style={{display:"flex",gap:7}}><Btn size="sm" disabled={busy||pin.length!==4} onClick={save}>{busy?"Enregistrement…":"Confirmer"}</Btn><Btn size="sm" variant="ghost" onClick={()=>{setEditing(null);setPin("");}}>Annuler</Btn></div>
+    </div>}
+  </Card>;
+}
+
 function DeleteTeamCard({team,teamId,onDeleted}){
   const[confirming,setConfirming]=useState(false);
   const[confirmText,setConfirmText]=useState("");
@@ -3590,7 +3640,7 @@ function SettingsPage({team,teamId,isOwner,authUser,memberName:initialMemberName
 
     <PlayerAccessCard team={team} teamId={teamId} isOwner={isOwner} onTeamUpdate={onTeamUpdate}/>
     <InviteCard teamId={teamId} isOwner={isOwner}/>
-    <CoachesCard teamId={teamId} isOwner={isOwner} authUser={authUser}/>
+    <CoachRolesSettingsCard teamId={teamId} isOwner={isOwner} authUser={authUser} coachPin={team?.coachPin}/>
 
     <Card style={{marginBottom:14}}>
       <p style={{fontSize:10.5,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 14px",display:"flex",alignItems:"center",gap:6}}><Building2 size={13}/> Identité de l'équipe</p>
