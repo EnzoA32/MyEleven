@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     ]);
     if (!directLiveResponse.ok) return res.status(502).json({ error: "LeDirectLive a répondu avec le statut " + directLiveResponse.status + "." });
     const directLiveHtml = await directLiveResponse.text();
-    if (!/Dames\\s*2\\s*Prov\\.?\\s*A/i.test(directLiveHtml) || !/R\\.?\\s*UNION SPORTIVE HENSIES/i.test(directLiveHtml)) {
+    if (!/Dames\s*2\s*Prov\\.?\s*A/i.test(directLiveHtml) || !/R\\.?\s*UNION SPORTIVE HENSIES/i.test(directLiveHtml)) {
       return res.status(502).json({ error: "La page reçue ne correspond pas au classement Dames 2 Prov. A de RUS Hensies." });
     }
     const foot24PlayedHtml = playedResponse.ok ? await playedResponse.text() : "";
