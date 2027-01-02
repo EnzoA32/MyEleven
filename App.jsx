@@ -2971,8 +2971,8 @@ function StaffModal({teamId,isOwner,authUser,coachPin,onClose}){
          <div style={{fontSize:11,color:"#688096",marginTop:4}}>Vérifie les membres associés à cette équipe.</div>
        </div>:
        <div style={{width:"100%",display:"flex",flexDirection:"column",gap:0}}>
-        {coaches.map(c=><div key={c.userId} style={{width:"100%",boxSizing:"border-box",display:"grid",gridTemplateColumns:"38px minmax(0,1fr) auto",alignItems:"center",columnGap:11,padding:"12px 2px",borderBottom:"1px solid #E8EEF2",color:"#19334C"}}>
-          <button onClick={()=>setViewCoach(c)} style={{display:"flex",alignItems:"center",gap:10,minWidth:0,textAlign:"left",border:0,padding:0,background:"transparent",cursor:"pointer",fontFamily:"inherit"}}>
+        {coaches.map(c=><div key={c.userId} style={{width:"100%",boxSizing:"border-box",display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",columnGap:10,padding:"12px 2px",borderBottom:"1px solid #E8EEF2",color:"#19334C"}}>
+          <button type="button" onClick={()=>setViewCoach(c)} style={{display:"flex",alignItems:"center",gap:10,minWidth:0,width:"100%",textAlign:"left",border:0,padding:0,background:"transparent",cursor:"pointer",fontFamily:"inherit"}}>
             <div style={{width:36,height:36,borderRadius:18,background:"#EEF5F9",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Shield size={16} color="#19334C"/></div>
             <div style={{minWidth:0,display:"block",color:"#19334C"}}>
               <div style={{fontSize:13,fontWeight:800,lineHeight:1.35,color:"#19334C",overflowWrap:"anywhere"}}>{c.name||c.email||"Entraîneur"}</div>
@@ -2980,10 +2980,11 @@ function StaffModal({teamId,isOwner,authUser,coachPin,onClose}){
               {c.email&&c.name&&<div style={{fontSize:10,lineHeight:1.35,color:"#8291A1",overflowWrap:"anywhere"}}>{c.email}</div>}
             </div>
           </button>
-          {c.userId!==authUser?.id?<div style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:5}}>
-            <Btn size="sm" variant="ghost" onClick={()=>{setRoleTarget(c);setRoleLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setEnteredPin("");setRoleError("");}}>Modifier le rôle</Btn>
-            {isOwner&&c.role!=="owner"&&(confirmId===c.userId?<Btn size="sm" variant="danger" disabled={busy} onClick={()=>remove(c.userId)}>Confirmer</Btn>:<Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>)}
-          </div>:<span style={{fontSize:10,color:"#8291A1",fontWeight:700}}>Toi</span>}
+          <div style={{display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap",gap:5,minWidth:0}}>
+            <Btn size="sm" variant="ghost" onClick={()=>{setRoleTarget(c);setRoleLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setEnteredPin("");setRoleError("");}}>{c.userId===authUser?.id?"Mon rôle":"Rôle"}</Btn>
+            {isOwner&&c.userId!==authUser?.id&&c.role!=="owner"&&(confirmId===c.userId?<Btn size="sm" variant="danger" disabled={busy} onClick={()=>remove(c.userId)}>Confirmer</Btn>:<Btn size="sm" variant="ghost" onClick={()=>setConfirmId(c.userId)}>Retirer</Btn>)}
+            {c.userId===authUser?.id&&<span style={{fontSize:10,color:"#8291A1",fontWeight:700}}>Toi</span>}
+          </div>
         </div>)}
        </div>}
       {viewCoach&&<Modal title="Profil du staff" onClose={()=>setViewCoach(null)} width={520}>
@@ -3311,10 +3312,12 @@ function SessionsPage({state,actions}){
       {viewing.fileData&&<div style={{marginBottom:13}}>
         <p style={{fontSize:10,color:"#a0a0ab",fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,margin:"0 0 8px"}}>Fichier joint</p>
         {viewing.fileType?.includes("pdf")
-          ? <a href={viewing.fileData} download={viewing.fileName} style={{display:"flex",alignItems:"center",gap:9,padding:"10px 14px",background:"#f7f7f9",borderRadius:9,textDecoration:"none",color:"#172B40"}}>
-              <FileText size={22} color="#8e8e99"/>
-              <div style={{flex:1,minWidth:0}}><p style={{margin:0,fontSize:13,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{viewing.fileName}</p><p style={{margin:0,fontSize:11,color:"#a0a0ab"}}>PDF · Cliquer pour télécharger</p></div>
-            </a>
+          ? <div style={{width:"100%",minWidth:0,boxSizing:"border-box"}}>
+              <div style={{width:"100%",height:"min(62dvh,620px)",minHeight:260,maxHeight:620,overflow:"hidden",border:"1px solid #E1E8EE",borderRadius:10,background:"#F3F6F8"}}>
+                <iframe title={viewing.fileName||"Aperçu PDF"} src={viewing.fileData+"#toolbar=1&navpanes=0&view=FitH"} style={{display:"block",width:"100%",height:"100%",border:0}}/>
+              </div>
+              <a href={viewing.fileData} download={viewing.fileName} style={{display:"inline-flex",alignItems:"center",gap:7,marginTop:8,fontSize:12,fontWeight:700,color:"#0876A7",textDecoration:"none"}}><Download size={14}/> Télécharger le PDF</a>
+            </div>
           : <div style={{cursor:"pointer",position:"relative"}} onClick={()=>setLightbox(viewing)}>
               <img src={viewing.fileData} alt={viewing.fileName} style={{width:"100%",borderRadius:9,border:"1px solid #ebebed",maxHeight:280,objectFit:"contain",background:"#f7f7f9",display:"block"}}/>
               <div style={{position:"absolute",top:8,right:8,background:"rgba(10,10,11,0.55)",borderRadius:7,width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff"}}><Maximize2 size={13}/></div>
@@ -3508,7 +3511,7 @@ function CoachRolesSettingsCard({teamId,isOwner,authUser,coachPin}){
           <div style={{fontSize:13,fontWeight:700,color:"#19334C"}}>{c.name||c.email||"Entraîneur"}</div>
           <div style={{fontSize:11,color:"#0876A7",fontWeight:700,marginTop:2}}>{c.label||"Membre du staff"}</div>
         </div>
-        {c.userId!==authUser?.id?<Btn size="sm" variant="ghost" onClick={()=>{setEditing(c);setLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setPin("");setMessage("");}}>Modifier le rôle</Btn>:<span style={{fontSize:10,color:"#8291A1"}}>Ton compte</span>}
+        <Btn size="sm" variant="ghost" onClick={()=>{setEditing(c);setLevel(c.label?.includes("(T3)")?"T3":c.label?.includes("(T1)")?"T1":"T2");setPin("");setMessage("");}}>{c.userId===authUser?.id?"Modifier mon rôle":"Modifier le rôle"}</Btn>
       </div>)}
     {editing&&<div style={{marginTop:13,padding:12,borderRadius:12,background:"#F3F7FA"}}>
       <div style={{fontSize:13,fontWeight:800,color:"#19334C",marginBottom:8}}>Rôle de {editing.name||editing.email||"l'entraîneur"}</div>
