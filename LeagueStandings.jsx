@@ -109,15 +109,33 @@ function parseDirectLiveStandings(html) {
   }
   return result.sort((a, b) => a.position - b.position);
 }
+function matchDateValue(value) {
+  const text = String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const numeric = text.match(/(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})/);
+  if (numeric) return new Date(Number(numeric[3]), Number(numeric[2]) - 1, Number(numeric[1])).getTime();
+  const named = text.match(/(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/);
+  if (!named) return NaN;
+  const months = ["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"];
+  return new Date(Number(named[3]), months.indexOf(named[2]), Number(named[1])).getTime();
+}
 function mergeStandingsWithNewMatches(baseStandings, matches) {
   const table = new Map(baseStandings.map(team => [team.name, { ...team }]));
+  const ordered = matches.filter(match => match.score && table.has(match.home) && table.has(match.away))
+    .map(match => ({ ...match, _date: matchDateValue(match.date) }));
+  if (!ordered.length || ordered.some(match => !Number.isFinite(match._date))) return baseStandings;
+  ordered.sort((a, b) => a._date - b._date);
   const seen = new Map(TEAMS.map(team => [team.name, 0]));
-  for (const match of matches) {
-    if (!match.score || !table.has(match.home) || !table.has(match.away)) continue;
+  for (const match of ordered) {
+    seen.set(match.home, (seen.get(match.home) || 0) + 1);
+    seen.set(match.away, (seen.get(match.away) || 0) + 1);
+  }
+  if (baseStandings.some(team => (seen.get(team.name) || 0) < team.played)) return baseStandings;
+  for (const match of ordered) {
     const home = table.get(match.home), away = table.get(match.away);
-    const alreadyInBaseline = seen.get(match.home) < home.played || seen.get(match.away) < away.played;
-    seen.set(match.home, seen.get(match.home) + 1);
-    seen.set(match.away, seen.get(match.away) + 1);
+    const alreadyInBaseline = (seen.get("__processed_" + match.home) || 0) < home.played ||
+      (seen.get("__processed_" + match.away) || 0) < away.played;
+    seen.set("__processed_" + match.home, (seen.get("__processed_" + match.home) || 0) + 1);
+    seen.set("__processed_" + match.away, (seen.get("__processed_" + match.away) || 0) + 1);
     if (alreadyInBaseline) continue;
     const [hg, ag] = match.score;
     home.played++; away.played++;
