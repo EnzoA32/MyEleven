@@ -262,12 +262,15 @@ export default function LeagueStandings({ teamName }) {
     {loading && !sourceStandings.length ? <div style={{ padding: 30, textAlign: "center", color: "#8295A4" }}><RefreshCw size={20} /> <p>Récupération du classement officiel et des résultats Foot24…</p></div> :
       tab === "table" ? sourceStandings.length !== 12 ? <div style={{ padding: 22, background: "#FFF8EE", border: "1px solid #F3DFC0", borderRadius: 14, color: "#805B24", fontSize: 13, lineHeight: 1.5 }}>Le classement officiel n'a pas pu être lu intégralement depuis LeDirectLive. Aucun point fictif n'est affiché.</div> : <div style={{ background: "#fff", border: "1px solid #E2EAF0", borderRadius: 14, overflow: "hidden" }}>
         <div style={{ padding: "13px 15px", borderBottom: "1px solid #EDF1F4", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><b style={{ fontSize: 13 }}>Dames 2 Prov. A</b><span style={{ fontSize: 10, color: "#8295A4" }}>3 pts victoire · 1 pt nul</span></div>
-        <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 690, fontSize: 11 }}>
-          <thead><tr style={{ background: "#F7F9FA", color: "#8295A4", textAlign: "center" }}>{["#", "Équipe", "MJ", "V", "N", "D", "BP", "BC", "Diff", "Pts"].map(label => <th key={label} style={{ padding: "10px 7px", fontSize: 10, fontWeight: 900 }}>{label}</th>)}</tr></thead>
+        <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 0, tableLayout: "auto", fontSize: 11 }}>
+          <thead><tr style={{ background: "#F7F9FA", color: "#8295A4", textAlign: "center" }}>{["#", "Équipe", "MJ", "Pts", "Bilan", "Diff"].map(label => <th key={label} style={{ padding: "10px 5px", fontSize: 10, fontWeight: 900, whiteSpace: "nowrap" }}>{label}</th>)}</tr></thead>
           <tbody>{standings.map((team, index) => <tr key={team.name} style={{ background: team.name === "RUS Hensies" ? "#EAF7FC" : "#fff", borderTop: "1px solid #EDF1F4", fontWeight: team.name === "RUS Hensies" ? 900 : 600 }}>
-            <td style={{ padding: "11px 8px", textAlign: "center", color: index < 3 ? "#0785B6" : "#8295A4" }}>{team.position || index + 1}</td>
-            <td style={{ padding: "11px 9px", whiteSpace: "nowrap", minWidth: 155 }}>{team.name}{team.name === "RUS Hensies" && <span style={{ marginLeft: 6, fontSize: 9, color: "#0785B6" }}>MON ÉQUIPE</span>}</td>
-            {[team.played, team.wins, team.draws, team.losses, team.gf, team.ga, team.gd, team.points].map((value, i) => <td key={i} style={{ padding: "11px 7px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: i === 7 ? "#19334C" : "#61788A" }}>{value > 0 && i === 6 ? "+" + value : value}</td>)}
+            <td style={{ padding: "11px 5px", textAlign: "center", color: index < 3 ? "#0785B6" : "#8295A4", whiteSpace: "nowrap" }}>{team.position || index + 1}</td>
+            <td style={{ padding: "11px 6px", whiteSpace: "nowrap", minWidth: 0 }}>{team.name}{team.name === "RUS Hensies" && <span style={{ marginLeft: 4, fontSize: 8, color: "#0785B6" }}>MON ÉQUIPE</span>}</td>
+            <td style={{ padding: "11px 5px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: "#61788A" }}>{team.played}</td>
+            <td style={{ padding: "11px 5px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: "#19334C", fontWeight: 900 }}>{team.points}</td>
+            <td style={{ padding: "11px 5px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: "#61788A", whiteSpace: "nowrap" }}>{team.wins}-{team.draws}-{team.losses}</td>
+            <td style={{ padding: "11px 5px", textAlign: "center", fontVariantNumeric: "tabular-nums", color: "#61788A" }}>{team.gd > 0 ? "+" + team.gd : team.gd}</td>
           </tr>)}</tbody>
         </table></div>
       </div> :
